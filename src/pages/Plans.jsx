@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { plural, titleCase } from '../format'
 import { MUSCLES } from '../api/math'
-import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDays } from '../api/splits'
+import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDays, starterPicks } from '../api/splits'
+import { STARTERS } from '../api/catalog'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import TickGrid from '../components/TickGrid'
 import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
@@ -140,7 +141,15 @@ function Editor({ initial, onClose }) {
             </div>
             <FocusRow day={day} onChange={(focus) => setDay(dayIndex, { focus })} />
             <div className="p-4">
-              <TickGrid exercises={exercises.data || []} focus={focusOf(day)} selected={selected} onToggle={(exercise) => toggleExercise(dayIndex, exercise)} />
+              {day.exercises.length === 0 && starterPicks(exercises.data || [], focusOf(day), STARTERS).length > 0 && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line p-3">
+                  <p className="text-sm text-mute">In a hurry? Start from the usual lifts and swap what you like.</p>
+                  <Button size="sm" onClick={() => setDay(dayIndex, {
+                    exercises: starterPicks(exercises.data || [], focusOf(day), STARTERS).map((e) => ({ exerciseId: e.id, ...defaultTarget(e) })),
+                  })}>Fill with a starter set</Button>
+                </div>
+              )}
+              <TickGrid key={dayIndex} exercises={exercises.data || []} focus={focusOf(day)} selected={selected} onToggle={(exercise) => toggleExercise(dayIndex, exercise)} />
               <button type="button" className="mt-3 text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setPickingFor(dayIndex)}>Create your own exercise</button>
             </div>
             {day.exercises.length > 0 && (

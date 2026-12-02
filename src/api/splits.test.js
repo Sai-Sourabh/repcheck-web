@@ -66,3 +66,36 @@ describe('focus helpers', () => {
     expect(normalizeFocus(['push', ' quads', 'QUADS', 'neck'])).toEqual(['PUSH', 'QUADS'])
   })
 })
+
+describe('blocks, short names and starter sets', async () => {
+  const { muscleOrder, shortName, starterPicks } = await import('./splits')
+  const { STARTERS, CATALOG } = await import('./catalog')
+  const byName = (n) => EXERCISES.find((e) => e.name === n)
+
+  it('orders push blocks chest, triceps, shoulders', () => {
+    expect(muscleOrder(['PUSH']).slice(0, 3)).toEqual(['CHEST', 'TRICEPS', 'SHOULDERS'])
+    expect(muscleOrder(['SHOULDERS', 'QUADS']).slice(0, 2)).toEqual(['SHOULDERS', 'QUADS'])
+  })
+
+  it('drops the equipment word under an equipment heading', () => {
+    expect(shortName(byName('Plate-Loaded Horizontal Chest Press'))).toBe('Horizontal Chest Press')
+    expect(shortName(byName('Smith Machine Bench Press'))).toBe('Bench Press')
+    expect(shortName(byName('Machine Preacher Curl'))).toBe('Preacher Curl')
+    expect(shortName(byName('Hammer Curl'))).toBe('Hammer Curl')
+  })
+
+  it('every starter exists and each split day gets a sensible starter set', () => {
+    const names = CATALOG.map((c) => c[0])
+    for (const list of Object.values(STARTERS)) for (const n of list) expect(names).toContain(n)
+    const push = starterPicks(EXERCISES, ['PUSH'], STARTERS).map((e) => e.name)
+    expect(push).toEqual(['Barbell Bench Press', 'Incline Dumbbell Press', 'Rope Pushdown', 'Overhead Cable Extension', 'Seated Dumbbell Press', 'Dumbbell Lateral Raise'])
+    const pull = starterPicks(EXERCISES, ['PULL'], STARTERS).map((e) => e.name)
+    expect(pull).toContain('Face Pull')
+    expect(pull).not.toContain('Seated Dumbbell Press')
+    expect(starterPicks(EXERCISES, ['SHOULDERS', 'HAMSTRINGS'], STARTERS)).toHaveLength(6)
+  })
+
+  it('renamed lifts keep their old id', () => {
+    expect(byName('Pin-Loaded Vertical Chest Press').id).toBe('ex-machine-chest-press')
+  })
+})

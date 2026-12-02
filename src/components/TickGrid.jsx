@@ -1,56 +1,108 @@
 import { useMemo, useState } from 'react'
-import { MUSCLES } from '../api/math'
-import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
+import { EQUIPMENT, equipmentLabel } from '../api/catalog'
+import { focusLabel, matchesFocus, muscleOrder, shortName } from '../api/splits'
 import { titleCase } from '../format'
 import { Icon, Input } from './ui'
 
+const eqIndex = (e) => { const i = EQUIPMENT.indexOf(e); return i === -1 ? EQUIPMENT.length : i }
+
 /**
- * Every exercise for the day's focus as a grid of tick boxes, grouped by muscle.
- * Typing a search looks through every exercise instead.
+ * The day's exercises as tick boxes: one block per muscle, split by equipment.
+ * Typing a search looks through every exercise. The equipment chips hide what your gym doesn't have.
  */
 export default function TickGrid({ exercises, focus, selected, onToggle }) {
   const [search, setSearch] = useState('')
+  const [equipment, setEquipment] = useState('')
+  const order = useMemo(() => muscleOrder(focus), [focus])
+  const [open, setOpen] = useState(() => new Set([order[0]]))
   const q = search.trim().toLowerCase()
 
-  const groups = useMemo(() => {
-    const list = exercises
-      .filter((e) => (q ? e.name.toLowerCase().includes(q) : matchesFocus(e, focus)))
-      .sort(byMuscle)
-    const map = new Map()
-    for (const e of list) {
-      if (!map.has(e.muscleGroup)) map.set(e.muscleGroup, [])
-      map.get(e.muscleGroup).push(e)
-    }
-    return [...map.entries()].sort((a, b) => MUSCLES.indexOf(a[0]) - MUSCLES.indexOf(b[0]))
-  }, [exercises, q, focus])
+  const pool = useMemo(() => exercises.filter((e) => (q ? e.name.toLowerCase().includes(q) : matchesFocus(e, focus))), [exercises, q, focus])
+  const equipmentHere = useMemo(() => [...new Set(pool.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b)), [pool])
+
+  const blocks = useMemo(() => {
+    const shown = pool.filter((e) => !equipment || e.equipment === equipment)
+    return order
+      .map((muscle) => {
+        const list = shown.filter((e) => e.muscleGroup === muscle)
+        const sections = [...new Set(list.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b))
+          .map((eq) => [eq, list.filter((e) => e.equipment === eq).sort((a, b) => a.name.localeCompare(b.name))])
+        return { muscle, total: list.length, sections, picked: exercises.filter((e) => e.muscleGroup === muscle && selected.has(e.id)).length }
+      })
+      .filter((b) => b.total > 0)
+  }, [pool, equipment, order, exercises, selected])
+
+  const toggleBlock = (muscle) => setOpen((prev) => {
+    const next = new Set(prev)
+    next.has(muscle) ? next.delete(muscle) : next.add(muscle)
+    return next
+  })
+  const allOpen = !!q || blocks.length === 1
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Input type="search" placeholder="Search all exercises" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search all exercises" />
-      {q && <p className="-mt-2 text-sm text-mute">Searching every exercise, not just {focus.length ? focusLabel(focus) : 'this day'}.</p>}
-      {groups.length === 0 && <p className="text-sm text-mute">No exercise matches that. Use “Create your own” below.</p>}
-      {groups.map(([muscle, list]) => (
-        <fieldset key={muscle}>
-          <legend className="mb-2 text-sm font-semibold text-mute">{titleCase(muscle)}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {list.map((exercise) => {
-              const on = selected.has(exercise.id)
-              return (
-                <button key={exercise.id} type="button" role="checkbox" aria-checked={on} onClick={() => onToggle(exercise)}
-                  className={`press flex min-h-14 items-start gap-2.5 rounded-lg border p-3 text-left transition-colors ${on ? 'border-plate bg-plate-soft' : 'border-line hover:border-mute'}`}>
-                  <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border transition-colors ${on ? 'border-plate bg-plate text-on-plate' : 'border-mute text-transparent'}`} aria-hidden="true">
-                    <Icon name="check" className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold leading-snug">{exercise.name}</span>
-                    <span className="block text-xs text-mute">{titleCase(exercise.equipment)}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-      ))}
+      {q && <p className="-mt-1 text-sm text-mute">Searching every exercise, not just {focus.length ? focusLabel(focus) : 'this day'}.</p>}
+
+      {equipmentHere.length > 1 && (
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="Equipment">
+          {['', ...equipmentHere].map((eq) => {
+            const on = equipment === eq
+            return (
+              <button key={eq || 'any'} type="button" aria-pressed={on} onClick={() => setEquipment(eq)}
+                className={`press h-9 shrink-0 rounded-full border px-3 text-sm font-semibold ${on ? 'border-solid bg-solid text-on-solid' : 'border-line text-mute'}`}>
+                {eq ? equipmentLabel(eq) : 'Any equipment'}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {blocks.length === 0 && <p className="text-sm text-mute">No exercise matches that. Use “Create your own” below.</p>}
+
+      {blocks.map(({ muscle, total, sections, picked }) => {
+        const expanded = allOpen || open.has(muscle)
+        return (
+          <section key={muscle} className="overflow-hidden rounded-lg border border-line">
+            <h4>
+              <button type="button" aria-expanded={expanded} onClick={() => toggleBlock(muscle)} disabled={allOpen}
+                className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left hover:bg-chalk/40 disabled:cursor-default">
+                <span className="flex items-baseline gap-2">
+                  <span className="text-lg font-semibold">{titleCase(muscle)}</span>
+                  <span className="text-sm text-mute">{total}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {picked > 0 && <span className="rounded-full bg-plate px-2 py-0.5 text-xs font-bold text-on-plate">{picked} picked</span>}
+                  {!allOpen && <Icon name="chevron" className={`h-5 w-5 text-mute transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />}
+                </span>
+              </button>
+            </h4>
+            {expanded && (
+              <div className="space-y-3 border-t border-line p-3">
+                {sections.map(([eq, list]) => (
+                  <fieldset key={eq}>
+                    <legend className="mb-1.5 text-xs font-semibold text-mute">{equipmentLabel(eq)}</legend>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+                      {list.map((exercise) => {
+                        const on = selected.has(exercise.id)
+                        return (
+                          <button key={exercise.id} type="button" role="checkbox" aria-checked={on} aria-label={exercise.name} onClick={() => onToggle(exercise)}
+                            className={`press flex min-h-12 items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${on ? 'border-plate bg-plate-soft' : 'border-line hover:border-mute'}`}>
+                            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded border transition-colors ${on ? 'border-plate bg-plate text-on-plate' : 'border-mute text-transparent'}`} aria-hidden="true">
+                              <Icon name="check" className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="text-sm font-semibold leading-snug">{shortName(exercise)}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }
