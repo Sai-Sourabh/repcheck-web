@@ -89,3 +89,18 @@ describe('form check', () => {
     console.log(JSON.stringify(flagged[0]), lifts.map((l) => `${l.exerciseName} ${l.deltaDirection} ${l.formPct}`).join(' | '))
   })
 })
+
+describe('template focus', () => {
+  beforeEach(() => resetDemo())
+
+  it('seeded days carry a focus and new days keep theirs', async () => {
+    const [seeded] = await demoApi.listTemplates()
+    expect(seeded.days.map((d) => d.focus[0])).toEqual(['PUSH', 'PULL', 'LEGS'])
+    const created = await demoApi.createTemplate({
+      name: 'Sai split', splitType: 'SAI',
+      days: [{ name: 'Shoulders & Quads', focus: ['shoulders', 'QUADS', 'quads'], exercises: [] }, { name: 'Free', exercises: [] }],
+    })
+    expect(created.days[0].focus).toEqual(['SHOULDERS', 'QUADS'])
+    expect(created.days[1].focus).toEqual([])
+  })
+})

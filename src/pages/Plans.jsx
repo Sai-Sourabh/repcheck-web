@@ -1,19 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { plural } from '../format'
+import { plural, titleCase } from '../format'
+import { MUSCLES } from '../api/math'
+import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDays } from '../api/splits'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
-const SPLITS = ['PPL', 'Upper / Lower', 'Full body', 'Bro split', 'Custom']
-const PRESETS = {
-  PPL: ['Push', 'Pull', 'Legs'],
-  'Upper / Lower': ['Upper', 'Lower'],
-  'Full body': ['Full body A', 'Full body B'],
-  'Bro split': ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs'],
-  Custom: ['Day 1'],
-}
-const blank = () => ({ id: null, name: '', splitType: 'PPL', days: PRESETS.PPL.map((name) => ({ name, exercises: [] })) })
+const blank = () => ({ id: null, name: '', splitType: 'PPL', days: presetDays('PPL') })
 const move = (list, from, to) => {
   if (to < 0 || to >= list.length) return list
   const copy = [...list]
@@ -31,6 +25,36 @@ function Stepper({ label, value, min, max, onChange }) {
   )
 }
 
+/** Which muscles the picker shows for a day. Collapsed to one line until you want to change it. */
+function FocusRow({ day, onChange }) {
+  const [open, setOpen] = useState(false)
+  const focus = focusOf(day)
+  const toggle = (value) => onChange(focus.includes(value) ? focus.filter((f) => f !== value) : [...focus, value])
+  return (
+    <div className="px-4 pt-2">
+      <p className="text-sm text-mute">
+        Picker shows: <span className="font-semibold text-ink">{focusLabel(focus)}</span>{' '}
+        <button type="button" className="font-semibold text-accent underline underline-offset-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Done' : 'Change'}
+        </button>
+      </p>
+      {open && (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Muscles for this day">
+          {[...CATEGORIES, ...MUSCLES].map((value) => {
+            const on = focus.includes(value)
+            return (
+              <button key={value} type="button" aria-pressed={on} onClick={() => toggle(value)}
+                className={`press h-8 rounded-full border px-3 text-sm font-semibold ${on ? 'border-solid bg-solid text-on-solid' : 'border-line text-mute'}`}>
+                {titleCase(value)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Editor({ initial, onClose }) {
   const queryClient = useQueryClient()
   const exercises = useExercises()
@@ -43,14 +67,27 @@ function Editor({ initial, onClose }) {
     setDay(dayIndex, { exercises: plan.days[dayIndex].exercises.map((e, i) => (i === exIndex ? { ...e, ...patch } : e)) })
   const changeSplit = (splitType) => {
     const untouched = plan.days.every((d) => d.exercises.length === 0)
-    setPlan({ ...plan, splitType, days: untouched ? PRESETS[splitType].map((name) => ({ name, exercises: [] })) : plan.days })
+    if (!untouched && !window.confirm('Switch split? The days and exercises you added here will be replaced.')) return
+    setPlan({ ...plan, splitType, days: presetDays(splitType) })
+  }
+  // Ticking in the picker adds the exercise with starter sets x reps; unticking removes it.
+  const toggleExercise = (dayIndex, exercise) => {
+    const day = plan.days[dayIndex]
+    const has = day.exercises.some((e) => e.exerciseId === exercise.id)
+    setDay(dayIndex, {
+      exercises: has ? day.exercises.filter((e) => e.exerciseId !== exercise.id)
+        : [...day.exercises, { exerciseId: exercise.id, ...defaultTarget(exercise) }],
+    })
   }
 
   const save = useMutation({
     mutationFn: () => {
       const body = {
         name: plan.name, splitType: plan.splitType,
-        days: plan.days.map((d) => ({ name: d.name || 'Day', exercises: d.exercises.map(({ exerciseId, targetSets, targetReps }) => ({ exerciseId, targetSets, targetReps })) })),
+        days: plan.days.map((d) => ({
+          name: d.name || 'Day', focus: focusOf(d),
+          exercises: d.exercises.map(({ exerciseId, targetSets, targetReps }) => ({ exerciseId, targetSets, targetReps })),
+        })),
       }
       return plan.id ? api.updateTemplate(plan.id, body) : api.createTemplate(body)
     },
@@ -66,8 +103,8 @@ function Editor({ initial, onClose }) {
       <Panel className="grid gap-3 p-4 sm:grid-cols-2">
         <Field label="Plan name"><Input required value={plan.name} onChange={(e) => setPlan({ ...plan, name: e.target.value })} placeholder="Push Pull Legs" /></Field>
         <Field label="Split">
-          <Select value={SPLITS.includes(plan.splitType) ? plan.splitType : 'Custom'} onChange={(e) => changeSplit(e.target.value)}>
-            {SPLITS.map((s) => <option key={s}>{s}</option>)}
+          <Select value={SPLIT_PRESETS.some((p) => p.id === plan.splitType) ? plan.splitType : 'Custom'} onChange={(e) => changeSplit(e.target.value)}>
+            {SPLIT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </Select>
         </Field>
       </Panel>
@@ -78,6 +115,7 @@ function Editor({ initial, onClose }) {
             <Input aria-label={`Day ${dayIndex + 1} name`} value={day.name} onChange={(e) => setDay(dayIndex, { name: e.target.value })} className="num !text-xl font-semibold" />
             <Button variant="danger" size="sm" disabled={plan.days.length === 1} onClick={() => setPlan({ ...plan, days: plan.days.filter((_, i) => i !== dayIndex) })}>Remove day</Button>
           </div>
+          <FocusRow day={day} onChange={(focus) => setDay(dayIndex, { focus })} />
           <ul className="mt-3 border-t border-line">
             {day.exercises.map((exercise, exIndex) => (
               <li key={exercise.exerciseId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
@@ -95,11 +133,15 @@ function Editor({ initial, onClose }) {
               </li>
             ))}
           </ul>
-          <div className="px-4 py-3"><Button variant="quiet" size="sm" onClick={() => setPickingFor(dayIndex)}>Add exercise</Button></div>
+          <div className="px-4 py-3">
+            <Button variant={day.exercises.length ? 'quiet' : 'primary'} size="sm" onClick={() => setPickingFor(dayIndex)}>
+              {day.exercises.length ? 'Add or remove exercises' : `Pick ${focusOf(day).length ? focusLabel(focusOf(day)) : ''} exercises`.replace('  ', ' ')}
+            </Button>
+          </div>
         </Panel>
       ))}
 
-      <Button variant="quiet" onClick={() => setPlan({ ...plan, days: [...plan.days, { name: `Day ${plan.days.length + 1}`, exercises: [] }] })}>Add day</Button>
+      <Button variant="quiet" onClick={() => setPlan({ ...plan, days: [...plan.days, { name: `Day ${plan.days.length + 1}`, focus: [], exercises: [] }] })}>Add day</Button>
 
       {save.isError && <Notice tone="error">{save.error.message}</Notice>}
       <div className="flex gap-2">
@@ -108,11 +150,12 @@ function Editor({ initial, onClose }) {
       </div>
 
       {pickingFor !== null && (
-        <ExercisePicker exclude={plan.days[pickingFor].exercises.map((e) => e.exerciseId)} onClose={() => setPickingFor(null)}
-          onPick={(exercise) => {
-            setDay(pickingFor, { exercises: [...plan.days[pickingFor].exercises, { exerciseId: exercise.id, targetSets: 3, targetReps: 10 }] })
-            setPickingFor(null)
-          }} />
+        <ExercisePicker
+          title={plan.days[pickingFor].name || 'Add exercises'}
+          focus={focusOf(plan.days[pickingFor])}
+          selected={new Set(plan.days[pickingFor].exercises.map((e) => e.exerciseId))}
+          onToggle={(exercise) => toggleExercise(pickingFor, exercise)}
+          onClose={() => setPickingFor(null)} />
       )}
     </form>
   )
@@ -138,7 +181,7 @@ export default function Plans() {
       <Async query={templates} empty={<Panel><Empty title="No plans yet" action={<Button onClick={() => setEditing(blank())}>Create your first plan</Button>}>Set up PPL, upper / lower, or any split you run.</Empty></Panel>}>
         {(data) => data.map((template) => (
           <Panel key={template.id}>
-            <PanelHead title={template.name} hint={`${template.splitType || 'Custom'}, ${plural(template.days.length, 'day')}`}
+            <PanelHead title={template.name} hint={`${SPLIT_PRESETS.find((p) => p.id === template.splitType)?.label || template.splitType || 'Custom'}, ${plural(template.days.length, 'day')}`}
               action={
                 <span className="flex gap-2">
                   <Button variant="quiet" size="sm" onClick={() => setEditing(JSON.parse(JSON.stringify(template)))}>Edit</Button>
@@ -148,7 +191,7 @@ export default function Plans() {
             <ul className="border-t border-line">
               {template.days.map((day, index) => (
                 <li key={index} className="border-b border-line px-4 py-3 last:border-0">
-                  <p className="font-semibold">{day.name}</p>
+                  <p className="font-semibold">{day.name}{focusOf(day).length > 0 && <span className="ml-2 text-sm font-normal text-mute">{focusLabel(focusOf(day))}</span>}</p>
                   <p className="mt-0.5 text-sm text-mute">
                     {day.exercises.length ? day.exercises.map((e) => `${e.exerciseName} ${e.targetSets}×${e.targetReps}`).join(', ') : 'No exercises yet.'}
                   </p>
