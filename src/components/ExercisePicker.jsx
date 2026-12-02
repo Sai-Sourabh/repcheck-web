@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { MUSCLES } from '../api/math'
 import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
+import { EQUIPMENT, equipmentLabel } from '../api/catalog'
 import { plural, titleCase } from '../format'
 import { Async, Button, Field, Icon, Input, Notice, Select, Sheet } from './ui'
 
-const EQUIPMENT = ['BARBELL', 'DUMBBELL', 'MACHINE', 'CABLE', 'BODYWEIGHT', 'OTHER']
 const CATEGORY = { CHEST: 'PUSH', SHOULDERS: 'PUSH', TRICEPS: 'PUSH', BACK: 'PULL', BICEPS: 'PULL', QUADS: 'LEGS', HAMSTRINGS: 'LEGS', GLUTES: 'LEGS', CALVES: 'LEGS', ABS: 'CORE' }
 const FOCUS = 'focus'
 
@@ -69,7 +69,7 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
             </Field>
             <Field label="Equipment">
               <Select value={draft.equipment} onChange={(e) => setDraft({ ...draft, equipment: e.target.value })}>
-                {EQUIPMENT.map((m) => <option key={m} value={m}>{titleCase(m)}</option>)}
+                {EQUIPMENT.map((m) => <option key={m} value={m}>{equipmentLabel(m)}</option>)}
               </Select>
             </Field>
           </div>
@@ -107,7 +107,7 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
                         className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-chalk/60 ${ticked ? 'bg-plate-soft' : ''}`}>
                         <span className="min-w-0">
                           <span className="block font-semibold">{exercise.name}</span>
-                          <span className="block text-sm text-mute">{titleCase(exercise.muscleGroup)}, {titleCase(exercise.equipment)}{exercise.custom ? ', yours' : ''}</span>
+                          <span className="block text-sm text-mute">{titleCase(exercise.muscleGroup)}, {equipmentLabel(exercise.equipment)}{exercise.custom ? ', yours' : ''}</span>
                         </span>
                         {multi && (
                           <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-colors ${ticked ? 'border-plate bg-plate text-on-plate' : 'border-line text-transparent'}`} aria-hidden="true">

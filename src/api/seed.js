@@ -1,73 +1,15 @@
 // Built-in exercise library and the sample training history used in demo mode.
 import { addDays, daysBetween, parseIso, today, weekStartOf } from './math'
+import { CATALOG, RENAMED } from './catalog'
 
-const E = (name, muscleGroup, secondary, equipment, category) => ({
-  id: 'ex-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+const slug = (name) => 'ex-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+// Renamed exercises keep their old id so saved workouts and plans still resolve.
+const OLD_NAME = Object.fromEntries(Object.entries(RENAMED).map(([old, now]) => [now, old]))
+
+export const EXERCISES = CATALOG.map(([name, muscleGroup, secondary, equipment, category]) => ({
+  id: slug(OLD_NAME[name] || name),
   name, muscleGroup, secondaryMuscles: secondary ? secondary.split(',') : [], equipment, category, custom: false,
-})
-
-export const EXERCISES = [
-  E('Barbell Bench Press', 'CHEST', 'TRICEPS,SHOULDERS', 'BARBELL', 'PUSH'),
-  E('Incline Barbell Bench Press', 'CHEST', 'SHOULDERS,TRICEPS', 'BARBELL', 'PUSH'),
-  E('Dumbbell Bench Press', 'CHEST', 'TRICEPS,SHOULDERS', 'DUMBBELL', 'PUSH'),
-  E('Incline Dumbbell Press', 'CHEST', 'SHOULDERS,TRICEPS', 'DUMBBELL', 'PUSH'),
-  E('Machine Chest Press', 'CHEST', 'TRICEPS', 'MACHINE', 'PUSH'),
-  E('Cable Fly', 'CHEST', '', 'CABLE', 'PUSH'),
-  E('Pec Deck', 'CHEST', '', 'MACHINE', 'PUSH'),
-  E('Push Up', 'CHEST', 'TRICEPS,SHOULDERS', 'BODYWEIGHT', 'PUSH'),
-  E('Chest Dip', 'CHEST', 'TRICEPS', 'BODYWEIGHT', 'PUSH'),
-  E('Deadlift', 'BACK', 'HAMSTRINGS,GLUTES', 'BARBELL', 'PULL'),
-  E('Barbell Row', 'BACK', 'BICEPS', 'BARBELL', 'PULL'),
-  E('Pull Up', 'BACK', 'BICEPS', 'BODYWEIGHT', 'PULL'),
-  E('Chin Up', 'BACK', 'BICEPS', 'BODYWEIGHT', 'PULL'),
-  E('Lat Pulldown', 'BACK', 'BICEPS', 'CABLE', 'PULL'),
-  E('Seated Cable Row', 'BACK', 'BICEPS', 'CABLE', 'PULL'),
-  E('Single Arm Dumbbell Row', 'BACK', 'BICEPS', 'DUMBBELL', 'PULL'),
-  E('T-Bar Row', 'BACK', 'BICEPS', 'BARBELL', 'PULL'),
-  E('Chest Supported Row', 'BACK', 'BICEPS', 'MACHINE', 'PULL'),
-  E('Straight Arm Pulldown', 'BACK', '', 'CABLE', 'PULL'),
-  E('Overhead Press', 'SHOULDERS', 'TRICEPS', 'BARBELL', 'PUSH'),
-  E('Seated Dumbbell Press', 'SHOULDERS', 'TRICEPS', 'DUMBBELL', 'PUSH'),
-  E('Machine Shoulder Press', 'SHOULDERS', 'TRICEPS', 'MACHINE', 'PUSH'),
-  E('Dumbbell Lateral Raise', 'SHOULDERS', '', 'DUMBBELL', 'PUSH'),
-  E('Cable Lateral Raise', 'SHOULDERS', '', 'CABLE', 'PUSH'),
-  E('Face Pull', 'SHOULDERS', 'BACK', 'CABLE', 'PULL'),
-  E('Reverse Pec Deck', 'SHOULDERS', 'BACK', 'MACHINE', 'PULL'),
-  E('Barbell Curl', 'BICEPS', '', 'BARBELL', 'PULL'),
-  E('EZ Bar Curl', 'BICEPS', '', 'BARBELL', 'PULL'),
-  E('Dumbbell Curl', 'BICEPS', '', 'DUMBBELL', 'PULL'),
-  E('Hammer Curl', 'BICEPS', '', 'DUMBBELL', 'PULL'),
-  E('Incline Dumbbell Curl', 'BICEPS', '', 'DUMBBELL', 'PULL'),
-  E('Preacher Curl', 'BICEPS', '', 'MACHINE', 'PULL'),
-  E('Cable Curl', 'BICEPS', '', 'CABLE', 'PULL'),
-  E('Close Grip Bench Press', 'TRICEPS', 'CHEST', 'BARBELL', 'PUSH'),
-  E('Triceps Pushdown', 'TRICEPS', '', 'CABLE', 'PUSH'),
-  E('Overhead Cable Extension', 'TRICEPS', '', 'CABLE', 'PUSH'),
-  E('Skull Crusher', 'TRICEPS', '', 'BARBELL', 'PUSH'),
-  E('Dumbbell Overhead Extension', 'TRICEPS', '', 'DUMBBELL', 'PUSH'),
-  E('Triceps Dip', 'TRICEPS', 'CHEST', 'BODYWEIGHT', 'PUSH'),
-  E('Back Squat', 'QUADS', 'GLUTES,HAMSTRINGS', 'BARBELL', 'LEGS'),
-  E('Front Squat', 'QUADS', 'GLUTES', 'BARBELL', 'LEGS'),
-  E('Leg Press', 'QUADS', 'GLUTES', 'MACHINE', 'LEGS'),
-  E('Hack Squat', 'QUADS', 'GLUTES', 'MACHINE', 'LEGS'),
-  E('Leg Extension', 'QUADS', '', 'MACHINE', 'LEGS'),
-  E('Bulgarian Split Squat', 'QUADS', 'GLUTES', 'DUMBBELL', 'LEGS'),
-  E('Walking Lunge', 'QUADS', 'GLUTES', 'DUMBBELL', 'LEGS'),
-  E('Goblet Squat', 'QUADS', 'GLUTES', 'DUMBBELL', 'LEGS'),
-  E('Romanian Deadlift', 'HAMSTRINGS', 'GLUTES,BACK', 'BARBELL', 'LEGS'),
-  E('Lying Leg Curl', 'HAMSTRINGS', '', 'MACHINE', 'LEGS'),
-  E('Seated Leg Curl', 'HAMSTRINGS', '', 'MACHINE', 'LEGS'),
-  E('Good Morning', 'HAMSTRINGS', 'GLUTES,BACK', 'BARBELL', 'LEGS'),
-  E('Hip Thrust', 'GLUTES', 'HAMSTRINGS', 'BARBELL', 'LEGS'),
-  E('Cable Kickback', 'GLUTES', '', 'CABLE', 'LEGS'),
-  E('Glute Bridge', 'GLUTES', 'HAMSTRINGS', 'BODYWEIGHT', 'LEGS'),
-  E('Standing Calf Raise', 'CALVES', '', 'MACHINE', 'LEGS'),
-  E('Seated Calf Raise', 'CALVES', '', 'MACHINE', 'LEGS'),
-  E('Cable Crunch', 'ABS', '', 'CABLE', 'CORE'),
-  E('Hanging Leg Raise', 'ABS', '', 'BODYWEIGHT', 'CORE'),
-  E('Ab Wheel Rollout', 'ABS', '', 'BODYWEIGHT', 'CORE'),
-  E('Plank', 'ABS', '', 'BODYWEIGHT', 'CORE'),
-]
+}))
 
 const id = (name) => EXERCISES.find((e) => e.name === name).id
 

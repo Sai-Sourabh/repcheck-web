@@ -97,3 +97,51 @@ export function normalizeFocus(focus) {
   }
   return out
 }
+
+// Which muscle blocks a category day shows, in the order lifters think of them.
+export const CATEGORY_MUSCLES = {
+  PUSH: ['CHEST', 'TRICEPS', 'SHOULDERS'],
+  PULL: ['BACK', 'BICEPS', 'SHOULDERS'],
+  LEGS: ['QUADS', 'HAMSTRINGS', 'GLUTES', 'CALVES'],
+  CORE: ['ABS'],
+}
+
+/** Muscle order for a day's blocks: the focus as written, then everything else. */
+export function muscleOrder(focus = []) {
+  const order = []
+  for (const f of focus) for (const m of CATEGORY_MUSCLES[f] || [f]) if (!order.includes(m)) order.push(m)
+  for (const m of MUSCLES) if (!order.includes(m)) order.push(m)
+  return order
+}
+
+const PREFIX = {
+  BARBELL: ['Barbell '], DUMBBELL: ['Dumbbell '], SMITH: ['Smith Machine '],
+  PLATE_LOADED: ['Plate-Loaded '], PIN_LOADED: ['Pin-Loaded ', 'Machine '], CABLE: ['Cable '],
+}
+/** Name without the equipment word, for use under an equipment heading: "Plate-Loaded Incline Chest Press" → "Incline Chest Press". */
+export function shortName(exercise) {
+  for (const p of PREFIX[exercise.equipment] || []) {
+    if (exercise.name.startsWith(p) && exercise.name.length > p.length + 2) {
+      const rest = exercise.name.slice(p.length)
+      return rest.charAt(0).toUpperCase() + rest.slice(1)
+    }
+  }
+  return exercise.name
+}
+
+/**
+ * A ready-made day: the usual first picks for each muscle the day trains.
+ * Two or fewer muscles get three each; more muscles get two each (one for glutes, calves and abs).
+ */
+export function starterPicks(exercises, focus, starters) {
+  const pool = exercises.filter((e) => !e.custom && matchesFocus(e, focus))
+  const muscles = muscleOrder(focus).filter((m) => pool.some((e) => e.muscleGroup === m))
+  const per = muscles.length <= 2 ? 3 : 2
+  const picks = []
+  for (const m of muscles) {
+    const want = ['GLUTES', 'CALVES', 'ABS'].includes(m) && muscles.length > 2 ? 1 : per
+    const named = (starters[m] || []).map((n) => pool.find((e) => e.name === n && e.muscleGroup === m)).filter(Boolean)
+    picks.push(...named.slice(0, want))
+  }
+  return picks
+}
