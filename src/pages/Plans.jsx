@@ -5,6 +5,7 @@ import { plural, titleCase } from '../format'
 import { MUSCLES } from '../api/math'
 import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDays } from '../api/splits'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
+import TickGrid from '../components/TickGrid'
 import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
 const blank = () => ({ id: null, name: '', splitType: 'PPL', days: presetDays('PPL') })
@@ -33,7 +34,7 @@ function FocusRow({ day, onChange }) {
   return (
     <div className="px-4 pt-2">
       <p className="text-sm text-mute">
-        Picker shows: <span className="font-semibold text-ink">{focusLabel(focus)}</span>{' '}
+        Showing: <span className="font-semibold text-ink">{focusLabel(focus)}</span>{' '}
         <button type="button" className="font-semibold text-accent underline underline-offset-2" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Done' : 'Change'}
         </button>
@@ -61,6 +62,7 @@ function Editor({ initial, onClose }) {
   const names = useMemo(() => new Map((exercises.data || []).map((e) => [e.id, e.name])), [exercises.data])
   const [plan, setPlan] = useState(initial)
   const [pickingFor, setPickingFor] = useState(null)
+  const [openDay, setOpenDay] = useState(0)
 
   const setDay = (index, patch) => setPlan({ ...plan, days: plan.days.map((d, i) => (i === index ? { ...d, ...patch } : d)) })
   const setExercise = (dayIndex, exIndex, patch) =>
@@ -69,6 +71,7 @@ function Editor({ initial, onClose }) {
     const untouched = plan.days.every((d) => d.exercises.length === 0)
     if (!untouched && !window.confirm('Switch split? The days and exercises you added here will be replaced.')) return
     setPlan({ ...plan, splitType, days: presetDays(splitType) })
+    setOpenDay(0)
   }
   // Ticking in the picker adds the exercise with starter sets x reps; unticking removes it.
   const toggleExercise = (dayIndex, exercise) => {
@@ -109,39 +112,69 @@ function Editor({ initial, onClose }) {
         </Field>
       </Panel>
 
-      {plan.days.map((day, dayIndex) => (
-        <Panel key={dayIndex}>
-          <div className="flex items-center gap-2 px-4 pt-4">
-            <Input aria-label={`Day ${dayIndex + 1} name`} value={day.name} onChange={(e) => setDay(dayIndex, { name: e.target.value })} className="num !text-xl font-semibold" />
-            <Button variant="danger" size="sm" disabled={plan.days.length === 1} onClick={() => setPlan({ ...plan, days: plan.days.filter((_, i) => i !== dayIndex) })}>Remove day</Button>
-          </div>
-          <FocusRow day={day} onChange={(focus) => setDay(dayIndex, { focus })} />
-          <ul className="mt-3 border-t border-line">
-            {day.exercises.map((exercise, exIndex) => (
-              <li key={exercise.exerciseId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
-                <span className="min-w-0 flex-1 basis-40 truncate font-semibold">{names.get(exercise.exerciseId) || exercise.exerciseName || 'Exercise'}</span>
-                <span className="flex items-center gap-2 text-sm text-mute">
-                  <Stepper label="sets" value={exercise.targetSets} min={1} max={10} onChange={(v) => setExercise(dayIndex, exIndex, { targetSets: v })} />
-                  sets of
-                  <Stepper label="reps" value={exercise.targetReps} min={1} max={30} onChange={(v) => setExercise(dayIndex, exIndex, { targetReps: v })} />
-                </span>
-                <span className="flex gap-1">
-                  <button type="button" aria-label="Move up" disabled={exIndex === 0} onClick={() => setDay(dayIndex, { exercises: move(day.exercises, exIndex, exIndex - 1) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-mute disabled:opacity-30"><Icon name="up" /></button>
-                  <button type="button" aria-label="Move down" disabled={exIndex === day.exercises.length - 1} onClick={() => setDay(dayIndex, { exercises: move(day.exercises, exIndex, exIndex + 1) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-mute disabled:opacity-30"><Icon name="down" /></button>
-                  <button type="button" aria-label="Remove exercise" onClick={() => setDay(dayIndex, { exercises: day.exercises.filter((_, i) => i !== exIndex) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-down hover:border-down"><Icon name="close" /></button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="px-4 py-3">
-            <Button variant={day.exercises.length ? 'quiet' : 'primary'} size="sm" onClick={() => setPickingFor(dayIndex)}>
-              {day.exercises.length ? 'Add or remove exercises' : `Pick ${focusOf(day).length ? focusLabel(focusOf(day)) : ''} exercises`.replace('  ', ' ')}
-            </Button>
-          </div>
-        </Panel>
-      ))}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Days">
+        {plan.days.map((day, dayIndex) => {
+          const on = dayIndex === openDay
+          return (
+            <button key={dayIndex} type="button" role="tab" aria-selected={on} onClick={() => setOpenDay(dayIndex)}
+              className={`press shrink-0 rounded-lg border px-3 py-2 text-left ${on ? 'border-solid bg-solid text-on-solid' : 'border-line'}`}>
+              <span className="block text-sm font-semibold">{day.name || `Day ${dayIndex + 1}`}</span>
+              <span className={`block text-xs ${on ? 'opacity-80' : 'text-mute'}`}>{day.exercises.length ? plural(day.exercises.length, 'exercise') : 'Nothing yet'}</span>
+            </button>
+          )
+        })}
+        <button type="button" onClick={() => { setPlan({ ...plan, days: [...plan.days, { name: `Day ${plan.days.length + 1}`, focus: [], exercises: [] }] }); setOpenDay(plan.days.length) }}
+          className="press shrink-0 rounded-lg border border-dashed border-line px-3 py-2 text-sm font-semibold text-mute">Add day</button>
+      </div>
 
-      <Button variant="quiet" onClick={() => setPlan({ ...plan, days: [...plan.days, { name: `Day ${plan.days.length + 1}`, focus: [], exercises: [] }] })}>Add day</Button>
+      {plan.days[openDay] && (() => {
+        const dayIndex = openDay
+        const day = plan.days[dayIndex]
+        const selected = new Set(day.exercises.map((e) => e.exerciseId))
+        return (
+          <Panel key={dayIndex} role="tabpanel">
+            <div className="flex items-center gap-2 px-4 pt-4">
+              <Input aria-label={`Day ${dayIndex + 1} name`} value={day.name} onChange={(e) => setDay(dayIndex, { name: e.target.value })} className="num !text-xl font-semibold" />
+              <Button variant="danger" size="sm" disabled={plan.days.length === 1}
+                onClick={() => { setPlan({ ...plan, days: plan.days.filter((_, i) => i !== dayIndex) }); setOpenDay(Math.max(0, dayIndex - 1)) }}>Remove day</Button>
+            </div>
+            <FocusRow day={day} onChange={(focus) => setDay(dayIndex, { focus })} />
+            <div className="p-4">
+              <TickGrid exercises={exercises.data || []} focus={focusOf(day)} selected={selected} onToggle={(exercise) => toggleExercise(dayIndex, exercise)} />
+              <button type="button" className="mt-3 text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setPickingFor(dayIndex)}>Create your own exercise</button>
+            </div>
+            {day.exercises.length > 0 && (
+              <>
+                <h3 className="border-t border-line px-4 pt-3 font-semibold">Sets and reps</h3>
+                <ul className="mt-1">
+                  {day.exercises.map((exercise, exIndex) => (
+                    <li key={exercise.exerciseId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 last:border-0">
+                      <span className="min-w-0 flex-1 basis-40 truncate font-semibold">{names.get(exercise.exerciseId) || exercise.exerciseName || 'Exercise'}</span>
+                      <span className="flex items-center gap-2 text-sm text-mute">
+                        <Stepper label="sets" value={exercise.targetSets} min={1} max={10} onChange={(v) => setExercise(dayIndex, exIndex, { targetSets: v })} />
+                        sets of
+                        <Stepper label="reps" value={exercise.targetReps} min={1} max={30} onChange={(v) => setExercise(dayIndex, exIndex, { targetReps: v })} />
+                      </span>
+                      <span className="flex gap-1">
+                        <button type="button" aria-label="Move up" disabled={exIndex === 0} onClick={() => setDay(dayIndex, { exercises: move(day.exercises, exIndex, exIndex - 1) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-mute disabled:opacity-30"><Icon name="up" /></button>
+                        <button type="button" aria-label="Move down" disabled={exIndex === day.exercises.length - 1} onClick={() => setDay(dayIndex, { exercises: move(day.exercises, exIndex, exIndex + 1) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-mute disabled:opacity-30"><Icon name="down" /></button>
+                        <button type="button" aria-label="Remove exercise" onClick={() => setDay(dayIndex, { exercises: day.exercises.filter((_, i) => i !== exIndex) })} className="press grid h-9 w-9 place-items-center rounded-md border border-line text-down hover:border-down"><Icon name="close" /></button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {dayIndex < plan.days.length - 1 && (
+              <div className="border-t border-line px-4 py-3">
+                <Button variant="quiet" size="sm" onClick={() => { setOpenDay(dayIndex + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                  Next: {plan.days[dayIndex + 1].name || `Day ${dayIndex + 2}`}
+                </Button>
+              </div>
+            )}
+          </Panel>
+        )
+      })()}
 
       {save.isError && <Notice tone="error">{save.error.message}</Notice>}
       <div className="flex gap-2">
