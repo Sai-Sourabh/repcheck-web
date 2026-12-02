@@ -14,7 +14,7 @@ export const useAuth = create(
   ),
 )
 
-const emptyDraft = { active: false, startedAt: null, name: '', templateId: null, exercises: [] }
+const emptyDraft = { active: false, startedAt: null, name: '', templateId: null, focus: [], exercises: [] }
 
 /**
  * The workout being logged right now. Persisted, so closing the tab or losing
@@ -27,8 +27,8 @@ export const useDraft = create(
     (set) => ({
       ...emptyDraft,
       restEndsAt: null,
-      start: ({ name = '', templateId = null, exercises = [] }) =>
-        set({ active: true, startedAt: Date.now(), name, templateId, exercises, restEndsAt: null }),
+      start: ({ name = '', templateId = null, focus = [], exercises = [] }) =>
+        set({ active: true, startedAt: Date.now(), name, templateId, focus, exercises, restEndsAt: null }),
       discard: () => set({ ...emptyDraft, restEndsAt: null }),
       setName: (name) => set({ name }),
       addExercise: (exerciseId, sets) =>

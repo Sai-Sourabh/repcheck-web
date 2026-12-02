@@ -2,38 +2,62 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { MUSCLES } from '../api/math'
-import { titleCase } from '../format'
-import { Async, Button, Field, Input, Notice, Select, Sheet } from './ui'
+import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
+import { plural, titleCase } from '../format'
+import { Async, Button, Field, Icon, Input, Notice, Select, Sheet } from './ui'
 
 const EQUIPMENT = ['BARBELL', 'DUMBBELL', 'MACHINE', 'CABLE', 'BODYWEIGHT', 'OTHER']
 const CATEGORY = { CHEST: 'PUSH', SHOULDERS: 'PUSH', TRICEPS: 'PUSH', BACK: 'PULL', BICEPS: 'PULL', QUADS: 'LEGS', HAMSTRINGS: 'LEGS', GLUTES: 'LEGS', CALVES: 'LEGS', ABS: 'CORE' }
+const FOCUS = 'focus'
 
 export const useExercises = () => useQuery({ queryKey: ['exercises'], queryFn: api.listExercises, staleTime: 300_000 })
 
-export default function ExercisePicker({ onPick, onClose, exclude = [] }) {
+/**
+ * Exercise picker.
+ * - focus: the day's muscles. The list opens filtered to them; typing a search looks through every exercise.
+ * - Single mode (onPick): tapping an exercise picks it and the caller closes the sheet.
+ * - Multi mode (selected + onToggle): tapping ticks or unticks, and Done closes. Used when building a plan.
+ */
+export default function ExercisePicker({ onPick, onClose, exclude = [], focus = [], title, selected, onToggle }) {
   const exercises = useExercises()
   const queryClient = useQueryClient()
+  const multi = !!onToggle
   const [search, setSearch] = useState('')
-  const [muscle, setMuscle] = useState('')
+  const [filter, setFilter] = useState(focus.length ? FOCUS : '')
   const [creating, setCreating] = useState(false)
-  const [draft, setDraft] = useState({ name: '', muscleGroup: 'CHEST', equipment: 'BARBELL' })
+  const [draft, setDraft] = useState({ name: '', muscleGroup: focus.find((f) => MUSCLES.includes(f)) || 'CHEST', equipment: 'BARBELL' })
 
   const create = useMutation({
     mutationFn: () => api.createExercise({ ...draft, category: CATEGORY[draft.muscleGroup], secondaryMuscles: [] }),
     onSuccess: (exercise) => {
       queryClient.invalidateQueries({ queryKey: ['exercises'] })
-      onPick(exercise)
+      if (multi) {
+        onToggle(exercise)
+        setCreating(false)
+        setSearch('')
+      } else {
+        onPick(exercise)
+      }
     },
   })
 
+  const q = search.trim().toLowerCase()
   const visible = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return (exercises.data || []).filter((e) =>
-      !exclude.includes(e.id) && (!muscle || e.muscleGroup === muscle) && (!q || e.name.toLowerCase().includes(q)))
-  }, [exercises.data, search, muscle, exclude])
+    return (exercises.data || [])
+      .filter((e) => multi || !exclude.includes(e.id))
+      // A search always looks through everything, whatever the filter.
+      .filter((e) => (q ? e.name.toLowerCase().includes(q)
+        : filter === FOCUS ? matchesFocus(e, focus)
+          : !filter || e.muscleGroup === filter))
+      .sort(filter === FOCUS && !q ? byMuscle : (a, b) => a.name.localeCompare(b.name))
+  }, [exercises.data, q, filter, focus, exclude, multi])
+
+  const chips = [...(focus.length ? [{ id: FOCUS, label: focusLabel(focus) }] : []), { id: '', label: 'All' },
+    ...MUSCLES.map((m) => ({ id: m, label: titleCase(m) }))]
+  const count = selected ? selected.size : 0
 
   return (
-    <Sheet title={creating ? 'New exercise' : 'Add exercise'} onClose={onClose}>
+    <Sheet title={creating ? 'New exercise' : title || 'Add exercise'} onClose={onClose}>
       {creating ? (
         <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
           <Field label="Name"><Input required autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Landmine press" /></Field>
@@ -57,28 +81,43 @@ export default function ExercisePicker({ onPick, onClose, exclude = [] }) {
         </form>
       ) : (
         <>
-          <div className="sticky top-0 space-y-2 border-b border-line bg-panel p-4">
-            <Input type="search" placeholder="Search exercises" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search exercises" />
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
-              {['', ...MUSCLES].map((m) => (
-                <button key={m || 'all'} type="button" onClick={() => setMuscle(m)} aria-pressed={muscle === m}
-                  className={`press h-9 shrink-0 rounded-full border px-3 text-sm font-semibold ${muscle === m ? 'border-solid bg-solid text-on-solid' : 'border-line text-mute'}`}>
-                  {m ? titleCase(m) : 'All'}
-                </button>
-              ))}
+          <div className="sticky top-0 z-10 space-y-2 border-b border-line bg-panel p-4">
+            <Input type="search" placeholder="Search all exercises" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search all exercises" />
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4" role="group" aria-label="Filter by muscle">
+              {chips.map((chip) => {
+                const on = !q && filter === chip.id
+                return (
+                  <button key={chip.id || 'all'} type="button" onClick={() => { setFilter(chip.id); setSearch('') }} aria-pressed={on}
+                    className={`press h-9 shrink-0 rounded-full border px-3 text-sm font-semibold ${on ? 'border-solid bg-solid text-on-solid' : 'border-line text-mute'}`}>
+                    {chip.label}
+                  </button>
+                )
+              })}
             </div>
+            {q && <p className="text-sm text-mute">Searching every exercise.</p>}
           </div>
           <Async query={exercises}>
             {() => (
               <ul>
-                {visible.map((exercise) => (
-                  <li key={exercise.id} className="border-b border-line last:border-0">
-                    <button type="button" onClick={() => onPick(exercise)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-chalk/60">
-                      <span className="font-semibold">{exercise.name}</span>
-                      <span className="shrink-0 text-sm text-mute">{titleCase(exercise.muscleGroup)}{exercise.custom ? ', yours' : ''}</span>
-                    </button>
-                  </li>
-                ))}
+                {visible.map((exercise) => {
+                  const ticked = multi && selected.has(exercise.id)
+                  return (
+                    <li key={exercise.id} className="border-b border-line last:border-0">
+                      <button type="button" onClick={() => (multi ? onToggle(exercise) : onPick(exercise))} aria-pressed={multi ? ticked : undefined}
+                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-chalk/60 ${ticked ? 'bg-plate-soft' : ''}`}>
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{exercise.name}</span>
+                          <span className="block text-sm text-mute">{titleCase(exercise.muscleGroup)}, {titleCase(exercise.equipment)}{exercise.custom ? ', yours' : ''}</span>
+                        </span>
+                        {multi && (
+                          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-colors ${ticked ? 'border-plate bg-plate text-on-plate' : 'border-line text-transparent'}`} aria-hidden="true">
+                            <Icon name="check" className="h-4 w-4" />
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
                 <li className="p-4">
                   {visible.length === 0 && <p className="mb-3 text-sm text-mute">No exercise matches that.</p>}
                   <Button variant="quiet" onClick={() => { setDraft({ ...draft, name: search }); setCreating(true) }}>Create your own exercise</Button>
@@ -86,6 +125,12 @@ export default function ExercisePicker({ onPick, onClose, exclude = [] }) {
               </ul>
             )}
           </Async>
+          {multi && (
+            <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-line bg-panel px-4 py-3">
+              <span className="text-sm text-mute">{count ? `${plural(count, 'exercise')} on this day` : 'Tap exercises to add them'}</span>
+              <Button onClick={onClose}>Done</Button>
+            </div>
+          )}
         </>
       )}
     </Sheet>

@@ -7,6 +7,7 @@ import {
   weekStartOf,
 } from './math'
 import { EXERCISES, buildDemoState } from './seed'
+import { normalizeFocus } from './splits'
 
 const KEY = 'repcheck-demo-v2'
 let state = null
@@ -214,6 +215,7 @@ function templateResponse(template) {
     ...template,
     days: template.days.map((day) => ({
       name: day.name,
+      focus: day.focus || [],
       exercises: day.exercises.filter((e) => exercises.has(e.exerciseId)).map((e) => ({
         ...e, exerciseName: exercises.get(e.exerciseId).name, muscleGroup: exercises.get(e.exerciseId).muscleGroup,
       })),
@@ -227,6 +229,7 @@ function templateFromRequest(body) {
     name: body.name.trim(), splitType: body.splitType?.trim() || null,
     days: body.days.map((d) => ({
       name: d.name.trim(),
+      focus: normalizeFocus(d.focus),
       exercises: (d.exercises || []).map((e) => ({ exerciseId: e.exerciseId, targetSets: e.targetSets, targetReps: e.targetReps })),
     })),
   }

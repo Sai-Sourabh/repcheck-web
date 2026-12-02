@@ -189,6 +189,7 @@ export function buildDemoState() {
 
   const day = (name) => ({
     name,
+    focus: [name.toUpperCase()],
     exercises: PLAN[name].map(([exercise, , , targetSets, targetReps]) => ({ exerciseId: id(exercise), targetSets, targetReps })),
   })
   return {

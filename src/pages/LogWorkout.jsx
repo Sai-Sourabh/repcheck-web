@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { delta, effectiveReps, estimateOneRm, today } from '../api/math'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
+import { focusOf } from '../api/splits'
 import { useDraft, usePrefs } from '../store'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge } from '../components/ui'
@@ -39,6 +40,7 @@ function StartScreen() {
       start({
         name: day.name,
         templateId: template.id,
+        focus: focusOf(day),
         exercises: day.exercises.map((e) => ({
           exerciseId: e.exerciseId,
           sets: Array.from({ length: e.targetSets }, (_, i) => {
@@ -286,7 +288,7 @@ function ActiveWorkout({ onFinished }) {
       </Panel>
 
       {picking && (
-        <ExercisePicker exclude={ids} onClose={() => setPicking(false)}
+        <ExercisePicker exclude={ids} focus={draft.focus || []} onClose={() => setPicking(false)}
           onPick={(exercise) => { draft.addExercise(exercise.id); setPicking(false) }} />
       )}
       <RestBar />
