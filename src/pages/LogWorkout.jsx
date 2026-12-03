@@ -234,7 +234,9 @@ function ActiveWorkout({ onFinished }) {
     }),
     onSuccess: (workout) => {
       draft.discard()
-      queryClient.invalidateQueries()
+      // Refresh only what a workout changes; the exercise list, plans and profile stay as they are.
+      const unchanged = new Set(['exercises', 'templates', 'me', 'body-weight', 'cardio', 'steps-week'])
+      queryClient.invalidateQueries({ predicate: (q) => !unchanged.has(q.queryKey[0]) })
       onFinished(workout)
     },
     onError: (e) => setError(e.message),

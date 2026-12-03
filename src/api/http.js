@@ -1,10 +1,20 @@
 // Client for the Spring Boot API. Same method names as demo.js.
 import { useAuth } from '../store'
+import { trackRequest } from './server'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
 async function request(method, path, body) {
   const token = useAuth.getState().token
+  const done = trackRequest()
+  try {
+    return await send(method, path, body, token)
+  } finally {
+    done()
+  }
+}
+
+async function send(method, path, body, token) {
   let response
   try {
     response = await fetch(BASE + path, {
