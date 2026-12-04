@@ -19,7 +19,7 @@ const emptyDraft = { active: false, startedAt: null, name: '', templateId: null,
 /**
  * The workout being logged right now. Persisted, so closing the tab or losing
  * signal in the gym does not lose the session.
- * exercises: [{ exerciseId, sets: [{ weightKg, reps, cleanReps, done }] }]
+ * exercises: [{ exerciseId, hold?, sets: [{ weightKg, reps, cleanReps, holdSeconds, done }] }]
  * cleanReps is '' when every rep was clean.
  */
 export const useDraft = create(
@@ -33,20 +33,23 @@ export const useDraft = create(
       setName: (name) => set({ name }),
       addExercise: (exerciseId, sets) =>
         set((s) => s.exercises.some((e) => e.exerciseId === exerciseId) ? s
-          : { exercises: [...s.exercises, { exerciseId, sets: sets || [{ weightKg: '', reps: '', cleanReps: '', done: false }] }] }),
+          : { exercises: [...s.exercises, { exerciseId, sets: sets || [{ weightKg: '', reps: '', cleanReps: '', holdSeconds: '', done: false }] }] }),
       removeExercise: (exerciseId) => set((s) => ({ exercises: s.exercises.filter((e) => e.exerciseId !== exerciseId) })),
       addSet: (exerciseId) =>
         set((s) => ({
           exercises: s.exercises.map((e) => {
             if (e.exerciseId !== exerciseId) return e
             const last = e.sets.at(-1)
-            return { ...e, sets: [...e.sets, { weightKg: last?.weightKg ?? '', reps: last?.reps ?? '', cleanReps: '', done: false }] }
+            return { ...e, sets: [...e.sets, { weightKg: last?.weightKg ?? '', reps: last?.reps ?? '', cleanReps: '', holdSeconds: last?.holdSeconds ?? '', done: false }] }
           }),
         })),
       removeSet: (exerciseId, index) =>
         set((s) => ({
           exercises: s.exercises.map((e) => e.exerciseId === exerciseId ? { ...e, sets: e.sets.filter((_, i) => i !== index) } : e),
         })),
+      // Per-exercise settings, such as whether hold time is shown.
+      updateExercise: (exerciseId, patch) =>
+        set((s) => ({ exercises: s.exercises.map((e) => (e.exerciseId === exerciseId ? { ...e, ...patch } : e)) })),
       updateSet: (exerciseId, index, patch) =>
         set((s) => ({
           exercises: s.exercises.map((e) => e.exerciseId === exerciseId

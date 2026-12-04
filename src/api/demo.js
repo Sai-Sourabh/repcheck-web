@@ -3,7 +3,7 @@
 // with no server. Switch to the real API by setting VITE_API_URL.
 import {
   FATIGUE_MESSAGES, LANDMARKS, MUSCLES, SEED_DAYS, addDays, daysBetween, delta, effectiveReps, egoLift,
-  estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, recommend, round2, today, tsbPercent,
+  estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, recommend, round2, setScore, today, tsbPercent,
   weekStartOf,
 } from './math'
 import { EXERCISES, buildDemoState } from './seed'
@@ -66,14 +66,16 @@ function histories() {
         // Volume counts every rep; progress counts clean reps only.
         const clean = effectiveReps(set.reps, set.cleanReps)
         const oneRm = estimateOneRm(set.weightKg, clean)
+        const score = setScore(set.weightKg, clean, set.holdSeconds)
         volume += set.weightKg * set.reps
         topWeightKg = Math.max(topWeightKg, set.weightKg)
         totalReps += set.reps
         cleanReps += clean
-        if (!best || oneRm > best.oneRm || (oneRm === best.oneRm && clean > best.reps)) best = { ...set, reps: clean, oneRm }
+        if (!best || oneRm > best.oneRm || (oneRm === best.oneRm && score > best.score)) best = { ...set, reps: clean, oneRm, score }
       }
       const chain = chains.get(exerciseId) || []
-      const metric = best.oneRm > 0 ? best.oneRm : best.reps
+      // Bodyweight: clean reps x seconds held.
+      const metric = best.oneRm > 0 ? best.oneRm : best.score
       const previous = chain.at(-1)
       const bestEver = chain.reduce((m, r) => Math.max(m, r.metric), 0)
       const d = delta(previous ? previous.metric : null, metric)
@@ -201,6 +203,7 @@ function detail(session) {
     block.sets.push({
       setNumber: counters[set.exerciseId], weightKg: set.weightKg, reps: set.reps, cleanReps: set.cleanReps ?? null,
       estimatedOneRm: estimateOneRm(set.weightKg, effectiveReps(set.reps, set.cleanReps)), restSeconds: set.restSeconds ?? null,
+      holdSeconds: set.holdSeconds ?? null,
     })
   }
   return {
@@ -310,7 +313,9 @@ export const demoApi = {
         const reps = Number(s.reps)
         if (s.cleanReps != null && Number(s.cleanReps) > reps) throw fail(400, 'cleanReps cannot be more than reps')
         const cleanReps = s.cleanReps != null && Number(s.cleanReps) < reps ? Number(s.cleanReps) : null
-        return { exerciseId: s.exerciseId, weightKg: Number(s.weightKg), reps, cleanReps, restSeconds: s.restSeconds ?? null }
+        const hold = s.holdSeconds == null ? null : Number(s.holdSeconds)
+        if (hold != null && (hold < 0 || hold > 3600)) throw fail(400, 'holdSeconds must be between 0 and 3600')
+        return { exerciseId: s.exerciseId, weightKg: Number(s.weightKg), reps, cleanReps, restSeconds: s.restSeconds ?? null, holdSeconds: hold || null }
       }),
     }
     load().sessions.push(session)
@@ -350,6 +355,7 @@ export const demoApi = {
         sets: session.sets.filter((s) => s.exerciseId === id).map((s, i) => ({
           setNumber: i + 1, weightKg: s.weightKg, reps: s.reps, cleanReps: s.cleanReps ?? null,
           estimatedOneRm: estimateOneRm(s.weightKg, effectiveReps(s.reps, s.cleanReps)), restSeconds: s.restSeconds ?? null,
+          holdSeconds: s.holdSeconds ?? null,
         })),
       }
     })

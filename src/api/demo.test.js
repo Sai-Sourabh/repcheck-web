@@ -104,3 +104,31 @@ describe('template focus', () => {
     expect(created.days[1].focus).toEqual([])
   })
 })
+
+describe('bodyweight and hold time', () => {
+  beforeEach(() => resetDemo())
+
+  it('scores bodyweight sets as clean reps x seconds held, like the backend', async () => {
+    const { setScore } = await import('./math')
+    const { setText } = await import('../format')
+    expect(setScore(0, 12, 2)).toBe(24)
+    expect(setScore(0, 12, null)).toBe(12)
+    expect(setScore(20, 10, 3)).toBeGreaterThan(20) // with plates it is the 1RM estimate
+    expect(setText({ weightKg: 0, reps: 12, holdSeconds: 3 })).toBe('BW × 12, 3s hold')
+    expect(setText({ weightKg: 10, reps: 12, cleanReps: null })).toBe('10 × 12')
+
+    const exercises = await demoApi.listExercises()
+    const backExt = exercises.find((e) => e.name === 'Back Extension').id
+    expect(exercises.some((e) => e.name === 'Ab Crunch Machine')).toBe(true)
+    expect(exercises.some((e) => e.name === 'Plate-Loaded Ab Crunch')).toBe(true)
+    await demoApi.createWorkout({ sessionDate: addDays(today(), -8), sets: [{ exerciseId: backExt, weightKg: 0, reps: 12, holdSeconds: 2 }] })
+    const longer = await demoApi.createWorkout({ sessionDate: addDays(today(), -1), sets: [{ exerciseId: backExt, weightKg: 0, reps: 12, holdSeconds: 3 }] })
+    const block = longer.exercises.find((e) => e.exerciseId === backExt)
+    expect(block.deltaDirection).toBe('UP')
+    expect(block.deltaPct).toBe(50)
+    expect(block.sets[0].holdSeconds).toBe(3)
+    const [prev] = await demoApi.previous([backExt])
+    expect(prev.sets[0].holdSeconds).toBe(3)
+    await expect(demoApi.createWorkout({ sets: [{ exerciseId: backExt, weightKg: 0, reps: 1, holdSeconds: 4000 }] })).rejects.toThrow()
+  })
+})
