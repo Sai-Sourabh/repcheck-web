@@ -29,7 +29,9 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${rules.select(n) === 
 
 /** "100 × 8", or "100 × 8 (6 clean)" when form broke before the end. */
 export function setText(set) {
-  const base = `${num(set.weightKg)} × ${set.reps}`
+  const load = Number(set.weightKg) > 0 ? num(set.weightKg) : 'BW'
+  const hold = Number(set.holdSeconds) > 0 ? `, ${set.holdSeconds}s hold` : ''
+  const base = `${load} × ${set.reps}${hold}`
   return set.cleanReps != null && set.cleanReps < set.reps ? `${base} (${set.cleanReps} clean)` : base
 }
 

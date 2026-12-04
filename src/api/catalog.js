@@ -15,7 +15,11 @@ export const RENAMED = {
   'Machine Chest Press': 'Pin-Loaded Vertical Chest Press',
   'Machine Shoulder Press': 'Pin-Loaded Shoulder Press',
   'Preacher Curl': 'Machine Preacher Curl',
+  'Machine Crunch': 'Ab Crunch Machine',
 }
+
+// Logged with a hold time: seconds held at the top of each rep, or for the whole set (plank).
+export const HOLD_EXERCISES = new Set(['Back Extension', 'Plank', 'Glute Bridge', 'Barbell Glute Bridge', 'Hip Thrust'])
 
 const P = 'PUSH', L = 'PULL', G = 'LEGS', C = 'CORE'
 export const CATALOG = [
@@ -217,7 +221,8 @@ export const CATALOG = [
 
   // Abs
   ['Russian Twist', 'ABS', '', 'DUMBBELL', C],
-  ['Machine Crunch', 'ABS', '', 'PIN_LOADED', C],
+  ['Ab Crunch Machine', 'ABS', '', 'PIN_LOADED', C],
+  ['Plate-Loaded Ab Crunch', 'ABS', '', 'PLATE_LOADED', C],
   ['Cable Crunch', 'ABS', '', 'CABLE', C],
   ['Pallof Press', 'ABS', '', 'CABLE', C],
   ['Cable Woodchopper', 'ABS', '', 'CABLE', C],

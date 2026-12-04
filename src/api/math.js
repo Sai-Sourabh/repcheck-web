@@ -9,6 +9,16 @@ export function estimateOneRm(weightKg, reps) {
   return round2(weightKg * (1 + reps / 30))
 }
 
+/**
+ * What a set counts as for progress: estimated 1RM when there is load,
+ * otherwise (bodyweight) clean reps x seconds held, each rep counting as one second when no hold is logged.
+ */
+export function setScore(weightKg, cleanReps, holdSeconds) {
+  const oneRm = estimateOneRm(weightKg, cleanReps)
+  if (oneRm > 0) return oneRm
+  return (Number(cleanReps) || 0) * Math.max(1, Number(holdSeconds) || 0)
+}
+
 export const SAME_THRESHOLD_PCT = 0.5
 
 export function delta(previous, current) {

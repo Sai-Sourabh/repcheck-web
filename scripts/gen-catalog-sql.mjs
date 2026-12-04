@@ -1,5 +1,6 @@
-// Writes the backend Flyway migration that brings the built-in exercise library
-// in line with src/api/catalog.js. Usage: node scripts/gen-catalog-sql.mjs > V8__expand_exercise_catalog.sql
+// Writes a backend Flyway migration that brings the built-in exercise library
+// in line with src/api/catalog.js. It is safe to re-run on any database, so each catalog change ships as a new
+// V<n>__catalog_<what>.sql. Usage: node scripts/gen-catalog-sql.mjs > ../repcheck-api/src/main/resources/db/migration/V10__catalog_ab_crunch.sql
 import { CATALOG, RENAMED } from '../src/api/catalog.js'
 
 const q = (v) => (v ? `'${v.replace(/'/g, "''")}'` : 'CAST(NULL AS VARCHAR)')

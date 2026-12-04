@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { delta, effectiveReps, estimateOneRm, today } from '../api/math'
+import { delta, effectiveReps, setScore, today } from '../api/math'
+import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { focusOf } from '../api/splits'
 import { useDraft, usePrefs } from '../store'
@@ -10,9 +11,16 @@ import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge } from '../components/ui'
 
 const REST_CHOICES = [60, 90, 120, 180, 240]
-const filled = (set) => Number(set.reps) > 0 && set.weightKg !== '' && Number(set.weightKg) >= 0
+// Bodyweight lifts: an empty weight means bodyweight, a number means extra plates.
+const isBodyweight = (exercise) => exercise?.equipment === 'BODYWEIGHT' || HOLD_EXERCISES.has(exercise?.name)
+const weightOf = (set) => (set.weightKg === '' || set.weightKg == null ? 0 : Number(set.weightKg))
+const holdOf = (set) => (Number(set.holdSeconds) > 0 ? Number(set.holdSeconds) : 0)
+const filled = (set, bw = false) => Number(set.reps) > 0 && (bw || set.weightKg !== '') && weightOf(set) >= 0
 const cleanOf = (set) => effectiveReps(set.reps, set.cleanReps)
-const formBroke = (set) => filled(set) && cleanOf(set) < Number(set.reps)
+const formBroke = (set, bw = false) => filled(set, bw) && cleanOf(set) < Number(set.reps)
+const scoreOf = (set) => setScore(weightOf(set), cleanOf(set), holdOf(set))
+// Hold time shows for back extensions, planks and the like, or when the lifter turns it on.
+const holdShown = (entry, exercise) => entry.hold ?? (HOLD_EXERCISES.has(exercise?.name) || entry.sets.some((s) => holdOf(s) > 0))
 
 function useNow(active) {
   const [now, setNow] = useState(Date.now())
@@ -46,7 +54,10 @@ function StartScreen() {
           sets: Array.from({ length: e.targetSets }, (_, i) => {
             const before = last.get(e.exerciseId)
             const match = before?.[Math.min(i, before.length - 1)]
-            return { weightKg: match ? String(match.weightKg) : '', reps: String(e.targetReps), cleanReps: '', done: false }
+            return {
+              weightKg: match ? (match.weightKg > 0 ? String(match.weightKg) : '') : '', reps: String(e.targetReps), cleanReps: '',
+              holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
+            }
           }),
         })),
       })
@@ -92,15 +103,19 @@ function StartScreen() {
 // ---------------------------------------------------------- active session
 
 function ExerciseBlock({ entry, exercise, previous }) {
-  const { updateSet, addSet, removeSet, removeExercise, startRest } = useDraft.getState()
+  const { updateSet, updateExercise, addSet, removeSet, removeExercise, startRest } = useDraft.getState()
   const restSeconds = usePrefs((s) => s.restSeconds)
+  const bw = isBodyweight(exercise)
+  const showHold = holdShown(entry, exercise)
+  const counted = (set) => (showHold ? set : { ...set, holdSeconds: '' })
 
-  // The live arrow only credits clean reps, same as the saved result will.
-  const best = Math.max(0, ...entry.sets.filter((s) => s.done && filled(s)).map((s) => estimateOneRm(Number(s.weightKg), cleanOf(s))))
-  const live = previous && best > 0 ? delta(previous.bestOneRm, best) : null
+  // The live arrow only credits clean reps (and holds), same as the saved result will.
+  const best = Math.max(0, ...entry.sets.filter((s) => s.done && filled(s, bw)).map((s) => scoreOf(counted(s))))
+  const before = previous ? Math.max(0, ...previous.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
+  const live = previous && best > 0 ? delta(before, best) : null
 
   const toggle = (index, set) => {
-    if (!set.done && !filled(set)) return
+    if (!set.done && !filled(set, bw)) return
     updateSet(entry.exerciseId, index, { done: !set.done })
     if (!set.done) startRest(restSeconds)
   }
@@ -119,31 +134,38 @@ function ExerciseBlock({ entry, exercise, previous }) {
         {live && <Delta direction={live.direction} pct={live.pct} />}
       </div>
 
-      <div className="mt-3 grid grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem] items-center gap-x-2 gap-y-2 px-4 pb-2">
+      <div className={`mt-3 grid items-center gap-x-2 gap-y-2 px-4 pb-2 ${showHold ? 'grid-cols-[1.25rem_1fr_1fr_1fr_1fr_2.75rem_1.75rem] gap-x-1.5' : 'grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem]'}`}>
         <span />
-        <span className="text-xs font-medium text-mute">Kg</span>
+        <span className="text-xs font-medium text-mute">{bw ? '+ Kg' : 'Kg'}</span>
         <span className="text-xs font-medium text-mute">Reps</span>
+        {showHold && <span className="text-xs font-medium text-mute">Hold s</span>}
         <span className="text-xs font-medium text-mute">Clean reps</span>
         <span className="text-xs font-medium text-mute">Done</span>
         <span />
         {entry.sets.map((set, index) => {
-          const tone = !set.done ? '' : formBroke(set) ? 'border-same bg-same-soft' : 'border-up bg-up-soft'
+          const tone = !set.done ? '' : formBroke(set, bw) ? 'border-same bg-same-soft' : 'border-up bg-up-soft'
           return (
             <div key={index} className="contents">
               <span className="num text-lg font-bold text-mute">{index + 1}</span>
-              <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} aria-label={`Set ${index + 1} weight in kg`}
+              <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} placeholder={bw ? 'BW' : undefined}
+                aria-label={bw ? `Set ${index + 1} extra weight in kg, empty for bodyweight` : `Set ${index + 1} weight in kg`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { weightKg: e.target.value })} />
               <Input type="number" inputMode="numeric" min="1" step="1" value={set.reps} aria-label={`Set ${index + 1} reps`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { reps: e.target.value })} />
+              {showHold && (
+                <Input type="number" inputMode="numeric" min="0" max="3600" step="1" value={set.holdSeconds ?? ''} placeholder="0"
+                  aria-label={`Set ${index + 1} seconds held`} className={`!px-2 ${tone}`}
+                  onChange={(e) => updateSet(entry.exerciseId, index, { holdSeconds: e.target.value })} />
+              )}
               <Input type="number" inputMode="numeric" min="0" max={set.reps || undefined} step="1" value={set.cleanReps ?? ''}
                 placeholder={set.reps || 'all'} aria-label={`Set ${index + 1} reps with good form`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { cleanReps: e.target.value })} />
               <button type="button" onClick={() => toggle(index, set)} aria-pressed={set.done}
                 aria-label={`Mark set ${index + 1} ${set.done ? 'not done' : 'done'}`}
-                className={`press grid h-10 w-11 place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(set) ? 'opacity-40' : ''}`}>
+                className={`press grid h-10 w-11 place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(set, bw) ? 'opacity-40' : ''}`}>
                 <Icon name="check" />
               </button>
               <button type="button" onClick={() => removeSet(entry.exerciseId, index)} aria-label={`Remove set ${index + 1}`}
@@ -155,12 +177,19 @@ function ExerciseBlock({ entry, exercise, previous }) {
         })}
       </div>
       <p className="px-4 pb-3 text-sm text-mute">
-        {entry.sets.some(formBroke)
+        {entry.sets.some((s) => formBroke(s, bw))
           ? 'Only clean reps count toward your arrow and PRs. All reps still count as volume.'
-          : 'Form broke before the last rep? Put the last good rep under Clean reps.'}
+          : showHold && bw
+            ? 'Leave Kg empty for bodyweight. Hold is seconds at the top of each rep; for a plank, 1 rep and the full time.'
+            : bw
+              ? 'Leave Kg empty for bodyweight, or put the extra plates you hold.'
+              : 'Form broke before the last rep? Put the last good rep under Clean reps.'}
       </p>
-      <div className="flex gap-2 border-t border-line px-4 py-3">
+      <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3">
         <Button variant="quiet" size="sm" onClick={() => addSet(entry.exerciseId)}>Add set</Button>
+        <Button variant="quiet" size="sm" aria-pressed={showHold} onClick={() => updateExercise(entry.exerciseId, { hold: !showHold })}>
+          {showHold ? 'No hold time' : 'Add hold time'}
+        </Button>
         <Button variant="danger" size="sm" onClick={() => removeExercise(entry.exerciseId)}>Remove exercise</Button>
       </div>
     </Panel>
@@ -217,9 +246,14 @@ function ActiveWorkout({ onFinished }) {
   const byId = useMemo(() => new Map((exercises.data || []).map((e) => [e.id, e])), [exercises.data])
   const previousById = useMemo(() => new Map((previous.data || []).map((p) => [p.exerciseId, p])), [previous.data])
 
-  const doneSets = draft.exercises.flatMap((e) => e.sets.filter((s) => s.done && filled(s)).map((s) => ({ ...s, exerciseId: e.exerciseId })))
+  const doneSets = draft.exercises.flatMap((e) => {
+    const exercise = byId.get(e.exerciseId)
+    const bw = isBodyweight(exercise)
+    const hold = holdShown(e, exercise)
+    return e.sets.filter((s) => s.done && filled(s, bw)).map((s) => ({ ...s, exerciseId: e.exerciseId, bw, hold }))
+  })
   const sloppyReps = doneSets.reduce((sum, s) => sum + Number(s.reps) - cleanOf(s), 0)
-  const volume = doneSets.reduce((sum, s) => sum + Number(s.weightKg) * Number(s.reps), 0)
+  const volume = doneSets.reduce((sum, s) => sum + weightOf(s) * Number(s.reps), 0)
 
   const finish = useMutation({
     mutationFn: () => api.createWorkout({
@@ -228,8 +262,9 @@ function ActiveWorkout({ onFinished }) {
       sessionDate: date,
       durationMinutes: date === today() ? Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)) : null,
       sets: doneSets.map((s) => ({
-        exerciseId: s.exerciseId, weightKg: Number(s.weightKg), reps: Number(s.reps), restSeconds: null,
-        cleanReps: formBroke(s) ? cleanOf(s) : null,
+        exerciseId: s.exerciseId, weightKg: weightOf(s), reps: Number(s.reps), restSeconds: null,
+        cleanReps: formBroke(s, s.bw) ? cleanOf(s) : null,
+        holdSeconds: s.hold && holdOf(s) > 0 ? holdOf(s) : null,
       })),
     }),
     onSuccess: (workout) => {
