@@ -1,0 +1,19 @@
+{
+  "name": "RepCheck",
+  "short_name": "RepCheck",
+  "description": "Track your lifts and see if you are progressively overloading.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2B2B2E",
+  "theme_color": "#2B2B2E",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log a workout", "url": "/log", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
