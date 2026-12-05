@@ -4,11 +4,27 @@ import { trackRequest } from './server'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
+// The free host sleeps when idle. While it starts (up to ~90 s) its proxy answers 502/503/504,
+// or the connection drops. Those requests never reached the app, so retrying them is safe,
+// even for a save. A dropped connection is retried only for reads, because a write may have landed.
+const WAKE_STATUSES = new Set([502, 503, 504])
+const WAKE_BUDGET_MS = 100_000
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 async function request(method, path, body) {
   const token = useAuth.getState().token
   const done = trackRequest()
+  const started = Date.now()
   try {
-    return await send(method, path, body, token)
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await send(method, path, body, token)
+      } catch (error) {
+        const waking = WAKE_STATUSES.has(error.status) || (error.status === 0 && method === 'GET')
+        if (!waking || Date.now() - started > WAKE_BUDGET_MS) throw error
+        await sleep(Math.min(2000 * 1.5 ** attempt, 10_000))
+      }
+    }
   } finally {
     done()
   }
@@ -31,6 +47,9 @@ async function send(method, path, body, token) {
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (WAKE_STATUSES.has(response.status)) {
+      throw Object.assign(new Error('The server is starting up. Try again in a minute.'), { status: response.status })
+    }
     if (response.status === 401 && token) useAuth.getState().signOut()
     const fields = data?.fieldErrors ? Object.values(data.fieldErrors).join('. ') : ''
     throw Object.assign(new Error(fields || data?.message || `Request failed (${response.status})`), { status: response.status })
