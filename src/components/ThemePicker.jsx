@@ -1,47 +1,46 @@
 import { useEffect } from 'react'
 import { usePrefs } from '../store'
 
-export const THEMES = [
-  { id: 'nocturne', name: 'Nocturne', swatches: ['#2b2b2e', '#6b5b7b', '#f2c14e'], meta: '#2B2B2E' },
-  { id: 'swell', name: 'Swell', swatches: ['#1b2a4a', '#eee3c6', '#ff8c28'], meta: '#EEE3C6' },
-  { id: 'chalk', name: 'Chalk', swatches: ['#12161c', '#e9ecef', '#2447e6'], meta: '#E9ECEF' },
-]
+const systemMode = () => (window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
 
-/** Keeps <html data-theme> and the browser chrome colour in sync with the saved theme. */
-export function useApplyTheme() {
-  const theme = usePrefs((s) => s.theme)
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === 'nocturne') delete root.dataset.theme
-    else root.dataset.theme = theme
-    const meta = document.querySelector('meta[name="theme-color"]')
-    const current = THEMES.find((t) => t.id === theme)
-    if (meta && current) meta.setAttribute('content', current.meta)
-  }, [theme])
+/** The colour mode in use: the saved choice, else the phone's setting. */
+export function useColorMode() {
+  const saved = usePrefs((s) => s.colorMode)
+  return saved ?? systemMode()
 }
 
-export default function ThemePicker({ variant = 'panel' }) {
-  const { theme, setTheme } = usePrefs()
-  const onRail = variant === 'rail'
+/** Keeps <html data-theme> and the browser chrome colour in sync with dark / light mode. */
+export function useApplyTheme() {
+  const mode = useColorMode()
+  useEffect(() => {
+    const root = document.documentElement
+    if (mode === 'light') root.dataset.theme = 'light'
+    else delete root.dataset.theme
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', mode === 'light' ? '#F1F1EF' : '#121212')
+  }, [mode])
+}
+
+const Sun = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </svg>
+)
+const Moon = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+  </svg>
+)
+
+/** Round button that flips between dark and light mode. */
+export default function ModeToggle({ className = '' }) {
+  const mode = useColorMode()
+  const setColorMode = usePrefs((s) => s.setColorMode)
+  const next = mode === 'light' ? 'dark' : 'light'
   return (
-    <div role="radiogroup" aria-label="Colour theme" className={onRail ? 'flex gap-2' : 'grid grid-cols-3 gap-2'}>
-      {THEMES.map((t) => {
-        const active = theme === t.id
-        return (
-          <button key={t.id} type="button" role="radio" aria-checked={active} onClick={() => setTheme(t.id)}
-            title={t.name}
-            className={`press flex items-center gap-2 rounded-md border text-left ${onRail
-              ? `h-9 w-9 justify-center ${active ? 'border-rail-active' : 'border-white/25 hover:border-white/60'}`
-              : `h-12 px-2.5 ${active ? 'border-accent bg-plate-soft' : 'border-line hover:border-mute'}`}`}>
-            <span className="flex -space-x-1.5" aria-hidden="true">
-              {(onRail ? t.swatches.slice(1) : t.swatches).map((c) => (
-                <span key={c} className="h-4 w-4 rounded-full ring-2 ring-panel" style={{ background: c }} />
-              ))}
-            </span>
-            {onRail ? <span className="sr-only">{t.name}</span> : <span className="text-sm font-semibold">{t.name}</span>}
-          </button>
-        )
-      })}
-    </div>
+    <button type="button" onClick={() => setColorMode(next)} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}
+      className={`press grid h-10 w-10 place-items-center rounded-full bg-panel text-ink ${className}`}>
+      {mode === 'light' ? <Moon /> : <Sun />}
+    </button>
   )
 }

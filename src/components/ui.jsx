@@ -3,7 +3,7 @@ import { num } from '../format'
 
 export function Panel({ className = '', children, ...rest }) {
   return (
-    <section className={`rounded-lg border border-line bg-panel ${className}`} {...rest}>
+    <section className={`rounded-[22px] bg-panel ${className}`} {...rest}>
       {children}
     </section>
   )
@@ -13,7 +13,7 @@ export function PanelHead({ title, hint, action }) {
   return (
     <div className="flex items-end justify-between gap-3 px-4 pt-4 pb-3">
       <div className="min-w-0">
-        <h2 className="text-2xl leading-6 font-bold">{title}</h2>
+        <h2 className="text-xl leading-6 font-bold">{title}</h2>
         {hint && <p className="mt-1 text-sm text-mute">{hint}</p>}
       </div>
       {action}
@@ -23,17 +23,17 @@ export function PanelHead({ title, hint, action }) {
 
 const BUTTON = {
   primary: 'bg-plate text-on-plate hover:bg-plate-dark',
-  quiet: 'bg-transparent text-ink border border-line hover:border-mute',
+  quiet: 'bg-plate-soft text-ink hover:brightness-110',
   danger: 'bg-transparent text-down border border-line hover:border-down',
   ink: 'bg-solid text-on-solid hover:opacity-90',
 }
 
 export function Button({ variant = 'primary', size = 'md', className = '', type = 'button', ...rest }) {
-  const sizing = size === 'sm' ? 'h-9 px-3 text-sm' : size === 'lg' ? 'h-12 px-5 text-base' : 'h-10 px-4 text-[15px]'
+  const sizing = size === 'sm' ? 'h-9 px-3 text-sm rounded-[10px]' : size === 'lg' ? 'h-[50px] px-5 text-[17px] rounded-[14px]' : 'h-10 px-4 text-[15px] rounded-xl'
   return (
     <button
       type={type}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-md press font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${BUTTON[variant]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 press font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${BUTTON[variant]} ${className}`}
       {...rest}
     />
   )
@@ -49,7 +49,7 @@ export function Field({ label, children, className = '' }) {
 }
 
 export const inputClass =
-  'h-10 w-full rounded-md border border-line bg-field px-3 text-ink placeholder:text-hint focus:border-plate focus:outline-none focus:ring-2 focus:ring-plate/25'
+  'h-11 w-full rounded-[10px] border border-line bg-field px-3 text-ink placeholder:text-hint focus:border-plate focus:outline-none focus:ring-2 focus:ring-plate/25'
 
 export function Input(props) {
   return <input {...props} className={`${inputClass} ${props.className || ''}`} />
@@ -207,7 +207,7 @@ export function Icon({ name, className = 'h-4 w-4' }) {
 /** Big page title that rises into place. Pass `key` changes to replay it. */
 export function PageTitle({ children, className = '' }) {
   return (
-    <h1 className={`title-in text-5xl leading-[0.9] md:text-7xl ${className}`}>{children}</h1>
+    <h1 className={`title-in text-[34px] leading-[1.1] md:text-5xl ${className}`}>{children}</h1>
   )
 }
 
