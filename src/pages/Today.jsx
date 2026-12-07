@@ -6,6 +6,8 @@ import { useAuth, useDraft } from '../store'
 import Heatmap from '../components/Heatmap'
 import { Async, Button, CountUp, Delta, PageTitle, Panel, PanelHead, PrBadge, Spark } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
+import { nextUp, weekLine } from '../api/nextUp'
+import { useStartFromDay } from '../api/startDay'
 
 function StreakBlock({ title, streak, unit }) {
   const pct = Math.min(100, (streak.weekProgress / streak.weekGoal) * 100)
@@ -69,12 +71,51 @@ function TrendCard({ group, lift }) {
   )
 }
 
+/** What to train next. 6+ day plans follow the calendar; shorter plans follow their order, so a skipped day comes up next. */
+function UpNext({ plans, sessions }) {
+  const navigate = useNavigate()
+  const draftActive = useDraft((s) => s.active)
+  const { startFromDay, busy } = useStartFromDay()
+  const next = nextUp({ plans, sessions })
+  if (!next) return null
+  const { plan, day, mode, status, when, missed, week, last } = next
+  const heading = status === 'rest' ? 'Rest day' : status === 'done' ? 'Done for today' : `Today: ${day.name}`
+  const sub = status === 'today' ? null : `${when}: ${day.name}`
+  let why = null
+  if (mode === 'calendar' && missed.length) why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
+  else if (mode === 'order' && last && status === 'today') why = `Last workout: ${last.name}, ${ago(last.sessionDate).toLowerCase()}. Your plan picks up where you left off.`
+  const go = async () => { await startFromDay(plan, day); navigate('/log') }
+  return (
+    <Panel className="p-4">
+      <p className="text-sm font-medium text-mute">{plan.name}</p>
+      <p className="mt-1 text-2xl font-extrabold">{heading}</p>
+      {sub && <p className="mt-1 font-semibold">{sub}</p>}
+      {day.exercises.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {day.exercises.map((e) => <li key={e.exerciseId} className="rounded-full bg-chalk px-3 py-1 text-sm">{e.exerciseName}</li>)}
+        </ul>
+      )}
+      {why && <p className="mt-3 text-sm text-mute">{why}</p>}
+      <p className="mt-1 text-sm text-mute">{weekLine(week)}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {draftActive
+          ? <Link to="/log"><Button size="lg">Resume workout</Button></Link>
+          : <Button size="lg" disabled={busy !== null || day.exercises.length === 0} onClick={go}>{busy ? 'Starting…' : `Start ${day.name}`}</Button>}
+        <Link to="/log"><Button size="lg" variant="quiet">Pick another</Button></Link>
+      </div>
+    </Panel>
+  )
+}
+
 export default function Today() {
   const user = useAuth((s) => s.user)
   const draftActive = useDraft((s) => s.active)
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
   const streaks = useQuery({ queryKey: ['streaks'], queryFn: api.streaks })
   const heatmap = useQuery({ queryKey: ['heatmap'], queryFn: () => api.heatmap(371) })
+  const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
+  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
+  const hasPlan = (plans.data || []).length > 0
 
   return (
     <div className="space-y-4">
@@ -83,8 +124,10 @@ export default function Today() {
           <PageTitle>{user?.displayName ? `Hey ${user.displayName.split(' ')[0]}` : 'Today'}</PageTitle>
           <p className="mt-2 text-mute">Are your lifts going up? Here is how the big three are moving.</p>
         </div>
-        <Link to="/log"><Button size="lg">{draftActive ? 'Resume workout' : 'Start workout'}</Button></Link>
+        {!hasPlan && <Link to="/log"><Button size="lg">{draftActive ? 'Resume workout' : 'Start workout'}</Button></Link>}
       </div>
+
+      {hasPlan && recent.data && <UpNext plans={plans.data} sessions={recent.data.items} />}
 
       <Panel>
         <PanelHead title="Your big three" hint="Your best set each session. Green means more weight or more reps than last time." />

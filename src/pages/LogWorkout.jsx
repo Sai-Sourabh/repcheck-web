@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import { useStartFromDay } from '../api/startDay'
 import { delta, effectiveReps, setScore, today } from '../api/math'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
-import { focusOf } from '../api/splits'
 import { useDraft, usePrefs } from '../store'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge } from '../components/ui'
@@ -35,36 +35,8 @@ function useNow(active) {
 // ------------------------------------------------------------ start screen
 
 function StartScreen() {
-  const start = useDraft((s) => s.start)
   const templates = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
-  const [busy, setBusy] = useState(null)
-
-  // Pre-fills each set with last time's weight and the plan's rep target.
-  const startFromDay = async (template, day, key) => {
-    setBusy(key)
-    try {
-      const previous = await api.previous(day.exercises.map((e) => e.exerciseId))
-      const last = new Map(previous.map((p) => [p.exerciseId, p.sets]))
-      start({
-        name: day.name,
-        templateId: template.id,
-        focus: focusOf(day),
-        exercises: day.exercises.map((e) => ({
-          exerciseId: e.exerciseId,
-          sets: Array.from({ length: e.targetSets }, (_, i) => {
-            const before = last.get(e.exerciseId)
-            const match = before?.[Math.min(i, before.length - 1)]
-            return {
-              weightKg: match ? (match.weightKg > 0 ? String(match.weightKg) : '') : '', reps: String(e.targetReps), cleanReps: '',
-              holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
-            }
-          }),
-        })),
-      })
-    } finally {
-      setBusy(null)
-    }
-  }
+  const { startFromDay, busy } = useStartFromDay()
 
   return (
     <div className="space-y-4">
