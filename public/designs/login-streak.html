@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Streak wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #0a0f1a; color: #e6edf7; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #0a0f1a; --panel: #111a2b; --field: #0c1422; --line: #24324d; --ink: #e6edf7; --mute: #93a4c0; --accent: #e6edf7; --on-accent: #0a0f1a; --up: #22c55e; --ease: cubic-bezier(.2,.8,.2,1); }
+  body { font: 16px/1.5 Barlow, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--up); color: #04140a; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .veil { position: fixed; inset: 0; background: radial-gradient(ellipse 38% 62% at 50% 52%, rgba(10,15,26,.94) 40%, rgba(10,15,26,.55) 75%, rgba(10,15,26,.15)); pointer-events: none; }
+  main { position: relative; z-index: 1; min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px; }
+  .col { width: min(440px, 100%); }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 22px "Barlow Condensed", sans-serif; }
+  h1 { margin-top: 16px; font: 800 clamp(46px, 8vw, 70px)/.92 "Barlow Condensed", sans-serif; text-wrap: balance; }
+  .streak { margin-top: 14px; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .streak .n { font: 800 40px/1 "Barlow Condensed", sans-serif; color: var(--up); font-variant-numeric: tabular-nums; min-width: 2ch; }
+  .streak p { font-size: 15px; color: var(--mute); line-height: 1.3; }
+  .streak b { color: var(--ink); }
+  .card { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
+  .tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--line); color: var(--ink); }
+  form { margin-top: 16px; display: grid; gap: 12px; }
+  label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
+  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px Barlow, sans-serif; }
+  input:hover { border-color: var(--mute); }
+  input::placeholder { color: var(--mute); opacity: .8; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--up); outline-offset: 2px; }
+  .name { display: none; } form.signup .name { display: grid; }
+  .go { margin-top: 4px; height: 50px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 17px Barlow, sans-serif; cursor: pointer; transition: transform .15s var(--ease); }
+  .go:active { transform: scale(.98); }
+  .up-in { opacity: 0; transform: translateY(12px); animation: upin .7s var(--ease) forwards; }
+  @keyframes upin { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .up-in { animation-duration: .01s; } }
+</style>
+</head>
+<body style="background:#0a0f1a;color:#e6edf7">
+<canvas id="wall" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<main>
+  <div class="col">
+    <div class="logo up-in">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#e6edf7"/><path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" stroke="#0a0f1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RepCheck
+    </div>
+    <h1 class="up-in" style="animation-delay:.1s">Show up. Fill the wall.</h1>
+    <div class="streak up-in" style="animation-delay:.2s">
+      <span class="n" id="n" aria-live="polite">0</span>
+      <p><b>days in a row</b><br />Every brick is a day you trained. Darker green, more weight moved.</p>
+    </div>
+    <section class="card up-in" style="animation-delay:.3s">
+      <div class="tabs" role="tablist" aria-label="Account">
+        <button role="tab" aria-selected="true" data-mode="login">Log in</button>
+        <button role="tab" aria-selected="false" data-mode="signup">Create account</button>
+      </div>
+      <form id="form" onsubmit="event.preventDefault()">
+        <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+        <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+        <label>Password<input type="password" autocomplete="current-password" placeholder="Password" required /></label>
+        <button class="go" id="go" type="submit">Log in</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const cv = document.getElementById('wall'), ctx = cv.getContext('2d');
+  const SHADES = ['#132036', '#0f4a2b', '#137a3e', '#1aa851', '#22c55e', '#7ee2a2'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cells = [], cols, rows, size, gap, w, h, t0;
+  // A believable training pattern: rest days, busier weeks later, a long streak at the end.
+  const rand = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const layout = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    size = w < 600 ? 12 : 16; gap = w < 600 ? 3 : 4;
+    cols = Math.ceil(w / (size + gap)) + 1; rows = Math.ceil(h / (size + gap)) + 1;
+    cells = [];
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const i = c * rows + r, progress = c / cols;
+      const trained = rand(i) < 0.25 + progress * 0.6 || c > cols * 0.86;
+      const level = trained ? Math.min(5, 1 + Math.floor(rand(i + 7) * (2 + progress * 4))) : 0;
+      // Diagonal wave: each brick lights when the wave passes it.
+      cells.push({ c, r, level, delay: (c * 34 + r * 22) + rand(i + 3) * 120 });
+    }
+    t0 = performance.now();
+  };
+  const draw = (t) => {
+    const elapsed = reduce ? 1e9 : t - t0;
+    ctx.clearRect(0, 0, w, h);
+    let pending = false;
+    for (const cell of cells) {
+      const p = Math.max(0, Math.min(1, (elapsed - cell.delay) / 420));
+      if (p < 1) pending = true;
+      const x = cell.c * (size + gap), y = cell.r * (size + gap);
+      ctx.fillStyle = SHADES[0];
+      ctx.beginPath(); ctx.roundRect(x, y, size, size, 3); ctx.fill();
+      if (cell.level && p > 0) {
+        ctx.globalAlpha = p;
+        const s = size * (0.6 + 0.4 * (1 - Math.pow(1 - p, 3)));
+        ctx.fillStyle = SHADES[cell.level];
+        ctx.beginPath(); ctx.roundRect(x + (size - s) / 2, y + (size - s) / 2, s, s, 3); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // The newest column pulses: today's brick.
+    if (!pending && !reduce) {
+      const pulse = 0.5 + 0.5 * Math.sin(t / 420);
+      const c = cols - 2;
+      for (let r = 0; r < rows; r += 1) {
+        const x = c * (size + gap), y = r * (size + gap);
+        ctx.strokeStyle = `rgba(126,226,162,${0.25 + pulse * 0.45})`; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(x - 1, y - 1, size + 2, size + 2, 4); ctx.stroke();
+      }
+    }
+    requestAnimationFrame(draw);
+  };
+  layout(); requestAnimationFrame(draw);
+  let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(layout, 150); });
+
+  const n = document.getElementById('n'), target = 23, start = performance.now();
+  const tick = (t) => {
+    const p = reduce ? 1 : Math.min(1, (t - start - 600) / 1800);
+    n.textContent = Math.max(0, Math.round(target * (1 - Math.pow(1 - Math.max(0, p), 3))));
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  const form = document.getElementById('form'), go = document.getElementById('go');
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const signup = b.dataset.mode === 'signup';
+    form.classList.toggle('signup', signup);
+    go.textContent = signup ? 'Create account' : 'Log in';
+    form.querySelector('input[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
+    document.querySelectorAll('.tabs button').forEach((t) => t.setAttribute('aria-selected', String(t === b)));
+  }));
+})();
+</script>
+</body>
+</html>
