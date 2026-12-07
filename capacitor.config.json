@@ -1,0 +1,8 @@
+{
+  "appId": "app.repcheck",
+  "appName": "RepCheck",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

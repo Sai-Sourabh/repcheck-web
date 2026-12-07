@@ -4,6 +4,7 @@ import { DEMO } from '../api'
 import { resetDemo } from '../api/demo'
 import { useDraft } from '../store'
 import ThemePicker from './ThemePicker'
+import { useHealthAutoSync } from '../native/health'
 
 const icon = (d) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2"
@@ -36,6 +37,7 @@ export function Logo() {
 export default function Layout({ children }) {
   const queryClient = useQueryClient()
   const draftActive = useDraft((s) => s.active)
+  useHealthAutoSync()
 
   const reset = () => {
     if (!window.confirm('Reset the demo? This restores the sample data and removes anything you logged here.')) return
