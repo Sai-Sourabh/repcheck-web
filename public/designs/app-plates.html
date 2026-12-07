@@ -47,6 +47,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rig { margin: 14px -8px 4px; }
 .rig svg { width: 100%; height: auto; display: block; overflow: visible; color: var(--ink); }
 .hero .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.goal { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 4px; border-radius: 14px; background: var(--cell2); }
+.goal span { font-size: .8125rem; font-weight: 600; color: var(--mute); padding: 0 8px; }
+.goal button { width: 34px; height: 34px; border-radius: 10px; font-weight: 600; color: var(--mute); }
+.goal button[aria-pressed="true"] { background: var(--cell); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+@media (max-width: 760px) { .goal { margin-left: 0; } }
 .ghostbtn { height: 50px; padding: 0 18px; border-radius: 14px; background: var(--cell2); font-weight: 600; }
 h2 { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; margin: 30px 0 12px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -85,10 +90,10 @@ h2 { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; margin: 30px
 <div class="top"><span class="date">Monday 7 December</span><button class="mode press"></button></div>
 <section class="hero" aria-label="This week">
 <p class="k">This week</p>
-<p class="big num" id="count">1<small>of 4 workouts</small></p>
-<p class="sub" id="sub">Load 3 more plates to keep your 12-week streak.</p>
+<p class="big num" id="count">1<small>of 6 workouts</small></p>
+<p class="sub" id="sub">5 more plates to load this week to keep your 12-week streak.</p>
 <div class="rig"><svg id="rig" viewBox="0 0 640 170" aria-hidden="true"></svg></div>
-<div class="actions"><button class="primary press">Start push day</button><button class="ghostbtn press" id="demo">Try it: log a workout</button></div>
+<div class="actions"><button class="primary press">Start push day</button><button class="ghostbtn press" id="demo">Try it: log a workout</button><div class="goal" id="goal" role="group" aria-label="Weekly goal"><span>Weekly goal</span><button class="press" data-g="3">3</button><button class="press" data-g="4">4</button><button class="press" data-g="5">5</button><button class="press" data-g="6">6</button><button class="press" data-g="7">7</button></div></div>
 </section>
 <div class="grid2">
 <section><h2>Your lifts</h2><div class="group"><div class="lift" data-i="0"><button aria-expanded="false"><span><b>Bench press</b><span class="v num">82.5 kg × 6, today</span></span><svg class="sp" viewBox="0 0 96 34" width="96" data-vals='[72.5, 75, 75, 77.5, 77.5, 80, 80, 80, 82.5, 82.5]' data-trend="u" aria-hidden="true"></svg><span class="dl u">▲ 2.5 kg</span></button>
@@ -174,40 +179,60 @@ const NS = 'http://www.w3.org/2000/svg';
 const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 const bar = mk('g', {});
 svg.appendChild(bar);
-bar.appendChild(mk('rect', { x: 24, y: 80, width: 592, height: 10, rx: 4, fill: 'currentColor', opacity: .35 }));
-bar.appendChild(mk('rect', { x: 196, y: 74, width: 10, height: 22, rx: 2, fill: 'currentColor', opacity: .6 }));
-bar.appendChild(mk('rect', { x: 434, y: 74, width: 10, height: 22, rx: 2, fill: 'currentColor', opacity: .6 }));
-const GOAL = 4, slots = [];
-for (let i = 0; i < GOAL; i++) {
-  ['L', 'R'].forEach((side) => {
-    const x = side === 'L' ? 158 - i * 38 : 448 + i * 38;
-    const ghost = mk('rect', { x, y: 18, width: 34, height: 134, rx: 7, fill: 'none', stroke: 'currentColor', 'stroke-opacity': .25, 'stroke-width': 2, 'stroke-dasharray': '5 5' });
-    const plate = mk('rect', { x, y: 18, width: 34, height: 134, rx: 7, fill: 'currentColor', opacity: 0 });
-    bar.appendChild(ghost); bar.appendChild(plate);
-    slots.push({ i, side, plate });
-  });
+bar.appendChild(mk('rect', { x: 4, y: 80, width: 632, height: 10, rx: 4, fill: 'currentColor', opacity: .35 }));
+bar.appendChild(mk('rect', { x: 196, y: 72, width: 10, height: 26, rx: 2, fill: 'currentColor', opacity: .6 }));
+bar.appendChild(mk('rect', { x: 434, y: 72, width: 10, height: 26, rx: 2, fill: 'currentColor', opacity: .6 }));
+const params = new URLSearchParams(location.search);
+let GOAL = Math.max(3, Math.min(7, +params.get('goal') || 6));
+let slots = [], loaded = 0, dip;
+// Real loading order: heaviest plates go on first, smaller ones towards the end of the sleeve.
+const SIZES = [148, 148, 128, 108, 88, 70, 56];
+const plates = mk('g', {}); bar.appendChild(plates);
+function build() {
+  plates.innerHTML = ''; slots = [];
+  const gap = 3, w = GOAL > 5 ? 24 : 30;
+  for (let i = 0; i < GOAL; i++) {
+    const hgt = SIZES[i], y = 85 - hgt / 2;
+    ['L', 'R'].forEach((side) => {
+      const x = side === 'L' ? 194 - (i + 1) * (w + gap) : 446 + i * (w + gap);
+      const ghost = mk('rect', { x, y, width: w, height: hgt, rx: 6, fill: 'none', stroke: 'currentColor', 'stroke-opacity': .22, 'stroke-width': 2, 'stroke-dasharray': '5 5' });
+      const plate = mk('rect', { x, y, width: w, height: hgt, rx: 6, fill: 'currentColor', opacity: 0 });
+      plates.appendChild(ghost); plates.appendChild(plate);
+      slots.push({ i, side, plate });
+    });
+  }
 }
-let loaded = 0, dip;
 function load(n, animate = true) {
   slots.filter((s) => s.i === n).forEach((s) => {
     const dir = s.side === 'L' ? -1 : 1;
     s.plate.setAttribute('opacity', 1);
+    if (!animate) { s.plate.removeAttribute('transform'); return; }
     // Plates slide onto the sleeve from outside and settle.
-    if (!animate) return;
-    spring({ from: 140 * dir, to: 0, response: .45, damping: 1, onUpdate: (v) => s.plate.setAttribute('transform', `translate(${v} 0)`) });
+    spring({ from: 150 * dir, to: 0, response: .45, damping: 1, onUpdate: (v) => s.plate.setAttribute('transform', `translate(${v} 0)`) });
   });
-  // The bar takes the weight: a small dip that settles (physical, so a little bounce).
-  if (animate) { dip && dip.stop(); dip = spring({ from: 0, to: 0, v: 90, response: .5, damping: .6, onUpdate: (v) => bar.setAttribute('transform', `translate(0 ${v})`) }); }
+  // The bar takes the weight: a small dip that settles. Heavier plates, bigger dip.
+  if (animate) { dip && dip.stop(); dip = spring({ from: 0, to: 0, v: 40 + SIZES[n] * .5, response: .5, damping: .6, onUpdate: (v) => bar.setAttribute('transform', `translate(0 ${v})`) }); }
 }
-load(0, false); loaded = 1;
 const count = document.getElementById('count'), sub = document.getElementById('sub');
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function label() {
+  count.innerHTML = `${loaded}<small>of ${GOAL} workouts</small>`;
+  const left = GOAL - loaded;
+  sub.textContent = left <= 0 ? 'Bar fully loaded. Week done, streak is now 13 weeks.' : `${left} more ${left === 1 ? 'plate' : 'plates'} to load this week to keep your 12-week streak.`;
+}
+function reset(start) { build(); loaded = 0; for (let i = 0; i < start; i++) { load(i, false); loaded++; } label(); }
+reset(1);
 document.getElementById('demo').addEventListener('click', () => {
-  if (loaded >= GOAL) { // reset the demo
-    slots.forEach((s) => { s.plate.setAttribute('opacity', 0); }); loaded = 0;
-  }
-  load(loaded); loaded++;
-  count.innerHTML = `${loaded}<small>of 4 workouts</small>`;
-  sub.textContent = loaded >= GOAL ? 'Bar loaded. Week done, streak is now 13 weeks.' : `Load ${GOAL - loaded} more ${GOAL - loaded === 1 ? 'plate' : 'plates'} to keep your 12-week streak.`;
+  if (loaded >= GOAL) { reset(0); }
+  load(loaded); loaded++; label();
+});
+document.querySelectorAll('#goal button').forEach((b) => {
+  b.setAttribute('aria-pressed', String(+b.dataset.g === GOAL));
+  b.addEventListener('click', () => {
+    GOAL = +b.dataset.g; params.set('goal', GOAL); history.replaceState(null, '', `?${params}`);
+    document.querySelectorAll('#goal button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset(Math.min(loaded, GOAL));
+  });
 });
 // Lift rows expand in place to show recent sessions.
 document.querySelectorAll('.lift > button').forEach((b) => b.addEventListener('click', () => {
