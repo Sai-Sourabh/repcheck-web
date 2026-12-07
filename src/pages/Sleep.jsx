@@ -5,6 +5,7 @@ import { BAND, hoursMinutes } from '../api/sleep'
 import { dayMonth, shortDate } from '../format'
 import Heatmap from '../components/Heatmap'
 import { Async, Button, Empty, Notice, Panel, PanelHead } from '../components/ui'
+import { APK_URL, NATIVE, connectHealth, healthStatus, invalidateAfterSync, lastSyncedAt, openHealthSettings, syncHealth } from '../native/health'
 
 const SYNC_URL = `${(import.meta.env.VITE_API_URL || 'https://repcheck-api.onrender.com').replace(/\/$/, '')}/api/sync/health`
 const SOURCE = { HEALTH_CONNECT: 'Health Connect (Galaxy Watch)', APPLE_HEALTH: 'Apple Health' }
@@ -99,6 +100,38 @@ const IPHONE_STEPS = [
   'In the Automation tab, run "RepCheck sync" every day at 9:00 (last night\'s sleep) and at 23:00 (the day\'s steps). Choose Run Immediately.',
 ]
 
+function HealthConnectControls() {
+  const queryClient = useQueryClient()
+  const status = useQuery({ queryKey: ['health-status'], queryFn: healthStatus })
+  const connect = useMutation({ mutationFn: connectHealth, onSuccess: () => status.refetch() })
+  const sync = useMutation({ mutationFn: syncHealth, onSuccess: () => invalidateAfterSync(queryClient) })
+  const last = lastSyncedAt()
+  return (
+    <div className="mt-2 space-y-3">
+      <Async query={status}>
+        {(s) => !s.available ? (
+          <Notice tone="warn">Health Connect is not available on this phone{s.reason ? ` (${s.reason})` : ''}. Install Health Connect from the Play Store, then come back.</Notice>
+        ) : !s.connected ? (
+          <>
+            <p className="text-sm text-mute">Allow RepCheck to read steps and sleep. It reads nothing else and never writes.</p>
+            <Button size="sm" onClick={() => connect.mutate()} disabled={connect.isPending}>Connect Health Connect</Button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">Connected. Syncs when you open the app{last ? `, last ${new Date(last).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => sync.mutate()} disabled={sync.isPending}>{sync.isPending ? 'Syncing…' : 'Sync now'}</Button>
+              <Button variant="quiet" size="sm" onClick={() => openHealthSettings()}>Health Connect settings</Button>
+            </div>
+            {sync.isSuccess && <Notice tone="ok">Synced {sync.data.nights.length} {sync.data.nights.length === 1 ? 'night' : 'nights'} and {sync.data.stepsDays} days of steps.</Notice>}
+          </>
+        )}
+      </Async>
+      {(connect.isError || sync.isError) && <Notice tone="error">{(connect.error || sync.error).message}</Notice>}
+    </div>
+  )
+}
+
 export function WatchSyncPanel() {
   const queryClient = useQueryClient()
   const status = useQuery({ queryKey: ['sync-status'], queryFn: api.syncStatus })
@@ -126,9 +159,17 @@ export function WatchSyncPanel() {
 
             <section>
               <h3 className="font-semibold">Galaxy Watch and other Android watches</h3>
-              <p className="mt-1 text-sm text-mute">
-                Turn on Health Connect sharing in Samsung Health, then install the RepCheck Android app. It reads steps and sleep from Health Connect and syncs them here. The download appears here once the app is ready.
-              </p>
+              {NATIVE ? <HealthConnectControls /> : (
+                <>
+                  <p className="mt-1 text-sm text-mute">The RepCheck Android app reads steps and sleep from Health Connect and syncs them on its own every time you open it.</p>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-mute">
+                    <li>In Samsung Health, open Settings, then Health Connect, and allow Samsung Health to share steps and sleep.</li>
+                    <li>Download the app on your phone and allow your browser to install it.</li>
+                    <li>Open RepCheck, sign in, go to Activity and tap Connect Health Connect.</li>
+                  </ol>
+                  <a href={APK_URL} className="mt-3 inline-block"><Button size="sm">Download the Android app</Button></a>
+                </>
+              )}
             </section>
 
             <section>
