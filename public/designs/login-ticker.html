@@ -15,6 +15,14 @@
   [data-p="terminal"] { --bg: #0a0f1a; --panel: #111a2b; --field: #0c1422; --line: #24324d; --ink: #e6edf7; --mute: #93a4c0; --accent: #e6edf7; --on-accent: #0a0f1a; --tab: #24324d; --up: #22c55e; --down: #ff6868; --same: #f5b324; --bt: #152038; --bv: #223252; }
   [data-p="chalk"] { --bg: #17181a; --panel: #222326; --field: #1b1c1e; --line: #3a3b3f; --ink: #efeee9; --mute: #a9a7a1; --accent: #efeee9; --on-accent: #17181a; --tab: #3a3b3f; --up: #6fd08c; --down: #ff7b6b; --same: #e8c45a; --bt: #242527; --bv: #36373a; }
   [data-p="ember"] { --bg: #161514; --panel: #211f1d; --field: #1a1918; --line: #3b3835; --ink: #f3efe9; --mute: #aea79e; --accent: #ff6b1a; --on-accent: #1a0e05; --tab: #3b3835; --up: #5ccf86; --down: #ff6f88; --same: #f2c14e; --bt: #252321; --bv: #3a3633; }
+  [data-p="bumper"] { --bg: #0d1320; --panel: #161e2e; --field: #111827; --line: #2b3650; --ink: #eef2f8; --mute: #9aa6bb; --accent: #f5c400; --on-accent: #14110a; --tab: #2b3650; --up: #3fca72; --down: #ff6b6b; --same: #f5c400; --bt: #182236; --bv: #26324c; }
+  [data-p="kettlebell"] { --bg: #131216; --panel: #1d1b22; --field: #17161b; --line: #37333f; --ink: #f1eff5; --mute: #a9a3b4; --accent: #7c4dff; --on-accent: #ffffff; --tab: #37333f; --up: #46cf7c; --down: #ff6f7d; --same: #f0c04a; --bt: #211f27; --bv: #353140; }
+  [data-p="steel"] { --bg: #16191d; --panel: #1f2328; --field: #191c20; --line: #363c44; --ink: #eef1f4; --mute: #a2aab4; --accent: #c9d3de; --on-accent: #16191d; --tab: #363c44; --up: #4fd08a; --down: #ff7470; --same: #f0c24e; --bt: #21252a; --bv: #353b43; }
+  [data-p="mint"] { --bg: #0c1413; --panel: #13201e; --field: #0f1a18; --line: #25403b; --ink: #e8f5f2; --mute: #94b3ac; --accent: #3ee0b0; --on-accent: #062019; --tab: #25403b; --up: #3ee0b0; --down: #ff7a7a; --same: #f2c14e; --bt: #132320; --bv: #213a35; }
+  [data-p="belt"] { --bg: #171210; --panel: #221b18; --field: #1b1513; --line: #3e322c; --ink: #f4ede6; --mute: #b3a497; --accent: #d9a066; --on-accent: #1f130a; --tab: #3e322c; --up: #6ccf8a; --down: #ff7a6e; --same: #f0c45a; --bt: #241c19; --bv: #3a2f29; }
+  [data-p="meet"] { --bg: #121212; --panel: #1c1c1c; --field: #161616; --line: #353535; --ink: #f5f5f5; --mute: #ababab; --accent: #d32f2f; --on-accent: #ffffff; --tab: #353535; --up: #4ccf7e; --down: #ff8a80; --same: #f2c14e; --bt: #202020; --bv: #343434; }
+  [data-p="daylight"] { --shadow: rgba(20,30,50,.18); --bg: #eef0f3; --panel: #ffffff; --field: #f6f7f9; --line: #d3d8df; --ink: #14171c; --mute: #5a6270; --accent: #1d5fd6; --on-accent: #ffffff; --tab: #ffffff; --up: #15803d; --down: #c62828; --same: #9a5b00; --bt: #dfe3e8; --bv: #c9cfd7; }
+  [data-p="gymwhite"] { --shadow: rgba(0,0,0,.16); --bg: #f1f1ef; --panel: #ffffff; --field: #f7f7f5; --line: #d6d6d2; --ink: #111111; --mute: #5d5d58; --accent: #111111; --on-accent: #ffffff; --tab: #ffffff; --up: #15803d; --down: #c62828; --same: #9a5b00; --bt: #e2e2de; --bv: #cdcdc8; }
   :root { --gold: var(--accent); --ease: cubic-bezier(.2,.8,.2,1); }
   html, body { background: var(--bg); color: var(--ink); transition: background .4s; }
   body { font: 16px/1.5 Barlow, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
@@ -41,7 +49,7 @@
   .s-soft { background: color-mix(in srgb, var(--same) 16%, var(--panel)); color: var(--same); }
   .live .delta { font: 700 16px Barlow, sans-serif; padding: 4px 10px; border-radius: 999px; white-space: nowrap; transition: background .3s, color .3s; }
   @keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-  .card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.7); }
+  .card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow, rgba(0,0,0,.7)); }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
   .tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
   .tabs button[aria-selected="true"] { background: var(--tab); color: var(--ink); }
@@ -51,8 +59,8 @@
   input:hover { border-color: var(--mute); }
   input::placeholder { color: var(--mute); opacity: .8; }
   input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .swatch { position: fixed; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-  .swatch button { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: 600 14px Barlow, sans-serif; cursor: pointer; }
+  .swatch { max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; position: fixed; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .swatch button { flex: none; white-space: nowrap; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: 600 14px Barlow, sans-serif; cursor: pointer; }
   .swatch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
   .swatch-note { position: fixed; z-index: 5; left: 50%; bottom: 62px; transform: translateX(-50%); font-size: 12px; color: var(--mute); white-space: nowrap; }
   .name { display: none; } form.signup .name { display: grid; }
@@ -64,7 +72,7 @@
   @media (prefers-reduced-motion: reduce) { .row { animation: in .01s forwards; } .up-in { animation-duration: .01s; } .live .val.flip { animation: none; } }
 </style>
 </head>
-<body style="background:#111214;color:#f2f2ef">
+<body>
 <div class="board" aria-hidden="true" id="board"></div>
 <main>
   <div class="col">
@@ -96,6 +104,14 @@
       <button data-p="terminal" aria-pressed="false">Terminal</button>
       <button data-p="chalk" aria-pressed="false">Chalk</button>
       <button data-p="ember" aria-pressed="false">Ember</button>
+      <button data-p="bumper" aria-pressed="false">Bumper</button>
+      <button data-p="kettlebell" aria-pressed="false">Kettlebell</button>
+      <button data-p="steel" aria-pressed="false">Steel</button>
+      <button data-p="mint" aria-pressed="false">Mint</button>
+      <button data-p="belt" aria-pressed="false">Belt</button>
+      <button data-p="meet" aria-pressed="false">Meet day</button>
+      <button data-p="daylight" aria-pressed="false">Daylight</button>
+      <button data-p="gymwhite" aria-pressed="false">Gym white</button>
     </div>
   </div>
 </main>
@@ -137,7 +153,7 @@
 
   const choosePalette = (p) => {
     document.documentElement.dataset.p = p;
-    document.querySelectorAll('.swatch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+    document.querySelectorAll('.swatch button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.p === p)); if (b.dataset.p === p) b.scrollIntoView({ inline: 'center', block: 'nearest' }); });
     history.replaceState(null, '', `?p=${p}`);
   };
   document.querySelectorAll('.swatch button').forEach((b) => b.addEventListener('click', () => choosePalette(b.dataset.p)));
