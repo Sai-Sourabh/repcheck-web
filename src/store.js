@@ -67,8 +67,10 @@ export const usePrefs = create(
     (set) => ({
       restSeconds: 120,
       theme: 'nocturne',
+      colorMode: null, // 'dark' | 'light'; null follows the phone's setting
       setRestSeconds: (restSeconds) => set({ restSeconds }),
       setTheme: (theme) => set({ theme }),
+      setColorMode: (colorMode) => set({ colorMode }),
     }),
     { name: 'repcheck-prefs' },
   ),
