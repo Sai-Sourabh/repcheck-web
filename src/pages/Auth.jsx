@@ -22,7 +22,8 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 
 function Board() {
   const rows = useMemo(() => {
-    const count = window.innerHeight > 700 ? 9 : 7
+    const phone = window.innerWidth <= 640
+    const count = phone ? Math.ceil(window.innerHeight / 33) : window.innerHeight > 700 ? 9 : 7
     return Array.from({ length: count }, (_, r) => {
       const k = r % BOARD.length
       return { items: BOARD.slice(k).concat(BOARD.slice(0, k)), t: `${70 + (r * 17) % 50}s`, delay: `${r * 60}ms, 0s` }
@@ -68,6 +69,24 @@ const Moon = () => (
   </svg>
 )
 
+// On phones, tell the board how much room is free above and below the form so it shows only there.
+function useFreeSpace() {
+  useEffect(() => {
+    const fit = () => {
+      const root = document.querySelector('.auth'), col = document.querySelector('.auth-col')
+      if (!root || !col) return
+      const h = root.clientHeight, r = col.getBoundingClientRect(), top = root.getBoundingClientRect().top
+      root.style.setProperty('--top', `${Math.max(0, ((r.top - top - 28) / h) * 100)}%`)
+      root.style.setProperty('--bottom', `${Math.max(0, ((top + h - r.bottom - 28) / h) * 100)}%`)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(document.querySelector('.auth-col'))
+    addEventListener('resize', fit)
+    return () => { ro.disconnect(); removeEventListener('resize', fit) }
+  }, [])
+}
+
 export default function Auth() {
   const signIn = useAuth((s) => s.signIn)
   const colorMode = usePrefs((s) => s.colorMode)
@@ -77,6 +96,7 @@ export default function Auth() {
   const [form, setForm] = useState({ email: '', password: '', displayName: '' })
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   const signup = tab === 'register'
+  useFreeSpace()
 
   const submit = useMutation({
     mutationFn: () => (signup ? api.register(form) : api.login({ email: form.email, password: form.password })),
