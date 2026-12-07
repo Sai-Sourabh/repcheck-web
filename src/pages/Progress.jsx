@@ -2,18 +2,18 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Area, CartesianGrid, ComposedChart, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart,
+  CartesianGrid, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart,
   ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { api } from '../api'
-import { addDays, estimateOneRm, today, weekStartOf } from '../api/math'
+import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
-import { Async, Button, Delta, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
+import { changeText, setLabel } from '../api/trend'
+import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
 
 const TABS = [
   { value: 'volume', label: 'Weekly volume' },
   { value: 'lifts', label: 'Lifts' },
-  { value: 'fatigue', label: 'Fatigue' },
   { value: 'balance', label: 'Balance' },
 ]
 const axis = { fontSize: 12, fill: 'var(--color-mute)' }
@@ -101,33 +101,6 @@ function Volume() {
 
 // ------------------------------------------------------------------- lifts
 
-function OneRmCalculator() {
-  const [weight, setWeight] = useState('80')
-  const [reps, setReps] = useState('6')
-  const oneRm = estimateOneRm(Number(weight), Number(reps))
-  return (
-    <Panel>
-      <PanelHead title="1RM calculator" hint="Epley formula: weight × (1 + reps ÷ 30)." />
-      <div className="grid grid-cols-2 gap-3 px-4 sm:max-w-sm">
-        <Field label="Weight (kg)"><Input type="number" inputMode="decimal" min="0" step="0.5" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
-        <Field label="Reps"><Input type="number" inputMode="numeric" min="1" value={reps} onChange={(e) => setReps(e.target.value)} /></Field>
-      </div>
-      <p className="px-4 pt-3 text-mute">Estimated max <span className="num ml-1 text-4xl font-extrabold text-ink">{oneRm ? num(oneRm) : '-'}</span> kg</p>
-      {oneRm > 0 && (
-        <div className="overflow-x-auto px-4 pt-2 pb-4">
-          <table className="w-full min-w-[20rem] text-sm">
-            <tbody>
-              <tr className="text-mute">{[95, 90, 85, 80, 75, 70].map((p) => <td key={p} className="py-1">{p}%</td>)}</tr>
-              <tr className="num text-lg font-bold">{[95, 90, 85, 80, 75, 70].map((p) => <td key={p}>{num((oneRm * p) / 100, 0)}</td>)}</tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
-  )
-}
-
-/** Share of reps done with good form, per session. Hidden while every rep has been clean. */
 function FormTrend({ points }) {
   if (!points.some((p) => p.formPct != null && p.formPct < 100)) {
     return <p className="px-4 pt-2 text-sm text-mute">Form: every logged rep on this lift was clean.</p>
@@ -166,7 +139,7 @@ function Lifts() {
   return (
     <div className="space-y-4">
       <Panel>
-        <PanelHead title="Strength curve" hint="Estimated one-rep max from the best set of each session, counting clean reps only." />
+        <PanelHead title="Top set" hint="Your best set each session. Green means more weight or more reps than last time." />
         <Async query={lifts} empty={<Empty title="No lifts yet">Log a workout to start a curve.</Empty>}>
           {(data) => (
             <>
@@ -174,43 +147,46 @@ function Lifts() {
                 <Select aria-label="Exercise" value={selected} onChange={(e) => pick(e.target.value)} className="!w-auto max-w-full">
                   {data.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
                 </Select>
-                {lift && <Delta direction={lift.deltaDirection} pct={lift.deltaPct} />}
+                {lift && <Delta direction={lift.deltaDirection} />}
               </div>
               {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning}</Notice></div>}
               <Async query={history}>
-                {(points) => (
+                {(points) => {
+                  const bodyweight = !points.some((p) => p.bestWeightKg > 0)
+                  const chart = points.map((p) => ({ ...p, value: bodyweight ? p.bestReps : p.bestWeightKg }))
+                  return (
                   <>
                     <div className="h-64 px-1">
                       <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
+                        <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
                           <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
                           <XAxis dataKey="sessionDate" tickFormatter={dayMonth} tick={axis} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={32} />
-                          <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48} />
-                          <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate}
-                            formatter={(value, _name, item) => [`${num(value)} kg (${num(item.payload.bestWeightKg)} × ${item.payload.bestReps})`, 'Est. 1RM']} />
-                          <Line type="monotone" dataKey="bestOneRm" stroke="var(--color-plate)" strokeWidth={2.5}
+                          <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48}
+                            label={{ value: bodyweight ? 'reps' : 'kg', angle: -90, position: 'insideLeft', offset: 18, style: axis }} />
+                          <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate} formatter={(_value, _name, item) => [setLabel(item.payload), 'Top set']} />
+                          <Line type="monotone" dataKey="value" stroke="var(--color-plate)" strokeWidth={2.5}
                             dot={{ r: 3, fill: 'var(--color-plate)', strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
                     <FormTrend points={points} />
                     <ul className="mt-2 border-t border-line">
-                      {[...points].reverse().slice(0, 6).map((p) => (
-                        <li key={p.sessionDate + p.bestOneRm} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-0">
+                      {points.map((p, i) => ({ p, before: points[i - 1] })).reverse().slice(0, 6).map(({ p, before }) => (
+                        <li key={p.sessionDate + p.bestOneRm} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 last:border-0">
                           <span className="text-sm text-mute">{shortDate(p.sessionDate)}</span>
                           <span className="flex items-center gap-3">
-                            <span className="text-sm">
-                              {num(p.bestWeightKg)} × {p.bestReps}
-                              {p.formPct != null && p.formPct < 100 && <span className="ml-1 font-medium text-same">form {Math.round(p.formPct)}%</span>}
+                            <span className="num font-bold">
+                              {setLabel(p)}
+                              {p.formPct != null && p.formPct < 100 && <span className="ml-1 text-sm font-medium text-same">form {Math.round(p.formPct)}%</span>}
                             </span>
-                            <span className="num w-14 text-right text-lg font-bold">{num(p.bestOneRm)}</span>
-                            <span className="flex w-20 justify-end"><Delta direction={p.deltaDirection} pct={p.deltaPct} /></span>
+                            {before ? <Delta direction={p.deltaDirection} text={changeText(p, before).replace(' vs last time', '')} /> : <Delta direction="NEW" />}
                           </span>
                         </li>
                       ))}
                     </ul>
                   </>
-                )}
+                  )
+                }}
               </Async>
             </>
           )}
@@ -218,7 +194,7 @@ function Lifts() {
       </Panel>
 
       <Panel>
-        <PanelHead title="Personal records" hint="Your best session for every lift." />
+        <PanelHead title="Personal records" hint="Your best set ever on every lift." />
         <Async query={prs} empty={<Empty title="No records yet" />}>
           {(data) => (
             <ul className="border-t border-line">
@@ -226,64 +202,16 @@ function Lifts() {
                 <li key={pr.exerciseId} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{pr.exerciseName}</span>
-                    <span className="block text-sm text-mute">{num(pr.bestWeightKg)} kg × {pr.bestReps} on {shortDate(pr.sessionDate)}</span>
+                    <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}</span>
                   </span>
-                  <span className="text-right">
-                    <span className="num block text-2xl leading-6 font-bold">{num(pr.bestOneRm)}</span>
-                    <span className="block text-[11px] text-mute">est. 1RM kg</span>
-                  </span>
+                  <span className="num text-xl font-bold">{setLabel(pr)}</span>
                 </li>
               ))}
             </ul>
           )}
         </Async>
       </Panel>
-      <OneRmCalculator />
     </div>
-  )
-}
-
-// ----------------------------------------------------------------- fatigue
-
-const STATUS_LABEL = {
-  FRESH: 'Fresh', BALANCED: 'Balanced', FATIGUED: 'Fatigued', OVERREACHING: 'Overreaching', BUILDING_BASELINE: 'Building baseline',
-}
-
-function Fatigue() {
-  const fatigue = useQuery({ queryKey: ['fatigue', 90], queryFn: () => api.fatigue(90) })
-  return (
-    <Panel>
-      <PanelHead title="Fatigue" hint="Recent load (last week or so) against your normal load (last month). When recent runs far above normal, back off." />
-      <Async query={fatigue}>
-        {(data) => data.points.length === 0 ? <Empty title="No training load yet">{data.message}</Empty> : (
-          <>
-            <p className="px-4 pb-3">
-              <span className="num text-3xl font-bold">{STATUS_LABEL[data.status]}</span>
-              <span className="ml-3 text-sm text-mute">{data.message}</span>
-            </p>
-            <div className="h-72 px-1">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data.points} margin={{ top: 8, right: 16, bottom: 0, left: -4 }}>
-                  <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={dayMonth} tick={axis} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={40} />
-                  <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={(v) => num(v, 0)} />
-                  <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate} formatter={(value, name) => [`${num(value, 0)} kg`, name]} />
-                  <ReferenceLine y={0} stroke="var(--color-mute)" />
-                  <Area type="monotone" dataKey="tsb" name="Freshness (normal minus recent)" stroke="none" fill="var(--color-plate-soft)" isAnimationActive={false} />
-                  <Line type="monotone" dataKey="ctl" name="Normal load (28 days)" stroke="var(--color-ink)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="atl" name="Recent load (7 days)" stroke="var(--color-plate)" strokeWidth={2} dot={false} isAnimationActive={false} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 px-4 pt-2 pb-4 text-sm text-mute">
-              <li className="flex items-center gap-2"><span className="h-0.5 w-5 bg-ink" />Normal load, 28 days</li>
-              <li className="flex items-center gap-2"><span className="h-0.5 w-5 bg-plate" />Recent load, 7 days</li>
-              <li className="flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-plate-soft" />Freshness: above zero is rested</li>
-            </ul>
-          </>
-        )}
-      </Async>
-    </Panel>
   )
 }
 
@@ -345,7 +273,6 @@ export default function Progress() {
       <Segmented label="Progress views" value={tab} options={TABS} onChange={(value) => setParams({ tab: value }, { replace: true })} />
       {tab === 'volume' && <Volume />}
       {tab === 'lifts' && <Lifts />}
-      {tab === 'fatigue' && <Fatigue />}
       {tab === 'balance' && <Balance />}
     </div>
   )

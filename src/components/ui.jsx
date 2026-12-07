@@ -70,7 +70,7 @@ const ARROW = {
 }
 
 /** The stock-ticker chip: green up, red down, amber dash for no change. */
-export function Delta({ direction, pct, size = 'md' }) {
+export function Delta({ direction, pct, size = 'md', text }) {
   if (direction === 'NEW' || !ARROW[direction]) {
     return <span className="inline-flex h-6 items-center rounded px-1.5 text-xs font-semibold text-mute ring-1 ring-line">First log</span>
   }
@@ -79,12 +79,12 @@ export function Delta({ direction, pct, size = 'md' }) {
   return (
     <span
       className={`num inline-flex items-center gap-1 rounded font-bold ${arrow.tone} ${big ? 'h-8 px-2.5 text-lg' : 'h-6 px-1.5 text-[15px]'}`}
-      aria-label={`${arrow.label}${pct != null ? ` ${Math.abs(pct)} percent` : ''}`}
+      aria-label={`${arrow.label}${text ? `, ${text}` : pct != null ? ` ${Math.abs(pct)} percent` : ''}`}
     >
       <svg viewBox="0 0 12 12" className={big ? 'h-3.5 w-3.5' : 'h-3 w-3'} aria-hidden="true">
         <path d={arrow.path} fill="currentColor" />
       </svg>
-      {pct != null && <span>{num(Math.abs(pct), 1)}%</span>}
+      {text ? <span>{text}</span> : pct != null && <span>{num(Math.abs(pct), 1)}%</span>}
     </span>
   )
 }
