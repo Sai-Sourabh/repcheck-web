@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Barbell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #111214; color: #f2f2ef; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #111214; --panel: #1c1d20; --field: #151618; --line: #35373c; --ink: #f2f2ef; --mute: #a9abb0; --accent: #2f6fde; --on-accent: #fff; --up: #3fca72; --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.34,1.56,.64,1); }
+  body { font: 16px/1.5 Barlow, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent); color: #fff; }
+  main { min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: 18px; padding: 28px 16px 40px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 22px "Barlow Condensed", sans-serif; }
+  .rig { width: min(980px, 100%); }
+  .rig svg { width: 100%; height: auto; overflow: visible; display: block; }
+  .floor { stroke: #2a2b2f; stroke-width: 2; }
+  .shadow { fill: #000; opacity: .35; }
+  .readout { display: flex; align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center; }
+  .load { font: 800 clamp(56px, 11vw, 112px)/.9 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .load small { font-size: .42em; color: var(--mute); font-weight: 700; margin-left: .15em; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--up) 16%, var(--panel)); color: var(--up); font-weight: 700; white-space: nowrap; opacity: 0; transform: translateY(8px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .chip.on { opacity: 1; transform: none; }
+  h1 { font: 800 clamp(30px, 5vw, 44px)/1 "Barlow Condensed", sans-serif; text-align: center; text-wrap: balance; }
+  .card { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
+  .tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--line); color: var(--ink); }
+  form { margin-top: 16px; display: grid; gap: 12px; }
+  label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
+  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px Barlow, sans-serif; }
+  input:hover { border-color: var(--mute); }
+  input::placeholder { color: var(--mute); opacity: .8; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .name { display: none; } form.signup .name { display: grid; }
+  .go { margin-top: 4px; height: 50px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 17px Barlow, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s; }
+  .go:hover { filter: brightness(1.08); } .go:active { transform: scale(.98); }
+  .fine { margin-top: 12px; font-size: 14px; color: var(--mute); text-align: center; }
+  .up-in { opacity: 0; transform: translateY(12px); animation: upin .7s var(--ease) forwards; }
+  @keyframes upin { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .up-in { animation-duration: .01s; } }
+</style>
+</head>
+<body style="background:#111214;color:#f2f2ef">
+<main>
+  <div class="logo up-in">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2f6fde"/><path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    RepCheck
+  </div>
+
+  <div class="rig" aria-hidden="true">
+    <svg viewBox="0 0 980 230" id="rig">
+      <ellipse class="shadow" cx="490" cy="214" rx="430" ry="9" id="shadow" />
+      <line class="floor" x1="0" y1="222" x2="980" y2="222" />
+      <g id="bar">
+        <rect x="40" y="105" width="900" height="12" rx="6" fill="#8b8e95" />
+        <rect x="330" y="104" width="320" height="14" rx="2" fill="#6f7279" />
+        <g fill="#5b5e64"><rect x="355" y="104" width="6" height="14"/><rect x="619" y="104" width="6" height="14"/></g>
+        <rect x="232" y="94" width="14" height="34" rx="3" fill="#b9bcc2" />
+        <rect x="734" y="94" width="14" height="34" rx="3" fill="#b9bcc2" />
+        <g id="left"></g><g id="right"></g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="readout up-in" style="animation-delay:.1s">
+    <span class="load" aria-live="polite"><span id="kg">20</span><small>kg</small></span>
+    <span class="chip" id="chip">▲ +5 kg vs last time</span>
+  </div>
+  <h1 class="up-in" style="animation-delay:.15s">Load the bar. Beat last time.</h1>
+
+  <section class="card up-in" style="animation-delay:.25s">
+    <div class="tabs" role="tablist" aria-label="Account">
+      <button role="tab" aria-selected="true" data-mode="login">Log in</button>
+      <button role="tab" aria-selected="false" data-mode="signup">Create account</button>
+    </div>
+    <form id="form">
+      <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+      <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+      <label>Password<input type="password" autocomplete="current-password" placeholder="Password" required /></label>
+      <button class="go" id="go" type="submit">Log in</button>
+    </form>
+    <p class="fine">Green beats last time. Yellow holds. Red slips.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  // Olympic plates per side: 25 red, 20 blue, 10 green, 5 white. 20 kg bar + 2 x 60 = 140 kg.
+  const PLATES = [[25, '#e5483b', 196, 26], [20, '#2f6fde', 176, 24], [10, '#3fca72', 136, 20], [5, '#e9e9e6', 96, 14]];
+  const left = document.getElementById('left'), right = document.getElementById('right');
+  const kg = document.getElementById('kg'), chip = document.getElementById('chip'), bar = document.getElementById('bar');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const plate = (side, [w, color, h, thick], offset) => {
+    const g = document.createElementNS(NS, 'g');
+    const x = side === 'L' ? 232 - offset - thick : 748 + offset;
+    const r = document.createElementNS(NS, 'rect');
+    Object.entries({ x, y: 111 - h / 2, width: thick, height: h, rx: 4, fill: color }).forEach(([k, v]) => r.setAttribute(k, v));
+    const rim = document.createElementNS(NS, 'rect');
+    Object.entries({ x: x + 3, y: 111 - h / 2 + 6, width: Math.max(thick - 6, 2), height: h - 12, rx: 3, fill: 'none', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 2 }).forEach(([k, v]) => rim.setAttribute(k, v));
+    g.append(r, rim);
+    (side === 'L' ? left : right).appendChild(g);
+    return g;
+  };
+  let total = 20;
+  const count = (to, ms) => {
+    const from = total, t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / ms);
+      kg.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    total = to;
+  };
+  let offset = 0;
+  const load = async () => {
+    for (const [i, spec] of PLATES.entries()) {
+      const l = plate('L', spec, offset), r = plate('R', spec, offset);
+      offset += spec[3] + 2;
+      if (!reduce) {
+        const opts = { duration: 650, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' };
+        l.animate([{ transform: 'translateX(-260px)', opacity: 0 }, { transform: 'none', opacity: 1 }], opts);
+        r.animate([{ transform: 'translateX(260px)', opacity: 0 }, { transform: 'none', opacity: 1 }], opts);
+        await new Promise((res) => setTimeout(res, 380));
+      }
+      count(total + spec[0] * 2, reduce ? 1 : 520);
+    }
+    // The lift: the bar rises, the plates lag a beat behind (whip), then settles.
+    if (!reduce) {
+      await new Promise((res) => setTimeout(res, 450));
+      bar.animate([{ transform: 'none' }, { transform: 'translateY(-34px)', offset: .45 }, { transform: 'translateY(-34px)', offset: .7 }, { transform: 'none' }], { duration: 1700, easing: 'cubic-bezier(.45,0,.25,1)' });
+      [left, right].forEach((g) => g.animate([{ transform: 'none' }, { transform: 'translateY(5px)', offset: .25 }, { transform: 'translateY(-3px)', offset: .5 }, { transform: 'none', offset: .75 }, { transform: 'none' }], { duration: 1700 }));
+      document.getElementById('shadow').animate([{ opacity: .35 }, { opacity: .12, offset: .45 }, { opacity: .12, offset: .7 }, { opacity: .35 }], { duration: 1700 });
+      setTimeout(() => chip.classList.add('on'), 900);
+    } else {
+      chip.classList.add('on');
+    }
+  };
+  setTimeout(load, reduce ? 0 : 500);
+
+  // Submitting re-racks the bar: a small drop and bounce.
+  const form = document.getElementById('form'), go = document.getElementById('go');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!reduce) bar.animate([{ transform: 'none' }, { transform: 'translateY(6px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  });
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const signup = b.dataset.mode === 'signup';
+    form.classList.toggle('signup', signup);
+    go.textContent = signup ? 'Create account' : 'Log in';
+    form.querySelector('input[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
+    document.querySelectorAll('.tabs button').forEach((t) => t.setAttribute('aria-selected', String(t === b)));
+  }));
+})();
+</script>
+</body>
+</html>
