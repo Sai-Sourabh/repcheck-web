@@ -5,7 +5,8 @@ import { DEMO, api } from '../api'
 import { parseIso, today } from '../api/math'
 import { dayMonth, num, shortDate, titleCase } from '../format'
 import { useAuth } from '../store'
-import ThemePicker from '../components/ThemePicker'
+import { useColorMode } from '../components/ThemePicker'
+import { usePrefs } from '../store'
 import { SleepPanel, WatchSyncPanel } from './Sleep'
 import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
@@ -190,6 +191,24 @@ function Goals() {
   )
 }
 
+function Appearance() {
+  const mode = useColorMode()
+  const setColorMode = usePrefs((s) => s.setColorMode)
+  return (
+    <Panel>
+      <PanelHead title="Appearance" hint="Dark or light. Saved on this device." />
+      <div className="px-4 pb-4">
+        <div role="radiogroup" aria-label="Appearance" className="inline-grid grid-cols-2 gap-1 rounded-xl bg-chalk p-1">
+          {[['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setColorMode(id)}
+              className={`press h-10 rounded-lg px-6 font-semibold ${mode === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 export default function Activity() {
   return (
     <div className="space-y-4">
@@ -197,10 +216,7 @@ export default function Activity() {
         <PageTitle>Activity</PageTitle>
         <p className="mt-2 text-mute">Sleep, steps, cardio and body weight, outside the weight room.</p>
       </div>
-      <Panel>
-        <PanelHead title="Look" hint="Pick a colour theme. Saved on this device." />
-        <div className="px-4 pb-4"><ThemePicker /></div>
-      </Panel>
+      <Appearance />
       <SleepPanel />
       <Steps />
       <WatchSyncPanel />

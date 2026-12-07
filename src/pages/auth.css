@@ -1,26 +1,26 @@
 /* Login page: Ticker design. Dark mode is "Meet day", light mode is "Gym white".
    Green / yellow / red only ever mean up / same / down. */
 .auth {
-  --bg: #121212; --panel: #1c1c1c; --field: #161616; --line: #353535; --ink: #f5f5f5; --mute: #ababab;
-  --accent: #d32f2f; --on-accent: #ffffff; --tab: #353535;
-  --up: #4ccf7e; --down: #ff8a80; --same: #f2c14e; --bt: #202020; --bv: #343434;
+  --bg: #121212; --panel: #1e1e1f; --field: #2a2a2c; --line: #313134; --ink: #f5f5f7; --mute: #a1a1a7;
+  --accent: #f5f5f7; --on-accent: #121212; --tab: #353535;
+  --up: #4cd07d; --down: #ff6b61; --same: #f2c14e; --bt: #202020; --bv: #343434;
   --shadow: rgba(0, 0, 0, .7); --ease: cubic-bezier(.2, .8, .2, 1);
   position: relative; min-height: 100dvh; overflow: hidden; isolation: isolate;
-  background: var(--bg); color: var(--ink); font-family: Barlow, system-ui, sans-serif;
+  background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   transition: background-color .4s, color .4s;
   color-scheme: dark;
 }
 .auth[data-mode="light"] {
-  --bg: #f1f1ef; --panel: #ffffff; --field: #f7f7f5; --line: #d6d6d2; --ink: #111111; --mute: #5d5d58;
-  --accent: #111111; --on-accent: #ffffff; --tab: #ffffff;
-  --up: #15803d; --down: #c62828; --same: #9a5b00; --bt: #e2e2de; --bv: #cdcdc8;
+  --bg: #f1f1ef; --panel: #ffffff; --field: #f4f4f2; --line: #e2e2de; --ink: #111113; --mute: #6c6c70;
+  --accent: #111113; --on-accent: #ffffff; --tab: #ffffff;
+  --up: #1a7f3c; --down: #c4281f; --same: #8f5a00; --bt: #e2e2de; --bv: #cdcdc8;
   --shadow: rgba(0, 0, 0, .16);
   color-scheme: light;
 }
 
 .auth .board { position: absolute; inset: 0; z-index: -1; display: grid; align-content: center; gap: clamp(6px, 1.4vh, 14px); overflow: hidden;
   mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); }
-.auth .row { display: flex; width: max-content; gap: 48px; font: 700 clamp(26px, 4.4vw, 58px)/1 "Barlow Condensed", sans-serif; white-space: nowrap; opacity: 0;
+.auth .row { display: flex; width: max-content; gap: 48px; font: 700 clamp(22px, 3.6vw, 46px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; opacity: 0;
   animation: auth-in .8s var(--ease) forwards, auth-slide var(--t, 60s) linear infinite; }
 .auth .row:nth-child(even) { animation-direction: normal, reverse; }
 .auth .row > span { display: inline-flex; gap: .35em; align-items: baseline; color: var(--bt); font-variant-numeric: tabular-nums; transition: color .4s; }
@@ -32,35 +32,35 @@
 .auth-main { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
 .auth-col { width: min(440px, 100%); }
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.auth-logo { display: inline-flex; align-items: center; gap: 10px; font: 700 22px "Barlow Condensed", sans-serif; letter-spacing: .01em; }
+.auth-logo { display: inline-flex; align-items: center; gap: 10px; font: 700 20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .01em; }
 .auth-mode { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: background .4s, border-color .4s, color .4s; }
 .auth-mode:hover { border-color: var(--mute); }
 .auth-mode svg { transition: transform .5s var(--ease); }
 .auth-mode:active svg { transform: rotate(-30deg); }
-.auth h1 { color: var(--ink); margin-top: 18px; font: 800 clamp(44px, 8vw, 68px)/.92 "Barlow Condensed", sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+.auth h1 { color: var(--ink); margin-top: 18px; font: 700 clamp(38px, 7vw, 56px)/1.02 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
 
 .auth-live { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .auth-live .lift { color: var(--mute); font-weight: 500; font-size: 14px; display: block; }
-.auth-live .val { font: 700 24px "Barlow Condensed", sans-serif; display: inline-block; animation: auth-flip .5s var(--ease); }
+.auth-live .val { font: 700 24px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: inline-block; animation: auth-flip .5s var(--ease); }
 .auth-live .delta { font-weight: 700; font-size: 16px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .auth .u-soft { background: color-mix(in srgb, var(--up) 16%, var(--panel)); color: var(--up); }
 .auth .d-soft { background: color-mix(in srgb, var(--down) 16%, var(--panel)); color: var(--down); }
 .auth .s-soft { background: color-mix(in srgb, var(--same) 16%, var(--panel)); color: var(--same); }
 
-.auth-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow); transition: background .4s, border-color .4s; }
+.auth-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow); transition: background .4s, border-color .4s; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
-.auth-tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+.auth-tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
 .auth-tabs button[aria-selected="true"] { background: var(--tab); color: var(--ink); }
 .auth[data-mode="light"] .auth-tabs button[aria-selected="true"] { box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .auth-form { margin-top: 16px; display: grid; gap: 12px; }
 .auth-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
-.auth-form input { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px Barlow, sans-serif; }
+.auth-form input { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .auth-form input:hover { border-color: var(--mute); }
 .auth-form input::placeholder { color: var(--mute); opacity: .8; }
 .auth input:focus-visible, .auth button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .auth[data-mode="dark"] input:focus-visible, .auth[data-mode="dark"] button:focus-visible { outline-color: var(--ink); }
 .auth-error { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--down) 14%, var(--panel)); color: var(--down); }
-.auth-go { margin-top: 4px; height: 50px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 17px Barlow, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s, background .4s; }
+.auth-go { margin-top: 4px; height: 50px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: 700 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s, background .4s; }
 .auth-go:hover { filter: brightness(1.08); } .auth-go:active { transform: scale(.98); }
 .auth-go:disabled { opacity: .7; cursor: progress; }
 .auth-fine { margin-top: 14px; font-size: 14px; color: var(--mute); text-align: center; }

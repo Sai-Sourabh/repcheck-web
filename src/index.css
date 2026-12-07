@@ -1,129 +1,82 @@
 @import "tailwindcss";
-@import "@fontsource/barlow/400.css";
-@import "@fontsource/barlow/500.css";
-@import "@fontsource/barlow/600.css";
-@import "@fontsource/barlow/700.css";
-@import "@fontsource/barlow-condensed/600.css";
-@import "@fontsource/barlow-condensed/700.css";
-@import "@fontsource/barlow-condensed/800.css";
-
-/* Colour tokens. Three themes override them below: Nocturne (charcoal, dusty purple,
-   gold), Swell (sand, navy, tangerine) and Chalk (the original cobalt look).
-   Each pairs a base with its opposite on the colour wheel. Green / red / yellow stay
-   reserved for the up / down / same arrows in every theme. */
+/* Plates: plain black and white, the phone's own font, colour only for the trend.
+   Dark is the default ("Meet day"); light ("Gym white") is set by <html data-theme="light">.
+   Green / red / yellow are reserved for up / down / same. */
 @theme static {
-  --color-chalk: #2b2b2e;
-  --color-panel: #343438;
-  --color-field: #29292c;
-  --color-ink: #f4efe6;
-  --color-mute: #bdb5c6;
-  --color-hint: #9f98a8;
-  --color-line: #4a4950;
-  --color-plate: #f2c14e;
-  --color-plate-dark: #ffd36e;
-  --color-plate-soft: #46402f;
-  --color-accent: #f2c14e;
-  --color-on-plate: #2b2b2e;
-  --color-solid: #6b5b7b;
-  --color-on-solid: #ffffff;
-  --color-rail: #6b5b7b;
-  --color-rail-text: #ede6f5;
-  --color-rail-active: #f2c14e;
-  --color-on-rail-active: #2b2b2e;
-  --color-display: #a998be;
-  --color-up: #63d48f;
-  --color-up-soft: #20392b;
-  --color-on-up: #14261a;
-  --color-down: #ff8a7a;
-  --color-down-soft: #47282a;
+  --color-chalk: #121212;
+  --color-panel: #1e1e1f;
+  --color-field: #2a2a2c;
+  --color-ink: #f5f5f7;
+  --color-mute: #a1a1a7;
+  --color-hint: #8e8e94;
+  --color-line: #313134;
+  --color-plate: #f5f5f7;
+  --color-plate-dark: #ffffff;
+  --color-plate-soft: #2a2a2c;
+  --color-accent: #f5f5f7;
+  --color-on-plate: #121212;
+  --color-solid: #f5f5f7;
+  --color-on-solid: #121212;
+  --color-rail: #1e1e1f;
+  --color-rail-text: #a1a1a7;
+  --color-rail-active: #2f2f32;
+  --color-on-rail-active: #f5f5f7;
+  --color-display: #f5f5f7;
+  --color-up: #4cd07d;
+  --color-up-soft: #1c3325;
+  --color-on-up: #0d1f14;
+  --color-down: #ff6b61;
+  --color-down-soft: #3a1f1d;
   --color-same: #f2c14e;
-  --color-same-soft: #47402b;
-  --color-backdrop: rgb(0 0 0 / 0.6);
-  --color-heat-0: #3b3b40;
-  --color-heat-1: #54496a;
-  --color-heat-2: #7d6c97;
-  --color-heat-3: #c9a24d;
-  --color-heat-4: #f2c14e;
-  --font-sans: "Barlow", system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --color-same-soft: #3a3220;
+  --color-backdrop: rgb(0 0 0 / 0.55);
+  --color-heat-0: #262628;
+  --color-heat-1: #4a4a4d;
+  --color-heat-2: #7a7a7e;
+  --color-heat-3: #b4b4b8;
+  --color-heat-4: #f5f5f7;
+  --color-material: rgb(30 30 31 / 0.72);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
-/* Nocturne is the default (values above). */
-:root[data-theme="swell"] {
-  --color-chalk: #eee3c6;
-  --color-panel: #fbf6e9;
-  --color-field: #ffffff;
-  --color-ink: #1b2a4a;
-  --color-mute: #545f77;
-  --color-hint: #6b7487;
-  --color-line: #e0d3b0;
-  --color-plate: #ff8c28;
-  --color-plate-dark: #f07a12;
-  --color-plate-soft: #ffe3c7;
-  --color-accent: #a84a06;
-  --color-on-plate: #1b2a4a;
-  --color-solid: #1b2a4a;
-  --color-on-solid: #fbf6e9;
-  --color-rail: #1b2a4a;
-  --color-rail-text: #c9d1e2;
-  --color-rail-active: #ff8c28;
-  --color-on-rail-active: #1b2a4a;
-  --color-display: #1b2a4a;
-  --color-up: #087a43;
-  --color-up-soft: #ddf0df;
-  --color-on-up: #ffffff;
-  --color-down: #b8261c;
-  --color-down-soft: #fbe0da;
-  --color-same: #7f5205;
-  --color-same-soft: #f8e8c4;
-  --color-backdrop: rgb(27 42 74 / 0.55);
-  --color-heat-0: #e6dab9;
-  --color-heat-1: #f9c48f;
-  --color-heat-2: #ff8c28;
-  --color-heat-3: #3e5487;
-  --color-heat-4: #1b2a4a;
-}
-:root[data-theme="chalk"] {
-  --color-chalk: #e9ecef;
+:root[data-theme="light"] {
+  --color-chalk: #f1f1ef;
   --color-panel: #ffffff;
-  --color-field: #ffffff;
-  --color-ink: #12161c;
-  --color-mute: #5b6470;
-  --color-hint: #6c7480;
-  --color-line: #d5dae0;
-  --color-plate: #2447e6;
-  --color-plate-dark: #1a36b8;
-  --color-plate-soft: #e3e8fd;
-  --color-accent: #2447e6;
+  --color-field: #f4f4f2;
+  --color-ink: #111113;
+  --color-mute: #6c6c70;
+  --color-hint: #6c6c70;
+  --color-line: #e2e2de;
+  --color-plate: #111113;
+  --color-plate-dark: #000000;
+  --color-plate-soft: #e9e9e6;
+  --color-accent: #111113;
   --color-on-plate: #ffffff;
-  --color-solid: #12161c;
+  --color-solid: #111113;
   --color-on-solid: #ffffff;
-  --color-rail: #12161c;
-  --color-rail-text: #aeb6c0;
-  --color-rail-active: #2447e6;
-  --color-on-rail-active: #ffffff;
-  --color-display: #12161c;
-  --color-up: #087a43;
-  --color-up-soft: #ddf3e7;
+  --color-rail: #ffffff;
+  --color-rail-text: #6c6c70;
+  --color-rail-active: #e9e9e6;
+  --color-on-rail-active: #111113;
+  --color-display: #111113;
+  --color-up: #1a7f3c;
+  --color-up-soft: #dff2e5;
   --color-on-up: #ffffff;
-  --color-down: #b8261c;
+  --color-down: #c4281f;
   --color-down-soft: #fbe3e0;
-  --color-same: #8a5a06;
-  --color-same-soft: #fbefd2;
-  --color-backdrop: rgb(18 22 28 / 0.5);
-  --color-heat-0: #dfe3e8;
-  --color-heat-1: #b9c5f8;
-  --color-heat-2: #7f95f1;
-  --color-heat-3: #2447e6;
-  --color-heat-4: #14277f;
+  --color-same: #8f5a00;
+  --color-same-soft: #f6ebd2;
+  --color-backdrop: rgb(0 0 0 / 0.3);
+  --color-heat-0: #e6e6e2;
+  --color-heat-1: #c4c4c0;
+  --color-heat-2: #8e8e8a;
+  --color-heat-3: #555552;
+  --color-heat-4: #111113;
+  --color-material: rgb(255 255 255 / 0.72);
 }
-:root {
-  color-scheme: dark;
-}
-:root[data-theme="swell"],
-:root[data-theme="chalk"] {
-  color-scheme: light;
-}
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 
 :root {
   /* Strong curves: ease-out for feedback and entrances, the drawer curve for sheets. */
@@ -140,7 +93,7 @@ html {
   accent-color: var(--color-plate);
   caret-color: var(--color-plate);
   scrollbar-color: var(--color-line) transparent;
-  transition: background-color 300ms ease;
+  transition: background-color 400ms ease, color 400ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 ::selection {
@@ -155,12 +108,23 @@ h1, h2, h3, .num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
-/* Poster-scale headings, as in the references: heavy condensed type in the display colour. */
+/* Tracking tightens as type grows; body stays near 0. */
 h1 {
   color: var(--color-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+}
+h2, h3 { letter-spacing: -0.015em; }
+.num { letter-spacing: -0.02em; }
+/* Frosted material for floating bars and sheets. */
+.material {
+  background: var(--color-material);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .material { background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 input[type="number"], td, .tabular {
   font-variant-numeric: tabular-nums;

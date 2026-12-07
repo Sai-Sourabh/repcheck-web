@@ -1,111 +1,166 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import { ago, num } from '../format'
+import { ago, num, shortDate } from '../format'
 import { useAuth, useDraft } from '../store'
 import Heatmap from '../components/Heatmap'
-import { Async, Button, CountUp, Delta, PageTitle, Panel, PanelHead, PrBadge, Spark } from '../components/ui'
+import Barbell from '../components/Barbell'
+import AreaTrend from '../components/AreaTrend'
+import SpringSheet from '../components/SpringSheet'
+import { Async, Button, PageTitle, Panel } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
 import { useStartFromDay } from '../api/startDay'
 
-function StreakBlock({ title, streak, unit }) {
-  const pct = Math.min(100, (streak.weekProgress / streak.weekGoal) * 100)
-  return (
-    <div className="p-4">
-      <p className="text-sm font-medium text-mute">{title}</p>
-      <p className="mt-1 flex items-baseline gap-2">
-        <span className="num text-6xl leading-none font-extrabold text-display"><CountUp value={streak.currentStreak} digits={0} duration={700} /></span>
-        <span className="text-mute">{streak.currentStreak === 1 ? 'week' : 'weeks'} in a row</span>
-      </p>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-chalk" role="progressbar" aria-valuemin={0}
-        aria-valuemax={streak.weekGoal} aria-valuenow={Math.min(streak.weekProgress, streak.weekGoal)} aria-label={`${title} this week`}>
-        <div className={`grow-x h-full rounded-full ${streak.goalMetThisWeek ? 'bg-up' : 'bg-plate'}`} style={{ width: `${pct}%` }} />
-      </div>
-      <p className="mt-2 text-sm text-mute">
-        <span className="font-semibold text-ink">{num(streak.weekProgress, 0)}</span> of {num(streak.weekGoal, 0)} {unit} this week.
-        {' '}Best {streak.longestStreak}. {streak.freezeTokens} {streak.freezeTokens === 1 ? 'freeze' : 'freezes'} left.
-      </p>
-    </div>
-  )
+const TONE = { UP: 'text-up', DOWN: 'text-down', SAME: 'text-same' }
+const ARROW = { UP: '▲', DOWN: '▼', SAME: '■' }
+const chev = (
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-hint" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+)
+const todayLong = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
+function SectionTitle({ children }) {
+  return <h2 className="mt-8 mb-3 text-[22px] font-bold">{children}</h2>
 }
 
-function TrendCard({ group, lift }) {
-  const navigate = useNavigate()
-  const history = useQuery({ queryKey: ['history', lift?.exerciseId], queryFn: () => api.exerciseHistory(lift.exerciseId), enabled: !!lift })
+// ------------------------------------------------------------ up next
 
-  if (!lift) {
-    return (
-      <div className="flex flex-col p-4">
-        <p className="font-semibold">{group.title}</p>
-        <p className="mt-3 text-mute">Not logged yet.</p>
-        <Link to="/log" className="mt-auto pt-3 text-sm font-semibold text-accent underline underline-offset-2">Log it</Link>
-      </div>
-    )
-  }
-  const points = (history.data || []).slice(-10)
-  const latest = points.at(-1)
-  const previous = points.at(-2)
-  return (
-    <button type="button" onClick={() => navigate(`/progress?tab=lifts&exercise=${lift.exerciseId}`)}
-      className="flex flex-col p-4 text-left transition-colors hover:bg-chalk/60">
-      <span className="flex w-full items-baseline justify-between gap-2">
-        <span className="font-semibold">{group.title}</span>
-        <span className="text-sm text-mute">{ago(lift.sessionDate)}</span>
-      </span>
-      {lift.exerciseName !== group.names[0] && <span className="text-sm text-mute">{lift.exerciseName}</span>}
-      {latest ? (
-        <>
-          <span className="num mt-2 text-3xl leading-9 font-extrabold">{setLabel(latest)}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-2">
-            {previous ? <Delta direction={latest.deltaDirection} text={changeText(latest, previous)} /> : <span className="text-sm text-mute">First time logged</span>}
-            {lift.pr && <PrBadge />}
-          </span>
-          <span className="mt-3 block w-full"><Spark values={trendValues(points)} direction={latest.deltaDirection} width={240} height={44} /></span>
-          <span className="mt-1 text-xs text-mute">Top set, last {points.length} {points.length === 1 ? 'session' : 'sessions'}</span>
-        </>
-      ) : (
-        <span className="mt-3 text-mute">Loading…</span>
-      )}
-    </button>
-  )
-}
-
-/** What to train next. 6+ day plans follow the calendar; shorter plans follow their order, so a skipped day comes up next. */
-function UpNext({ plans, sessions }) {
+function UpNext({ next }) {
   const navigate = useNavigate()
   const draftActive = useDraft((s) => s.active)
   const { startFromDay, busy } = useStartFromDay()
-  const next = nextUp({ plans, sessions })
-  if (!next) return null
-  const { plan, day, mode, status, when, missed, week, last } = next
-  const heading = status === 'rest' ? 'Rest day' : status === 'done' ? 'Done for today' : `Today: ${day.name}`
-  const sub = status === 'today' ? null : `${when}: ${day.name}`
+  const { plan, day, mode, status, when, missed, last } = next
+  const label = status === 'rest' ? 'Rest day' : status === 'done' ? 'Done for today' : 'Up next'
   let why = null
   if (mode === 'calendar' && missed.length) why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
   else if (mode === 'order' && last && status === 'today') why = `Last workout: ${last.name}, ${ago(last.sessionDate).toLowerCase()}. Your plan picks up where you left off.`
   const go = async () => { await startFromDay(plan, day); navigate('/log') }
   return (
-    <Panel className="p-4">
-      <p className="text-sm font-medium text-mute">{plan.name}</p>
-      <p className="mt-1 text-2xl font-extrabold">{heading}</p>
-      {sub && <p className="mt-1 font-semibold">{sub}</p>}
+    <Panel className="mt-5 p-5">
+      <p className="text-[13px] font-semibold text-mute">{label}{status !== 'today' && ` · ${when}`}</p>
+      <p className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">{day.name}</p>
       {day.exercises.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
-          {day.exercises.map((e) => <li key={e.exerciseId} className="rounded-full bg-chalk px-3 py-1 text-sm">{e.exerciseName}</li>)}
+          {day.exercises.map((e) => <li key={e.exerciseId} className="rounded-full bg-plate-soft px-3 py-1 text-sm">{e.exerciseName}</li>)}
         </ul>
       )}
       {why && <p className="mt-3 text-sm text-mute">{why}</p>}
-      <p className="mt-1 text-sm text-mute">{weekLine(week)}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 grid gap-2">
         {draftActive
-          ? <Link to="/log"><Button size="lg">Resume workout</Button></Link>
-          : <Button size="lg" disabled={busy !== null || day.exercises.length === 0} onClick={go}>{busy ? 'Starting…' : `Start ${day.name}`}</Button>}
-        <Link to="/log"><Button size="lg" variant="quiet">Pick another</Button></Link>
+          ? <Link to="/log"><Button size="lg" className="w-full">Resume workout</Button></Link>
+          : <Button size="lg" className="w-full" disabled={busy !== null || day.exercises.length === 0} onClick={go}>{busy ? 'Starting…' : `Start ${day.name}`}</Button>}
+        <Link to="/log" className="py-1 text-center text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
       </div>
     </Panel>
   )
 }
+
+// ------------------------------------------------------------ big three
+
+function useLiftHistory(lift) {
+  return useQuery({ queryKey: ['history', lift?.exerciseId], queryFn: () => api.exerciseHistory(lift.exerciseId), enabled: !!lift })
+}
+
+function LiftCard({ group, lift, onOpen }) {
+  const history = useLiftHistory(lift)
+  if (!lift) {
+    return (
+      <div className="flex snap-start flex-col rounded-[22px] bg-panel p-[18px]">
+        <span className="text-[15px] font-semibold text-mute">{group.title}</span>
+        <span className="mt-1 text-mute">Not logged yet.</span>
+        <Link to="/log" className="mt-auto pt-6 text-sm font-semibold underline underline-offset-2">Log it</Link>
+      </div>
+    )
+  }
+  const points = (history.data || []).slice(-10)
+  const latest = points.at(-1), previous = points.at(-2)
+  const dir = latest?.deltaDirection
+  return (
+    <button type="button" onClick={onOpen} className="press flex snap-start flex-col rounded-[22px] bg-panel p-[18px] pb-3 text-left">
+      <span className="text-[15px] font-semibold text-mute">{group.title}</span>
+      {latest ? (
+        <>
+          <span className="num mt-0.5 text-[30px] leading-tight font-bold">{setLabel(latest)}</span>
+          <span className={`text-sm font-semibold ${TONE[dir] || 'text-mute'}`}>
+            {previous ? `${ARROW[dir] || ''} ${changeText(latest, previous).replace(' vs last time', '')}` : 'First time logged'}
+          </span>
+          <AreaTrend values={trendValues(points)} direction={dir} className="mt-3 h-16" />
+        </>
+      ) : <span className="mt-2 text-mute">Loading…</span>}
+    </button>
+  )
+}
+
+function LiftSheet({ group, lift, onClose }) {
+  const history = useLiftHistory(lift)
+  const points = (history.data || []).slice(-12)
+  const latest = points.at(-1), previous = points.at(-2)
+  const dir = latest?.deltaDirection
+  const rows = [...points].reverse().map((p, i, all) => ({ p, prev: all[i + 1] })).slice(0, 5)
+  return (
+    <SpringSheet open onClose={onClose} label={group.title}>
+      <p className="font-semibold text-mute">{group.title}{!lift.exerciseName.toLowerCase().includes(group.title.toLowerCase()) && ` · ${lift.exerciseName}`}</p>
+      {latest && (
+        <>
+          <p className="num mt-0.5 text-[44px] leading-[1.05] font-bold">{setLabel(latest)}</p>
+          <p className={`mt-1 font-semibold ${TONE[dir] || 'text-mute'}`}>{previous ? `${ARROW[dir] || ''} ${changeText(latest, previous)}` : 'First time logged'}</p>
+          <AreaTrend values={trendValues(points)} direction={dir} className="mt-5 mb-4 h-28" />
+          <ul className="rounded-[18px] bg-chalk">
+            {rows.map(({ p, prev }) => (
+              <li key={p.sessionDate + p.bestReps} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+                <span>{shortDate(p.sessionDate)}</span>
+                <span className="num text-mute">{setLabel(p)}</span>
+                <span className={`text-sm font-semibold ${prev ? TONE[p.deltaDirection] || 'text-mute' : 'text-mute'}`}>
+                  {prev ? changeText(p, prev).replace(' vs last time', '').replace('Same as last time', 'Same') : 'First'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Link to={`/progress?tab=lifts&exercise=${lift.exerciseId}`} onClick={onClose} className="mt-4 block text-center font-semibold">See full progress</Link>
+    </SpringSheet>
+  )
+}
+
+// ------------------------------------------------------------ this week
+
+function Row({ to, label, value }) {
+  return (
+    <Link to={to} className="relative grid grid-cols-[minmax(0,1fr)_auto_14px] items-center gap-3 px-[18px] py-[15px] hover:bg-plate-soft/60 [&+&]:before:absolute [&+&]:before:inset-x-0 [&+&]:before:top-0 [&+&]:before:left-[18px] [&+&]:before:h-px [&+&]:before:bg-line">
+      <span className="font-medium">{label}</span>
+      <span className="num text-mute">{value}</span>
+      {chev}
+    </Link>
+  )
+}
+
+function ThisWeek({ next, streaks }) {
+  const workout = streaks?.workout
+  // With a plan, the week is the plan's days; without one, the streak goal.
+  const week = next?.week || (workout && { done: workout.weekProgress, target: workout.weekGoal, left: Math.max(0, workout.weekGoal - workout.weekProgress) })
+  return (
+    <>
+      {week && (
+        <Panel className="p-5">
+          <p className="num text-[44px] leading-none font-bold">{Math.min(week.done, week.target)}<span className="ml-1.5 text-lg font-semibold tracking-normal text-mute">of {week.target} workouts</span></p>
+          <p className="mt-1.5 text-mute">{next ? weekLine(week) : week.left === 0 ? 'Week done.' : `${week.left} more to keep your streak.`}</p>
+          <div className="-mx-1 mt-4"><Barbell done={week.done} goal={week.target} /></div>
+        </Panel>
+      )}
+      {streaks && (
+        <div className="mt-3 overflow-hidden rounded-[22px] bg-panel">
+          <Row to="/activity" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
+          <Row to="/activity" label="Steps this week" value={`${num(streaks.steps.weekProgress, 0)} of ${num(streaks.steps.weekGoal, 0)}`} />
+          <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />
+        </div>
+      )}
+    </>
+  )
+}
+
+// ------------------------------------------------------------ page
 
 export default function Today() {
   const user = useAuth((s) => s.user)
@@ -115,50 +170,54 @@ export default function Today() {
   const heatmap = useQuery({ queryKey: ['heatmap'], queryFn: () => api.heatmap(371) })
   const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
-  const hasPlan = (plans.data || []).length > 0
+  const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items }) : null
+  const [open, setOpen] = useState(null)
+  const first = user?.displayName?.split(' ')[0]
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <PageTitle>{user?.displayName ? `Hey ${user.displayName.split(' ')[0]}` : 'Today'}</PageTitle>
-          <p className="mt-2 text-mute">Are your lifts going up? Here is how the big three are moving.</p>
-        </div>
-        {!hasPlan && <Link to="/log"><Button size="lg">{draftActive ? 'Resume workout' : 'Start workout'}</Button></Link>}
+    <div>
+      <p className="text-[15px] font-semibold text-mute">{todayLong()}</p>
+      <PageTitle>{first ? `Hey ${first.charAt(0).toUpperCase()}${first.slice(1)}` : 'Today'}</PageTitle>
+
+      {next ? <UpNext next={next} /> : (
+        <Panel className="mt-5 p-5">
+          <p className="text-[13px] font-semibold text-mute">Up next</p>
+          <p className="mt-0.5 text-2xl font-bold tracking-tight">Your next workout</p>
+          <p className="mt-2 text-sm text-mute">Make a plan and this card will tell you what to train each day.</p>
+          <div className="mt-4 grid gap-2">
+            <Link to="/log"><Button size="lg" className="w-full">{draftActive ? 'Resume workout' : 'Start workout'}</Button></Link>
+            <Link to="/plans" className="py-1 text-center text-sm font-semibold text-mute hover:text-ink">Make a plan</Link>
+          </div>
+        </Panel>
+      )}
+
+      <SectionTitle>Your big three</SectionTitle>
+      <Async query={lifts}>
+        {(data) => (
+          <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[80%] grid-flow-col gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:overflow-visible sm:px-0">
+            {BIG_THREE.map((group) => {
+              const lift = pickLift(data, group)
+              return <LiftCard key={group.key} group={group} lift={lift} onOpen={() => setOpen({ group, lift })} />
+            })}
+          </div>
+        )}
+      </Async>
+
+      <div className="grid items-start gap-x-4 md:grid-cols-2">
+        <section className="min-w-0">
+          <SectionTitle>This week</SectionTitle>
+          <ThisWeek next={next} streaks={streaks.data} />
+        </section>
+        <section className="min-w-0">
+          <SectionTitle>Training year</SectionTitle>
+          <Panel className="pt-4">
+            <p className="px-4 text-sm text-mute">One square per day. Darker means more weight moved.</p>
+            <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
+          </Panel>
+        </section>
       </div>
 
-      {hasPlan && recent.data && <UpNext plans={plans.data} sessions={recent.data.items} />}
-
-      <Panel>
-        <PanelHead title="Your big three" hint="Your best set each session. Green means more weight or more reps than last time." />
-        <Async query={lifts}>
-          {(data) => (
-            <div className="grid divide-y divide-line border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {BIG_THREE.map((group) => <TrendCard key={group.key} group={group} lift={pickLift(data, group)} />)}
-            </div>
-          )}
-        </Async>
-        <div className="border-t border-line px-4 py-3">
-          <Link to="/progress?tab=lifts" className="text-sm font-semibold text-accent underline underline-offset-2">All your lifts</Link>
-        </div>
-      </Panel>
-
-      <Panel>
-        <Async query={streaks}>
-          {(data) => (
-            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <StreakBlock title="Workout streak" streak={data.workout} unit="workouts" />
-              <StreakBlock title="Steps streak" streak={data.steps} unit="steps" />
-            </div>
-          )}
-        </Async>
-      </Panel>
-
-      <Panel>
-        <PanelHead title="Training year" hint="One brick per day, coloured by how much weight you moved." />
-        <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
-      </Panel>
-
+      {open && <LiftSheet group={open.group} lift={open.lift} onClose={() => setOpen(null)} />}
     </div>
   )
 }

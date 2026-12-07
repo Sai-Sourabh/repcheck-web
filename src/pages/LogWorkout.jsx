@@ -185,19 +185,19 @@ function RestBar() {
 
   if (!restEndsAt || left <= 0) return null
   return (
-    <div className="rest-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 bg-solid text-on-solid md:bottom-0 md:left-56" role="timer" aria-label="Rest timer">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 md:px-8">
+    <div className="rest-bar material fixed bottom-[calc(80px+max(12px,env(safe-area-inset-bottom)))] left-1/2 z-30 w-[min(560px,calc(100%-24px))] -translate-x-1/2 rounded-2xl text-ink shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)] ring-1 ring-line" role="timer" aria-label="Rest timer">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5">
         <span className="flex items-baseline gap-2">
-          <span className="text-sm text-on-solid/75">Rest</span>
+          <span className="text-sm text-mute">Rest</span>
           <span className="num text-3xl leading-none font-bold">{clock(Math.ceil(left))}</span>
         </span>
         <span className="flex items-center gap-2">
           <select aria-label="Default rest length" value={restSeconds} onChange={(e) => { setRestSeconds(Number(e.target.value)); startRest(Number(e.target.value)) }}
-            className="h-9 rounded-md border border-on-solid/30 bg-transparent px-2 text-sm font-semibold text-on-solid">
+            className="h-9 rounded-md border border-line bg-transparent px-2 text-sm font-semibold text-ink">
             {REST_CHOICES.map((s) => <option key={s} value={s} className="bg-panel text-ink">{clock(s)}</option>)}
           </select>
-          <button type="button" className="press h-9 rounded-md border border-on-solid/30 px-3 text-sm font-semibold" onClick={() => useDraft.setState({ restEndsAt: restEndsAt + 30000 })}>+30s</button>
-          <button type="button" className="press h-9 rounded-md bg-on-solid px-3 text-sm font-semibold text-solid" onClick={stopRest}>Skip rest</button>
+          <button type="button" className="press h-9 rounded-md border border-line px-3 text-sm font-semibold" onClick={() => useDraft.setState({ restEndsAt: restEndsAt + 30000 })}>+30s</button>
+          <button type="button" className="press h-9 rounded-md bg-solid px-3 text-sm font-semibold text-on-solid" onClick={stopRest}>Skip rest</button>
         </span>
       </div>
     </div>
