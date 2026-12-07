@@ -75,3 +75,16 @@
   .auth .up-in { animation-duration: .01s; }
   .auth-live .val { animation: none; }
 }
+
+/* Phones: the form fills the middle, so the board runs in the free space above and below it,
+   with bigger contrast and smaller type so whole entries stay readable. */
+@media (max-width: 640px) {
+  .auth .board { align-content: space-between; gap: 0; padding: 8px 0;
+    mask-image: linear-gradient(to bottom, #000 0, #000 var(--top, 24%), transparent calc(var(--top, 24%) + 6%), transparent calc(100% - var(--bottom, 22%) - 6%), #000 calc(100% - var(--bottom, 22%)), #000 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--top, 24%), transparent calc(var(--top, 24%) + 6%), transparent calc(100% - var(--bottom, 22%) - 6%), #000 calc(100% - var(--bottom, 22%)), #000 100%); }
+  .auth .row { font-size: 26px; line-height: 1.25; gap: 32px; }
+  .auth { --bt: #48484c; --bv: #7a7a80; }
+  .auth[data-mode="light"] { --bt: #c4c4c0; --bv: #96968f; }
+  .auth .row .u, .auth .row .d, .auth .row .s { opacity: .85; }
+  .auth[data-mode="light"] .row .u, .auth[data-mode="light"] .row .d, .auth[data-mode="light"] .row .s { opacity: .7; }
+}
