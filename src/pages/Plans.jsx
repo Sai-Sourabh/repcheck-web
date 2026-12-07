@@ -9,6 +9,7 @@ import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import TickGrid from '../components/TickGrid'
 import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const blank = () => ({ id: null, name: '', splitType: 'PPL', days: presetDays('PPL') })
 const move = (list, from, to) => {
   if (to < 0 || to >= list.length) return list
@@ -120,6 +121,7 @@ function Editor({ initial, onClose }) {
             <button key={dayIndex} type="button" role="tab" aria-selected={on} onClick={() => setOpenDay(dayIndex)}
               className={`press shrink-0 rounded-lg border px-3 py-2 text-left ${on ? 'border-solid bg-solid text-on-solid' : 'border-line'}`}>
               <span className="block text-sm font-semibold">{day.name || `Day ${dayIndex + 1}`}</span>
+              {plan.days.length >= 6 && <span className={`block text-xs font-semibold ${on ? 'opacity-80' : 'text-mute'}`}>{WEEKDAYS[dayIndex] || 'Extra'}</span>}
               <span className={`block text-xs ${on ? 'opacity-80' : 'text-mute'}`}>{day.exercises.length ? plural(day.exercises.length, 'exercise') : 'Nothing yet'}</span>
             </button>
           )
@@ -136,7 +138,17 @@ function Editor({ initial, onClose }) {
           <Panel key={dayIndex} role="tabpanel">
             <div className="flex items-center gap-2 px-4 pt-4">
               <Input aria-label={`Day ${dayIndex + 1} name`} value={day.name} onChange={(e) => setDay(dayIndex, { name: e.target.value })} className="num !text-xl font-semibold" />
-              <Button variant="danger" size="sm" disabled={plan.days.length === 1}
+            </div>
+            <div className="flex flex-wrap gap-2 px-4 pt-3">
+              <Button variant="quiet" size="sm" onClick={() => {
+                const copy = { ...day, exercises: day.exercises.map((e) => ({ ...e })), focus: [...focusOf(day)] }
+                setPlan({ ...plan, days: [...plan.days, copy] }); setOpenDay(plan.days.length)
+              }}>Duplicate day</Button>
+              <Button variant="quiet" size="sm" disabled={dayIndex === 0} aria-label="Move day earlier"
+                onClick={() => { setPlan({ ...plan, days: move(plan.days, dayIndex, dayIndex - 1) }); setOpenDay(dayIndex - 1) }}>Move earlier</Button>
+              <Button variant="quiet" size="sm" disabled={dayIndex === plan.days.length - 1} aria-label="Move day later"
+                onClick={() => { setPlan({ ...plan, days: move(plan.days, dayIndex, dayIndex + 1) }); setOpenDay(dayIndex + 1) }}>Move later</Button>
+              <Button variant="danger" size="sm" className="ml-auto" disabled={plan.days.length === 1}
                 onClick={() => { setPlan({ ...plan, days: plan.days.filter((_, i) => i !== dayIndex) }); setOpenDay(Math.max(0, dayIndex - 1)) }}>Remove day</Button>
             </div>
             <FocusRow day={day} onChange={(focus) => setDay(dayIndex, { focus })} />
