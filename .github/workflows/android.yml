@@ -27,7 +27,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK platform 37
+        # The runner already has the Android SDK; add the platform Capacitor 9 compiles against.
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37" "build-tools;37.0.0" > /dev/null || "$SDKM" "platforms;android-37" > /dev/null
+          ls "$ANDROID_HOME/platforms"
       - name: Build the site for the app
         run: |
           npm ci
@@ -46,7 +52,6 @@ jobs:
             echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/repcheck.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/repcheck.jks"
           fi
-          yes | sdkmanager --licenses > /dev/null || true
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/RepCheck.apk"
       - name: Publish as the latest release
