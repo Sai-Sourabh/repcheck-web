@@ -51,3 +51,21 @@ it('follows the plan you last trained from', () => {
   const r = nextUp({ plans: [PPL6, UL4], sessions: [{ name: 'Upper A', sessionDate: MON }], today: TUE })
   expect(r.plan).toBe(UL4)
 })
+
+describe('plans with a day used twice', () => {
+  const SAI6 = plan(['Chest & Triceps', 'Back & Biceps', 'Shoulders & Quads', 'Chest & Triceps', 'Back & Biceps', 'Shoulders & Hamstrings'])
+  const ABAB = plan(['Upper', 'Lower', 'Upper', 'Arms'])
+  it('6 days: Thursday is Chest & Triceps again', () => {
+    const r = nextUp({ plans: [SAI6], sessions: [], today: '2026-12-10' })
+    expect(r.day.name).toBe('Chest & Triceps')
+    expect(r.dayIndex).toBe(3)
+  })
+  it('6 days: Monday chest does not count for Thursday', () => {
+    const r = nextUp({ plans: [SAI6], sessions: [{ name: 'Chest & Triceps', sessionDate: MON }], today: '2026-12-11' })
+    expect(r.missed).toEqual(['Back & Biceps', 'Shoulders & Quads', 'Chest & Triceps'])
+  })
+  it('order mode moves forward past a repeated name', () => {
+    const sessions = [{ name: 'Upper', sessionDate: MON }, { name: 'Lower', sessionDate: TUE }, { name: 'Upper', sessionDate: WED }]
+    expect(nextUp({ plans: [ABAB], sessions, today: '2026-12-10' }).day.name).toBe('Arms')
+  })
+})

@@ -33,6 +33,17 @@ export function nextUp({ plans, sessions, today = todayIso() }) {
   const last = mine[0] || null
   const doneToday = mine.some((s) => s.sessionDate === today)
 
+  // Which plan day each session was. When two days share a name (Chest twice a week),
+  // take the first matching day after the one before it, so the order still moves forward.
+  const position = () => {
+    let idx = -1
+    for (const s of [...mine].reverse()) {
+      const matches = plan.days.map((d, i) => (same(d.name, s.name) ? i : -1)).filter((i) => i >= 0)
+      idx = matches.find((i) => i > idx) ?? matches[0]
+    }
+    return idx
+  }
+
   // Week so far (Monday to Sunday), counting every workout, planned or not.
   const monday = weekStartOf(today)
   const thisWeek = (sessions || []).filter((s) => s.sessionDate >= monday && s.sessionDate <= today)
@@ -45,9 +56,10 @@ export function nextUp({ plans, sessions, today = todayIso() }) {
   if (calendar) {
     const todayIdx = weekdayIndex(today)
     // Missed: planned days earlier this week with no matching workout.
+    // Missed: planned days earlier this week with no workout of that name on that weekday.
     const missed = plan.days
       .map((d, i) => ({ d, i }))
-      .filter(({ d, i }) => i < todayIdx && !thisWeek.some((s) => same(s.name, d.name)))
+      .filter(({ d, i }) => i < todayIdx && !thisWeek.some((s) => same(s.name, d.name) && weekdayIndex(s.sessionDate) === i))
       .map(({ d }) => d.name)
     const scheduled = todayIdx < n ? todayIdx : null
     if (scheduled === null || doneToday) {
@@ -62,7 +74,7 @@ export function nextUp({ plans, sessions, today = todayIso() }) {
   }
 
   // Order mode: the day after the last one you finished.
-  const lastIdx = last ? dayOf(plan, last) : -1
+  const lastIdx = last ? position() : -1
   const idx = (lastIdx + 1) % n
   return {
     plan, mode: 'order', status: doneToday ? 'done' : 'today', dayIndex: idx, day: plan.days[idx],
