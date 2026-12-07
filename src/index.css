@@ -10,7 +10,7 @@
    gold), Swell (sand, navy, tangerine) and Chalk (the original cobalt look).
    Each pairs a base with its opposite on the colour wheel. Green / red / yellow stay
    reserved for the up / down / same arrows in every theme. */
-@theme {
+@theme static {
   --color-chalk: #2b2b2e;
   --color-panel: #343438;
   --color-field: #29292c;

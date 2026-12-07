@@ -1,0 +1,46 @@
+// Plain-language trends for the home page: no 1RM, just weight x reps and what changed.
+import { num } from '../format'
+
+// Home page lifts. The first name the lifter has logged wins, so a bench day on
+// dumbbells still shows up when there is no barbell bench yet.
+export const BIG_THREE = [
+  { key: 'bench', title: 'Bench press', names: ['Barbell Bench Press', 'Dumbbell Bench Press', 'Smith Machine Bench Press'], match: /bench press/i, avoid: /close grip/i },
+  { key: 'squat', title: 'Squat', names: ['Back Squat', 'Smith Machine Squat', 'Front Squat', 'Hack Squat'], match: /squat/i, avoid: /split|sissy|goblet/i },
+  { key: 'pullup', title: 'Pull-ups', names: ['Pull Up', 'Chin Up', 'Neutral Grip Pull Up', 'Assisted Pull Up'], match: /pull ?up|chin ?up/i, avoid: null },
+]
+
+export function pickLift(lifts, group) {
+  for (const name of group.names) {
+    const hit = lifts.find((l) => l.exerciseName === name)
+    if (hit) return hit
+  }
+  const others = lifts
+    .filter((l) => group.match.test(l.exerciseName) && !(group.avoid && group.avoid.test(l.exerciseName)))
+    .sort((a, b) => (a.sessionDate < b.sessionDate ? 1 : -1))
+  return others[0] || null
+}
+
+/** "80 kg × 6", or "BW × 12" for a bodyweight set. */
+export function setLabel(point) {
+  return point.bestWeightKg > 0 ? `${num(point.bestWeightKg)} kg × ${point.bestReps}` : `BW × ${point.bestReps}`
+}
+
+/** What changed since the session before, in kg first and reps when the weight is the same. */
+export function changeText(latest, previous) {
+  if (!previous) return 'First time logged'
+  const kgDiff = Math.round((latest.bestWeightKg - previous.bestWeightKg) * 100) / 100
+  const repDiff = latest.bestReps - previous.bestReps
+  const sign = (n) => (n > 0 ? '+' : '−')
+  const kgPart = kgDiff !== 0 ? `${sign(kgDiff)}${num(Math.abs(kgDiff))} kg` : ''
+  const repPart = repDiff !== 0 ? `${sign(repDiff)}${Math.abs(repDiff)} ${Math.abs(repDiff) === 1 ? 'rep' : 'reps'}` : ''
+  // More weight usually means fewer reps; only mention reps alongside weight when they moved against it.
+  const parts = kgPart && repPart && Math.sign(kgDiff) !== Math.sign(repDiff) ? [kgPart, repPart] : [kgPart || repPart]
+  if (!parts[0]) return 'Same as last time'
+  return `${parts.join(', ')} vs last time`
+}
+
+/** The line to draw: top-set weight, or reps when the lift is done at bodyweight. */
+export function trendValues(points) {
+  const weighted = points.some((p) => p.bestWeightKg > 0)
+  return points.map((p) => (weighted ? p.bestWeightKg : p.bestReps))
+}
