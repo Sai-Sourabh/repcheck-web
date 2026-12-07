@@ -98,5 +98,11 @@ export const httpApi = {
   deleteCardio: (id) => request('DELETE', `/api/cardio/${id}`),
   stepsWeek: (date) => get('/api/cardio/steps' + query({ date })),
   logBodyWeight: (body) => request('POST', '/api/body-weight', body),
+
+  sleep: (days = 371) => get('/api/sleep' + query({ days })),
+  syncStatus: () => get('/api/sync/status'),
+  createSyncKey: () => request('POST', '/api/sync/key'),
+  deleteSyncKey: () => request('DELETE', '/api/sync/key'),
+  syncHealth: (body) => request('POST', '/api/sync/health', body),
   listBodyWeight: (days = 180) => get('/api/body-weight' + query({ days })),
 }

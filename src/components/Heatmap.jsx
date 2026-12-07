@@ -6,8 +6,11 @@ const WEEKS = 53
 const SHADES = [0, 1, 2, 3, 4].map((i) => `var(--color-heat-${i})`)
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 
-/** GitHub-style year of training. One brick per day, darker = more volume lifted. */
-export default function Heatmap({ days }) {
+/**
+ * GitHub-style year, one brick per day. By default it shades training volume; pass colorFor,
+ * titleFor and legend to show something else (sleep uses red / yellow / green).
+ */
+export default function Heatmap({ days, colorFor, titleFor, legend }) {
   const scroller = useRef(null)
 
   const { columns, months, thresholds } = useMemo(() => {
@@ -57,19 +60,23 @@ export default function Heatmap({ days }) {
               day && (
                 <span
                   key={day.date}
-                  title={day.sessions ? `${shortDate(day.date)}: ${kg(day.volumeKg)} lifted` : `${shortDate(day.date)}: rest`}
+                  title={titleFor ? titleFor(day) : day.sessions ? `${shortDate(day.date)}: ${kg(day.volumeKg)} lifted` : `${shortDate(day.date)}: rest`}
                   className="brick-in rounded-[3px]"
-                  style={{ gridColumn: w + 2, gridRow: i + 2, background: SHADES[shade(day.volumeKg)], animationDelay: `${w * 12}ms` }}
+                  style={{ gridColumn: w + 2, gridRow: i + 2, background: colorFor ? colorFor(day) : SHADES[shade(day.volumeKg)], animationDelay: `${w * 12}ms` }}
                 />
               ),
             ),
           )}
         </div>
       </div>
-      <div className="flex items-center justify-end gap-1.5 px-4 pb-4 text-[11px] text-mute">
-        Less
-        {SHADES.map((c) => <span key={c} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: c }} />)}
-        More volume
+      <div className="flex flex-wrap items-center justify-end gap-1.5 px-4 pb-4 text-[11px] text-mute">
+        {legend || (
+          <>
+            Less
+            {SHADES.map((c) => <span key={c} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: c }} />)}
+            More volume
+          </>
+        )}
       </div>
     </div>
   )

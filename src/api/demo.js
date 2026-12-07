@@ -23,6 +23,11 @@ function load() {
     state = buildDemoState()
     save()
   }
+  // Demo data saved before sleep existed gets the watch nights added.
+  if (!state.sleep) {
+    state.sleep = buildDemoState().sleep
+    save()
+  }
   return state
 }
 function save() {
@@ -484,6 +489,28 @@ export const demoApi = {
     state.user.bodyWeightKg = logs.at(-1).weightKg
     save()
     return { logDate, weightKg: Number(body.weightKg) }
+  }),
+  sleep: (days = 371) => later(() => {
+    const from = addDays(today(), -(days - 1))
+    return load().sleep.filter((n) => n.date >= from)
+  }),
+  syncStatus: () => later(() => {
+    const last = load().sleep.at(-1)
+    return { hasKey: !!state.syncKey, keyCreatedAt: state.syncKey?.createdAt ?? null, keyLastUsedAt: null,
+      lastNight: last?.date ?? null, lastSource: last?.source ?? null }
+  }),
+  createSyncKey: () => later(() => {
+    const createdAt = new Date().toISOString()
+    load().syncKey = { createdAt }
+    save()
+    return { key: 'rck_demo-key-only-works-with-a-real-account', createdAt }
+  }),
+  deleteSyncKey: () => later(() => {
+    delete load().syncKey
+    save()
+  }),
+  syncHealth: () => later(() => {
+    throw fail(400, 'Watch sync needs a real account, not demo data')
   }),
   listBodyWeight: (days = 180) => later(() => {
     const from = addDays(today(), -(days - 1))
