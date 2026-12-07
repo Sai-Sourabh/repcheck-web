@@ -1,46 +1,142 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../api'
-import { useAuth } from '../store'
-import { Logo } from '../components/Layout'
-import { Button, Field, Input, Notice, PageTitle, Panel } from '../components/ui'
+import { useAuth, usePrefs } from '../store'
+import './auth.css'
+
+// Scrolling board behind the form: [lift, set, trend class, change]
+const BOARD = [
+  ['Bench press', '82.5 × 6', 'u', '▲ +2.5'], ['Squat', '120 × 5', 'u', '▲ +5'], ['Pull-ups', 'BW × 10', 'd', '▼ −2 reps'],
+  ['Overhead press', '50 × 8', 's', '■ same'], ['Romanian deadlift', '100 × 8', 'u', '▲ +1 rep'], ['Incline DB press', '30 × 10', 'u', '▲ +2'],
+  ['Lat pulldown', '65 × 12', 's', '■ same'], ['Leg press', '200 × 10', 'u', '▲ +20'], ['Barbell row', '70 × 8', 'd', '▼ −2.5'],
+  ['Hip thrust', '140 × 8', 'u', '▲ +10'], ['Lateral raise', '12 × 15', 'u', '▲ +1 rep'], ['Hack squat', '110 × 8', 's', '■ same'],
+]
+// The live row flips through sessions like a departures board.
+const LIVE = [
+  ['Bench press', '82.5 kg × 6', '▲ +2.5 kg', 'u'], ['Squat', '120 kg × 5', '▲ +5 kg', 'u'],
+  ['Pull-ups', 'BW × 10', '▼ −2 reps', 'd'], ['Overhead press', '50 kg × 8', '■ Same as last time', 's'],
+]
+
+const systemMode = () => (window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+function Board() {
+  const rows = useMemo(() => {
+    const count = window.innerHeight > 700 ? 9 : 7
+    return Array.from({ length: count }, (_, r) => {
+      const k = r % BOARD.length
+      return { items: BOARD.slice(k).concat(BOARD.slice(0, k)), t: `${70 + (r * 17) % 50}s`, delay: `${r * 60}ms, 0s` }
+    })
+  }, [])
+  return (
+    <div className="board" aria-hidden="true">
+      {rows.map((row, r) => (
+        <div key={r} className="row" style={{ '--t': row.t, animationDelay: row.delay }}>
+          {[0, 1].map((copy) => row.items.map(([name, set, c, change]) => (
+            <span key={`${copy}${name}`}>{name.toUpperCase()} <b>{set}</b> <span className={c}>{change}</span></span>
+          )))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function LiveRow() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (reduceMotion()) return
+    const id = setInterval(() => setI((n) => (n + 1) % LIVE.length), 2600)
+    return () => clearInterval(id)
+  }, [])
+  const [lift, set, change, c] = LIVE[i]
+  return (
+    <div className="auth-live up-in" style={{ animationDelay: '.2s' }} aria-hidden="true">
+      <span><span className="lift">{lift}</span><span key={i} className="val">{set}</span></span>
+      <span className={`delta ${c}-soft`}>{change}</span>
+    </div>
+  )
+}
+
+const Sun = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </svg>
+)
+const Moon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+  </svg>
+)
 
 export default function Auth() {
   const signIn = useAuth((s) => s.signIn)
-  const [mode, setMode] = useState('login')
+  const colorMode = usePrefs((s) => s.colorMode)
+  const setColorMode = usePrefs((s) => s.setColorMode)
+  const mode = colorMode ?? systemMode()
+  const [tab, setTab] = useState('login')
   const [form, setForm] = useState({ email: '', password: '', displayName: '' })
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
+  const signup = tab === 'register'
 
   const submit = useMutation({
-    mutationFn: () => (mode === 'login' ? api.login({ email: form.email, password: form.password }) : api.register(form)),
+    mutationFn: () => (signup ? api.register(form) : api.login({ email: form.email, password: form.password })),
     onSuccess: signIn,
   })
 
+  // Match the page behind the login screen (overscroll, status bar) to the mode.
+  useEffect(() => {
+    const root = document.documentElement
+    const prev = root.style.backgroundColor
+    root.style.backgroundColor = mode === 'light' ? '#f1f1ef' : '#121212'
+    return () => { root.style.backgroundColor = prev }
+  }, [mode])
+
+  const chooseTab = (next) => { setTab(next); submit.reset() }
+  const next = mode === 'light' ? 'dark' : 'light'
+
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4 py-10">
-      <Logo />
-      <PageTitle key={mode} className="mt-8">{mode === 'login' ? 'Log in' : 'Create your account'}</PageTitle>
-      <p className="mt-2 text-mute">Track every set and see if your lifts are going up.</p>
-      <Panel className="mt-6 p-4">
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit.mutate() }}>
-          {mode === 'register' && (
-            <Field label="Name"><Input required value={form.displayName} onChange={set('displayName')} autoComplete="name" /></Field>
-          )}
-          <Field label="Email"><Input required type="email" value={form.email} onChange={set('email')} autoComplete="email" /></Field>
-          <Field label={mode === 'register' ? 'Password (8 characters or more)' : 'Password'}>
-            <Input required type="password" minLength={mode === 'register' ? 8 : undefined} value={form.password} onChange={set('password')}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-          </Field>
-          {submit.isError && <Notice tone="error">{submit.error.message}</Notice>}
-          <Button type="submit" size="lg" className="w-full" disabled={submit.isPending}>
-            {mode === 'login' ? 'Log in' : 'Create account'}
-          </Button>
-        </form>
-      </Panel>
-      <button type="button" className="mt-4 text-left text-sm font-semibold text-accent"
-        onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); submit.reset() }}>
-        {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
-      </button>
-    </main>
+    <div className="auth" data-mode={mode}>
+      <Board />
+      <main className="auth-main">
+        <div className="auth-col">
+          <div className="auth-top up-in">
+            <span className="auth-logo">
+              <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="7" style={{ fill: 'var(--accent)', transition: 'fill .4s' }} />
+                <path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" style={{ stroke: 'var(--on-accent)' }} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              RepCheck
+            </span>
+            <button type="button" className="auth-mode" onClick={() => setColorMode(next)}
+              aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+              {mode === 'light' ? <Moon /> : <Sun />}
+            </button>
+          </div>
+          <h1 className="up-in" style={{ animationDelay: '.1s' }}>Your lifts, on the board.</h1>
+          <LiveRow />
+          <section className="auth-card up-in" style={{ animationDelay: '.3s' }}>
+            <div className="auth-tabs" role="tablist" aria-label="Account">
+              <button type="button" role="tab" aria-selected={!signup} onClick={() => chooseTab('login')}>Log in</button>
+              <button type="button" role="tab" aria-selected={signup} onClick={() => chooseTab('register')}>Create account</button>
+            </div>
+            <form className="auth-form" onSubmit={(e) => { e.preventDefault(); submit.mutate() }}>
+              {signup && (
+                <label>Name<input required value={form.displayName} onChange={set('displayName')} autoComplete="name" placeholder="Your name" /></label>
+              )}
+              <label>Email<input required type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" /></label>
+              <label>{signup ? 'Password (8 characters or more)' : 'Password'}
+                <input required type="password" minLength={signup ? 8 : undefined} value={form.password} onChange={set('password')}
+                  autoComplete={signup ? 'new-password' : 'current-password'} placeholder="Password" />
+              </label>
+              {submit.isError && <p className="auth-error" role="alert">{submit.error.message}</p>}
+              <button className="auth-go" type="submit" disabled={submit.isPending}>
+                {submit.isPending ? (signup ? 'Creating account…' : 'Logging in…') : (signup ? 'Create account' : 'Log in')}
+              </button>
+            </form>
+            <p className="auth-fine">Green beats last time. Yellow holds. Red slips.</p>
+          </section>
+        </div>
+      </main>
+    </div>
   )
 }
