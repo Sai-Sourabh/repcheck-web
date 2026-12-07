@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RepCheck: no connection</title>
+<style>
+  html, body { background: #121212; color: #f5f5f7; margin: 0; }
+  @media (prefers-color-scheme: light) { html, body { background: #f1f1ef; color: #111113; } .m { color: #6c6c70 !important; } button { background: #111113 !important; color: #fff !important; } }
+  body { min-height: 100dvh; display: grid; place-items: center; font: 17px/1.45 system-ui, -apple-system, Roboto, sans-serif; padding: 24px; box-sizing: border-box; }
+  main { max-width: 340px; }
+  h1 { font-size: 28px; letter-spacing: -.025em; margin: 18px 0 6px; }
+  .m { color: #a1a1a7; margin: 0; }
+  button { margin-top: 22px; width: 100%; height: 50px; border: 0; border-radius: 14px; background: #f5f5f7; color: #121212; font: 600 17px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path d="M8 20l6-8 4 5 6-8" fill="none" stroke="#888" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>No connection</h1>
+  <p class="m">RepCheck needs the internet to open. Check your signal or Wi-Fi, then try again. A workout you were logging is still saved on this phone.</p>
+  <button type="button" onclick="location.replace('https://repcheck-web-gamma.vercel.app/')">Try again</button>
+</main>
+</body>
+</html>
