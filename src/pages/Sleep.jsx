@@ -1,0 +1,167 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DEMO, api } from '../api'
+import { BAND, hoursMinutes } from '../api/sleep'
+import { dayMonth, shortDate } from '../format'
+import Heatmap from '../components/Heatmap'
+import { Async, Button, Empty, Notice, Panel, PanelHead } from '../components/ui'
+
+const SYNC_URL = `${(import.meta.env.VITE_API_URL || 'https://repcheck-api.onrender.com').replace(/\/$/, '')}/api/sync/health`
+const SOURCE = { HEALTH_CONNECT: 'Health Connect (Galaxy Watch)', APPLE_HEALTH: 'Apple Health' }
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+function LastNight({ night, week }) {
+  const band = BAND[night.band]
+  const counts = { GOOD: 0, OKAY: 0, BAD: 0 }
+  week.forEach((n) => { counts[n.band] += 1 })
+  const average = Math.round(week.reduce((s, n) => s + n.asleepMinutes, 0) / week.length)
+  return (
+    <div className="grid gap-4 px-4 pb-4 sm:grid-cols-[auto_1fr] sm:items-center">
+      <div className="flex items-baseline gap-3">
+        <span className={`num text-6xl leading-none font-extrabold ${band.text}`}>{night.score}</span>
+        <span>
+          <span className={`block font-semibold ${band.text}`}>{band.label}</span>
+          <span className="block text-sm text-mute">{night.date === week.at(-1)?.date ? 'Last night' : shortDate(night.date)}</span>
+        </span>
+      </div>
+      <div className="text-sm text-mute">
+        <p><span className="font-semibold text-ink">{hoursMinutes(night.asleepMinutes)}</span> asleep, {clock(night.bedTime)} to {clock(night.wakeTime)}</p>
+        <p>
+          {night.deepMinutes != null
+            ? `Deep ${hoursMinutes(night.deepMinutes)}, REM ${hoursMinutes(night.remMinutes)}, awake ${night.awakeMinutes} min`
+            : `Awake ${night.awakeMinutes} min. No sleep stages from this watch.`}
+        </p>
+        <p>Last {week.length} nights: {hoursMinutes(average)} on average, {counts.GOOD} good, {counts.OKAY} okay, {counts.BAD} bad.</p>
+      </div>
+    </div>
+  )
+}
+
+export function SleepPanel() {
+  const sleep = useQuery({ queryKey: ['sleep'], queryFn: () => api.sleep(371) })
+  return (
+    <Panel>
+      <PanelHead title="Sleep" hint="From your watch. Green is a good night, yellow okay, red bad." />
+      <Async query={sleep} empty={<Empty title="No sleep yet">Connect your watch below. Nights show up after the first sync.</Empty>}>
+        {(nights) => (
+          <>
+            <LastNight night={nights.at(-1)} week={nights.slice(-7)} />
+            <Heatmap
+              days={nights}
+              colorFor={(day) => (day.band ? BAND[day.band].color : 'var(--color-heat-0)')}
+              titleFor={(day) => (day.band ? `${shortDate(day.date)}: ${BAND[day.band].label.toLowerCase()}, ${hoursMinutes(day.asleepMinutes)} (score ${day.score})` : `${shortDate(day.date)}: no data`)}
+              legend={
+                <>
+                  {['BAD', 'OKAY', 'GOOD'].map((b) => (
+                    <span key={b} className="flex items-center gap-1">
+                      <span className="h-[11px] w-[11px] rounded-[3px]" style={{ background: BAND[b].color }} />{BAND[b].label}
+                    </span>
+                  ))}
+                  <span className="flex items-center gap-1"><span className="h-[11px] w-[11px] rounded-[3px]" style={{ background: 'var(--color-heat-0)' }} />No data</span>
+                </>
+              }
+            />
+          </>
+        )}
+      </Async>
+    </Panel>
+  )
+}
+
+function CopyRow({ label, value }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <div>
+      <p className="text-sm font-medium text-mute">{label}</p>
+      <div className="mt-1 flex items-center gap-2">
+        <code className="min-w-0 flex-1 overflow-x-auto rounded-md border border-line bg-field px-3 py-2 text-sm whitespace-nowrap">{value}</code>
+        <Button variant="quiet" size="sm" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+      </div>
+    </div>
+  )
+}
+
+const IPHONE_STEPS = [
+  'Open Shortcuts and make a new shortcut called "RepCheck sync".',
+  'Add "Find Health Samples": type Sleep Analysis, Start Date is in the last 1 day.',
+  'Add "Repeat with Each" on those samples. Inside it add a "Dictionary" with three text keys: start = Repeat Item, Start Date; end = Repeat Item, End Date; stage = Repeat Item, Value. Set both dates to the ISO 8601 format with time. Then "Add to Variable" called Sleep.',
+  'After the repeat, add "Find Health Samples": type Steps, Start Date is today, then "Calculate Statistics": Sum.',
+  'Add "Get Contents of URL" with the address above, method POST, headers X-Sync-Key = your key and Content-Type = application/json. Request body JSON: source (text) APPLE_HEALTH; steps (array) holding one dictionary with date (text, today as yyyy-MM-dd) and count (number, the Sum); sleep (array) = the Sleep variable.',
+  'In the Automation tab, run "RepCheck sync" every day at 9:00 (last night\'s sleep) and at 23:00 (the day\'s steps). Choose Run Immediately.',
+]
+
+export function WatchSyncPanel() {
+  const queryClient = useQueryClient()
+  const status = useQuery({ queryKey: ['sync-status'], queryFn: api.syncStatus })
+  const [key, setKey] = useState(null)
+  const create = useMutation({
+    mutationFn: api.createSyncKey,
+    onSuccess: (data) => { setKey(data.key); queryClient.invalidateQueries({ queryKey: ['sync-status'] }) },
+  })
+  const remove = useMutation({
+    mutationFn: api.deleteSyncKey,
+    onSuccess: () => { setKey(null); queryClient.invalidateQueries({ queryKey: ['sync-status'] }) },
+  })
+
+  return (
+    <Panel>
+      <PanelHead title="Watch sync" hint="Steps and sleep come straight from your watch. Nothing to type in." />
+      <Async query={status}>
+        {(s) => (
+          <div className="space-y-5 px-4 pb-4">
+            <p className="text-sm">
+              {s.lastNight
+                ? <>Last synced night <span className="font-semibold">{dayMonth(s.lastNight)}</span> from {SOURCE[s.lastSource] || s.lastSource}.</>
+                : <span className="text-mute">Not synced yet.</span>}
+            </p>
+
+            <section>
+              <h3 className="font-semibold">Galaxy Watch and other Android watches</h3>
+              <p className="mt-1 text-sm text-mute">
+                Turn on Health Connect sharing in Samsung Health, then install the RepCheck Android app. It reads steps and sleep from Health Connect and syncs them here. The download appears here once the app is ready.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold">Apple Watch</h3>
+              <p className="mt-1 text-sm text-mute">An iPhone Shortcut sends last night&apos;s sleep and the day&apos;s steps every morning and evening. It needs a sync key: it can only send data here, never read it.</p>
+              {DEMO && <div className="mt-3"><Notice tone="info">Sync keys work with a real account, not demo data.</Notice></div>}
+              <div className="mt-3 space-y-3">
+                {key && (
+                  <>
+                    <Notice tone="warn">Copy your key now. It is shown only once.</Notice>
+                    <CopyRow label="Your sync key" value={key} />
+                  </>
+                )}
+                <CopyRow label="Sync address" value={SYNC_URL} />
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => create.mutate()} disabled={create.isPending}>
+                    {s.hasKey ? 'Make a new key' : 'Create sync key'}
+                  </Button>
+                  {s.hasKey && <Button variant="quiet" size="sm" onClick={() => remove.mutate()} disabled={remove.isPending}>Turn off the key</Button>}
+                </div>
+                {s.hasKey && !key && <p className="text-sm text-mute">A key is active{s.keyLastUsedAt ? `, last used ${shortDate(s.keyLastUsedAt.slice(0, 10))}` : ', not used yet'}. Making a new one stops the old one.</p>}
+                {(create.isError || remove.isError) && <Notice tone="error">{(create.error || remove.error).message}</Notice>}
+              </div>
+              <details className="mt-4 rounded-md border border-line">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Set up the iPhone Shortcut</summary>
+                <ol className="list-decimal space-y-2 px-3 pt-1 pb-3 pl-8 text-sm text-mute">
+                  {IPHONE_STEPS.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+              </details>
+            </section>
+          </div>
+        )}
+      </Async>
+    </Panel>
+  )
+}

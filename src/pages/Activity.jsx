@@ -6,6 +6,7 @@ import { parseIso, today } from '../api/math'
 import { dayMonth, num, shortDate, titleCase } from '../format'
 import { useAuth } from '../store'
 import ThemePicker from '../components/ThemePicker'
+import { SleepPanel, WatchSyncPanel } from './Sleep'
 import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
 const ACTIVITIES = ['WALK', 'RUN', 'CYCLE', 'SWIM', 'OTHER']
@@ -194,13 +195,15 @@ export default function Activity() {
     <div className="space-y-4">
       <div>
         <PageTitle>Activity</PageTitle>
-        <p className="mt-2 text-mute">Steps, cardio and body weight, outside the weight room.</p>
+        <p className="mt-2 text-mute">Sleep, steps, cardio and body weight, outside the weight room.</p>
       </div>
       <Panel>
         <PanelHead title="Look" hint="Pick a colour theme. Saved on this device." />
         <div className="px-4 pb-4"><ThemePicker /></div>
       </Panel>
+      <SleepPanel />
       <Steps />
+      <WatchSyncPanel />
       <Cardio />
       <BodyWeight />
       <Goals />

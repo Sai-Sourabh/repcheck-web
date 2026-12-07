@@ -1,6 +1,7 @@
 // Built-in exercise library and the sample training history used in demo mode.
 import { addDays, daysBetween, parseIso, today, weekStartOf } from './math'
 import { CATALOG, RENAMED } from './catalog'
+import { sleepBand, sleepScore } from './sleep'
 
 const slug = (name) => 'ex-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 // Renamed exercises keep their old id so saved workouts and plans still resolve.
@@ -121,6 +122,23 @@ export function buildDemoState() {
     }
   }
 
+  // Nights as a watch would report them: mostly 6.5-8 h, a few short ones, scored like the backend.
+  const sleep = []
+  for (let d = addDays(start, 14); d <= now; d = addDays(d, 1)) {
+    const short = random() < 0.15
+    const asleep = Math.round(short ? 300 + random() * 60 : 390 + random() * 90)
+    const awake = Math.round(10 + random() * 40)
+    const deep = Math.round(asleep * (0.12 + random() * 0.1))
+    const rem = Math.round(asleep * (0.18 + random() * 0.08))
+    const wake = new Date(`${d}T06:${String(30 + Math.round(random() * 29)).padStart(2, '0')}:00+05:30`)
+    const bed = new Date(wake.getTime() - (asleep + awake) * 60000)
+    const score = sleepScore(asleep, awake, deep + rem)
+    sleep.push({
+      date: d, asleepMinutes: asleep, awakeMinutes: awake, lightMinutes: asleep - deep - rem, deepMinutes: deep, remMinutes: rem,
+      bedTime: bed.toISOString(), wakeTime: wake.toISOString(), score, band: sleepBand(score), source: 'HEALTH_CONNECT',
+    })
+  }
+
   const bodyWeight = []
   for (let week = 0; week < WEEKS; week++) {
     for (const offset of [0, 3]) {
@@ -139,6 +157,6 @@ export function buildDemoState() {
       weeklyStepsGoal: 70000, weeklyWorkoutGoal: 4 },
     customExercises: [],
     templates: [{ id: 'demo-template-ppl', name: 'Push Pull Legs', splitType: 'PPL', createdAt: start, days: [day('Push'), day('Pull'), day('Legs')] }],
-    sessions, cardio, bodyWeight,
+    sessions, cardio, bodyWeight, sleep,
   }
 }
