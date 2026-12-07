@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Summit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;650;800&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #ffffff; color: #1d1d1d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --fs: min(16vh, 7.6vw); --ink: #1d1d1d; --ink2: #3a3a3a; --rule: #a9a9a6; --paper: #f2f1ee; --gold: #c9971f; }
+  body { font-family: Inter, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: #1b1b1b; color: #fff; }
+  .paper { position: fixed; inset: 0; background: var(--paper); opacity: 0; overflow: hidden; }
+  .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  .stage { position: relative; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: 0 clamp(16px, 3.2vw, 44px); }
+  .stage > * { min-width: 0; }
+  nav { display: flex; justify-content: space-between; padding-top: 20px; font-size: 13.5px; font-weight: 450; transform: translateY(-140%); }
+  nav .links { display: flex; gap: 22px; }
+  nav button, nav a { background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
+  nav button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+  .hero { align-self: center; display: flex; align-items: center; justify-content: center; font-size: var(--fs); font-weight: 800; letter-spacing: -.045em; line-height: .8; margin-top: -4vh; }
+  .hero .part { display: block; }
+  .pill { position: relative; height: 1.81em; width: .012em; border-radius: 999px; overflow: hidden; background: #d8d3cf; clip-path: inset(50% 0); margin: 0 .026em; }
+  .pill video { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100%; min-width: 4.2em; object-fit: cover; object-position: center top; }
+  .pill .hair { position: absolute; inset: 0; background: #b9b9b9; }
+  .pill .tag { position: absolute; bottom: .2em; left: 50%; transform: translateX(-50%); font-size: .085em; letter-spacing: 0; font-weight: 650; color: #fff; background: rgba(23,23,23,.55); padding: .35em .9em; border-radius: 999px; white-space: nowrap; opacity: 0; }
+  footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(320px, 520px); align-items: end; gap: 28px; padding-bottom: 26px; transform: translateY(160%); }
+  footer p { max-width: 36ch; font-size: 14.5px; line-height: 1.5; color: var(--ink2); }
+  footer p::first-letter { float: left; font-size: 2.35em; font-weight: 650; line-height: .9; margin: .06em .08em 0 0; color: var(--ink); }
+  .rule { height: 1px; background: var(--rule); width: clamp(40px, 8vw, 160px); align-self: center; transform: scaleX(0); }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+  form.signup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  input { width: 100%; }
+  label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; color: var(--ink2); }
+  input { height: 44px; border-radius: 999px; border: 1px solid #cfcdc8; background: #fff; padding: 0 16px; font: 15px Inter, sans-serif; color: var(--ink); }
+  input:hover { border-color: #9d9a94; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .name { display: none; } form.signup .name { display: grid; }
+  .go { height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #1b1b1b; color: #fff; font: 600 14.5px Inter, sans-serif; cursor: pointer; white-space: nowrap; transition: transform .15s; }
+  form.signup .go { grid-column: 1 / -1; }
+  .go:active { transform: scale(.98); }
+  @media (max-width: 720px) {
+    :root { --fs: min(25vw, 15vh); }
+    .hero { flex-direction: column; margin-top: 0; }
+    .pill { width: calc(100vw - 32px); height: .012em; clip-path: inset(0 50%); margin: .03em 0; }
+    .pill video { width: 100%; min-width: 0; height: calc((100vw - 32px) / 1.85); top: 50%; transform: translate(-50%, -50%); }
+    nav .links { gap: 16px; } nav .right { display: none; }
+    footer { grid-template-columns: 1fr; gap: 14px; }
+    .rule { display: none; }
+    form, form.signup { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body style="background:#fff;color:#1d1d1d">
+<div class="paper" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="none" id="lines"></svg>
+</div>
+<div class="stage">
+  <nav>
+    <div class="links" role="group" aria-label="Account">
+      <button data-mode="login" aria-pressed="true">Log in</button>
+      <button data-mode="signup" aria-pressed="false">Create account</button>
+    </div>
+    <a class="right" href="/privacy.html">Privacy</a>
+  </nav>
+  <h1 class="hero" aria-label="RepCheck">
+    <span class="part" id="a" aria-hidden="true">REP</span>
+    <span class="pill" id="pill" aria-hidden="true">
+      <video muted loop playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260815_032550_0386fe58-a20f-497e-bb07-d1266749cc01.mp4"></video>
+      <span class="hair"></span>
+      <span class="tag">Up 2.5 kg since last time</span>
+    </span>
+    <span class="part" id="b" aria-hidden="true">CHECK</span>
+  </h1>
+  <footer>
+    <p>Every lift, measured against the last one. Green when you climb, yellow when you hold, red when you slip. Log the set and the arrow does the rest.</p>
+    <span class="rule" aria-hidden="true"></span>
+    <form id="form" onsubmit="event.preventDefault()">
+      <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+      <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+      <label>Password<input type="password" autocomplete="current-password" placeholder="Password" required /></label>
+      <button class="go" id="go" type="submit">Log in</button>
+    </form>
+  </footer>
+</div>
+<script>
+(() => {
+  // Soft white strokes on the paper, as in the reference.
+  const svg = document.getElementById('lines');
+  let d = '';
+  for (let i = 0; i < 15; i++) {
+    const y = 120 + i * 52, w = (1.2 + (i % 4) * .9).toFixed(1), o = (.55 + (i % 3) * .15).toFixed(2);
+    d += `<path d="M-40 ${y + 220} C 380 ${y + 260}, 620 ${y - 140}, 980 ${y - 60} S 1400 ${y - 260}, 1500 ${y - 300}" fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}"/>`;
+  }
+  svg.innerHTML = d;
+
+  const pill = document.getElementById('pill'), video = pill.querySelector('video');
+  const phone = matchMedia('(max-width: 720px)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fs = parseFloat(getComputedStyle(pill).fontSize);
+  const T = { duration: reduce ? 1 : 2100, fill: 'forwards' };
+  const easing = 'cubic-bezier(.45,0,.3,1)';
+  video.play().catch(() => {});
+  const size = phone ? 'height' : 'width';
+  const end = phone ? (innerWidth - 32) / 1.85 : 3.62 * fs;
+  pill.animate([
+    { [size]: `${.012 * fs}px`, offset: 0 }, { [size]: `${.012 * fs}px`, offset: .14 },
+    { [size]: `${.16 * fs}px`, offset: .3 }, { [size]: `${1.81 * fs}px`, offset: .58 }, { [size]: `${end}px`, offset: 1 },
+  ], { ...T, easing });
+  pill.animate([{ clipPath: phone ? 'inset(0 50%)' : 'inset(50% 0)' }, { clipPath: 'inset(0)', offset: .14 }, { clipPath: 'inset(0)' }], T);
+  pill.querySelector('.hair').animate([{ opacity: 1 }, { opacity: 1, offset: .14 }, { opacity: 0, offset: .3 }, { opacity: 0 }], T);
+  pill.querySelector('.tag').animate([{ opacity: 0 }, { opacity: 0, offset: .85 }, { opacity: 1 }], T);
+  document.querySelector('.paper').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1, offset: .78 }, { opacity: 1 }], T);
+  document.querySelector('nav').animate([{ transform: 'translateY(-140%)' }, { transform: 'translateY(-140%)', offset: .5 }, { transform: 'none', offset: .86, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'none' }], T);
+  document.querySelector('footer').animate([{ transform: 'translateY(160%)' }, { transform: 'translateY(160%)', offset: .52 }, { transform: 'none', offset: .9, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'none' }], T);
+  document.querySelector('.rule').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scaleX(1)', offset: .95 }, { transform: 'scaleX(1)' }], T);
+
+  const form = document.getElementById('form'), go = document.getElementById('go');
+  const set = (mode) => {
+    form.classList.toggle('signup', mode === 'signup');
+    go.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+    form.querySelector('input[type=password]').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    document.querySelectorAll('nav [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  };
+  document.querySelectorAll('nav [data-mode]').forEach((b) => b.addEventListener('click', () => set(b.dataset.mode)));
+})();
+</script>
+</body>
+</html>
