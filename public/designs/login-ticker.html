@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Ticker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #1c1c1f; color: #f4efe6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #1c1c1f; --panel: #2b2b2e; --line: #4a4950; --ink: #f4efe6; --mute: #bdb5c6; --gold: #f2c14e; --up: #63d48f; --down: #ff8a7a; --same: #f2c14e; --ease: cubic-bezier(.2,.8,.2,1); }
+  body { font: 16px/1.5 Barlow, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--gold); color: #17140c; }
+  .board { position: fixed; inset: 0; display: grid; align-content: center; gap: clamp(6px, 1.4vh, 14px); overflow: hidden; mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); }
+  .row { display: flex; width: max-content; gap: 48px; font: 700 clamp(26px, 4.4vw, 58px)/1 "Barlow Condensed", sans-serif; letter-spacing: -.005em; white-space: nowrap; opacity: 0; animation: in .8s var(--ease) forwards, slide var(--t, 60s) linear infinite; }
+  .row:nth-child(even) { animation-direction: normal, reverse; }
+  .row span { display: inline-flex; gap: .35em; align-items: baseline; color: #3d3c42; font-variant-numeric: tabular-nums; }
+  .row b { color: #57555d; font-weight: 700; }
+  .row .u, .row .d, .row .s { opacity: .6; }
+  .u { color: var(--up); } .d { color: var(--down); } .s { color: var(--same); }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes in { to { opacity: 1; } }
+  main { position: relative; z-index: 1; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .col { width: min(440px, 100%); }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 22px "Barlow Condensed", sans-serif; letter-spacing: .01em; }
+  h1 { margin-top: 18px; font: 800 clamp(44px, 8vw, 68px)/.92 "Barlow Condensed", sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+  .live { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .live .lift-name { color: var(--mute); font-weight: 500; font-size: 14px; }
+  .live .val { font: 700 24px "Barlow Condensed", sans-serif; perspective: 400px; display: inline-block; }
+  .live .val.flip { animation: flip .5s var(--ease); }
+  .live .delta { font: 700 16px Barlow, sans-serif; padding: 4px 10px; border-radius: 999px; white-space: nowrap; transition: background .3s, color .3s; }
+  @keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.7); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
+  .tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+  .tabs button[aria-selected="true"] { background: #6b5b7b; color: #fff; }
+  form { margin-top: 16px; display: grid; gap: 12px; }
+  label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
+  input { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: #232326; color: var(--ink); padding: 0 14px; font: 16px Barlow, sans-serif; }
+  input:hover { border-color: #6a6872; }
+  input::placeholder { color: #8c8694; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .name { display: none; } form.signup .name { display: grid; }
+  .go { margin-top: 4px; height: 50px; border: 0; border-radius: 10px; background: var(--gold); color: #17140c; font: 700 17px Barlow, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s; }
+  .go:hover { filter: brightness(1.06); } .go:active { transform: scale(.98); }
+  .fine { margin-top: 14px; font-size: 14px; color: var(--mute); text-align: center; }
+  .up-in { opacity: 0; transform: translateY(12px); animation: upin .7s var(--ease) forwards; }
+  @keyframes upin { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .row { animation: in .01s forwards; } .up-in { animation-duration: .01s; } .live .val.flip { animation: none; } }
+</style>
+</head>
+<body style="background:#1c1c1f;color:#f4efe6">
+<div class="board" aria-hidden="true" id="board"></div>
+<main>
+  <div class="col">
+    <div class="logo up-in">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F2C14E"/><path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" stroke="#2B2B2E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RepCheck
+    </div>
+    <h1 class="up-in" style="animation-delay:.1s">Your lifts, on the board.</h1>
+    <div class="live up-in" style="animation-delay:.2s" aria-live="polite">
+      <span><span class="lift-name" id="lname">Bench press</span><br /><span class="val" id="lval">82.5 kg × 6</span></span>
+      <span class="delta" id="ldelta" style="background:#20392b;color:var(--up)">▲ +2.5 kg</span>
+    </div>
+    <section class="card up-in" style="animation-delay:.3s">
+      <div class="tabs" role="tablist" aria-label="Account">
+        <button role="tab" aria-selected="true" data-mode="login">Log in</button>
+        <button role="tab" aria-selected="false" data-mode="signup">Create account</button>
+      </div>
+      <form id="form" onsubmit="event.preventDefault()">
+        <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+        <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+        <label>Password<input type="password" autocomplete="current-password" placeholder="Password" required /></label>
+        <button class="go" id="go" type="submit">Log in</button>
+      </form>
+      <p class="fine">Green beats last time. Yellow holds. Red slips.</p>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const lifts = [
+    ['Bench press', '82.5 × 6', 'u', '▲ +2.5'], ['Squat', '120 × 5', 'u', '▲ +5'], ['Pull-ups', 'BW × 10', 'd', '▼ −2 reps'],
+    ['Overhead press', '50 × 8', 's', '■ same'], ['Romanian deadlift', '100 × 8', 'u', '▲ +1 rep'], ['Incline DB press', '30 × 10', 'u', '▲ +2'],
+    ['Lat pulldown', '65 × 12', 's', '■ same'], ['Leg press', '200 × 10', 'u', '▲ +20'], ['Barbell row', '70 × 8', 'd', '▼ −2.5'],
+    ['Hip thrust', '140 × 8', 'u', '▲ +10'], ['Lateral raise', '12 × 15', 'u', '▲ +1 rep'], ['Hack squat', '110 × 8', 's', '■ same'],
+  ];
+  const board = document.getElementById('board');
+  const rows = innerHeight > 700 ? 9 : 7;
+  for (let r = 0; r < rows; r++) {
+    const pick = lifts.slice(r % lifts.length).concat(lifts.slice(0, r % lifts.length));
+    const items = pick.map(([n, v, c, d]) => `<span>${n.toUpperCase()} <b>${v}</b> <span class="${c}">${d}</span></span>`).join('');
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.setProperty('--t', `${70 + (r * 17) % 50}s`);
+    row.style.animationDelay = `${r * 60}ms, 0s`;
+    row.innerHTML = items + items; // twice, so the -50% loop is seamless
+    board.appendChild(row);
+  }
+
+  // The live row flips through real-looking sessions, like a departures board.
+  const live = [
+    ['Bench press', '82.5 kg × 6', '▲ +2.5 kg', 'u'], ['Squat', '120 kg × 5', '▲ +5 kg', 'u'],
+    ['Pull-ups', 'BW × 10', '▼ −2 reps', 'd'], ['Overhead press', '50 kg × 8', '■ Same as last time', 's'],
+  ];
+  const tone = { u: ['#20392b', 'var(--up)'], d: ['#47282a', 'var(--down)'], s: ['#47402b', 'var(--same)'] };
+  let i = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) setInterval(() => {
+    i = (i + 1) % live.length;
+    const [n, v, d, c] = live[i];
+    lname.textContent = n; lval.textContent = v; ldelta.textContent = d;
+    ldelta.style.background = tone[c][0]; ldelta.style.color = tone[c][1];
+    lval.classList.remove('flip'); void lval.offsetWidth; lval.classList.add('flip');
+  }, 2600);
+
+  const form = document.getElementById('form');
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const signup = b.dataset.mode === 'signup';
+    form.classList.toggle('signup', signup);
+    go.textContent = signup ? 'Create account' : 'Log in';
+    form.querySelector('input[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
+    document.querySelectorAll('.tabs button').forEach((t) => t.setAttribute('aria-selected', String(t === b)));
+  }));
+})();
+</script>
+</body>
+</html>

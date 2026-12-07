@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Burn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #000; color: #f4efe6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --gold: #f2c14e; --up: #63d48f; --mute: #a8a2b0; --line: rgba(255,255,255,.14); --ease: cubic-bezier(.2,.8,.2,1); }
+  body { font: 15px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100dvh; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--gold); color: #111; }
+  .bg { position: fixed; inset: 0; z-index: 0; }
+  .bg video { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 48%, rgba(0,0,0,.7) 100%), linear-gradient(0deg, rgba(0,0,0,.85), transparent 45%); }
+  .grain { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .page { position: relative; z-index: 1; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: 22px clamp(16px, 4vw, 48px); }
+  .page > *, main > * { min-width: 0; }
+  input { width: 100%; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.02em; font-size: 17px; }
+  .mark { width: 26px; height: 26px; }
+  .pills { display: flex; gap: 6px; }
+  .pill { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(214,214,214,.45); background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.02)); color: #f4efe6; font: 500 13.5px Inter, sans-serif; cursor: pointer; transition: background .2s, border-color .2s; }
+  .pill[aria-pressed="true"] { background: #f4efe6; color: #111; border-color: #f4efe6; }
+  .pill:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 400px); gap: clamp(24px, 6vw, 96px); align-items: center; padding: 40px 0; }
+  h1 { font-size: clamp(44px, 6.4vw, 92px); line-height: .96; letter-spacing: -.035em; font-weight: 700; max-width: 11ch; text-wrap: balance; }
+  h1 em { font: italic 400 1.08em/1 "Instrument Serif", Georgia, serif; letter-spacing: -.01em; color: var(--gold); }
+  .lede { margin-top: 20px; max-width: 46ch; color: #d9d3cc; font-size: 16.5px; }
+  .chart { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+  .chart svg { width: min(360px, 70vw); height: 92px; overflow: visible; }
+  .chart path.trend { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 520; animation: draw 2.2s .9s var(--ease) forwards; }
+  .chart circle { fill: var(--gold); opacity: 0; animation: pop .4s 3s var(--ease) forwards; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #20392b; color: var(--up); font-weight: 700; font-size: 14px; white-space: nowrap; opacity: 0; transform: translateY(8px); animation: rise .5s 3.1s var(--ease) forwards; }
+  .card { background: rgba(14,13,16,.92); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); }
+  .card h2 { font-size: 24px; letter-spacing: -.02em; }
+  .card p.sub { color: var(--mute); margin-top: 4px; font-size: 14px; }
+  form { margin-top: 20px; display: grid; gap: 14px; }
+  label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: #d9d3cc; }
+  input { height: 46px; border-radius: 10px; border: 1px solid #3a3940; background: #18171b; color: #f4efe6; padding: 0 14px; font: 15px Inter, sans-serif; transition: border-color .2s; }
+  input:hover { border-color: #5a5862; }
+  input::placeholder { color: #8d8795; }
+  .go { margin-top: 6px; height: 48px; border: 0; border-radius: 10px; background: var(--gold); color: #17140c; font: 700 15px Inter, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s; }
+  .go:hover { filter: brightness(1.06); } .go:active { transform: scale(.98); }
+  .switch { margin-top: 16px; text-align: center; font-size: 14px; color: var(--mute); }
+  .switch button { background: none; border: 0; color: #f4efe6; font: 600 14px Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .name { display: none; } .signup .name { display: grid; }
+  footer { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); padding-top: 18px; gap: 16px; color: #d0cad4; font-size: 13.5px; }
+  footer b { display: block; color: #f4efe6; font-size: 15px; }
+  .appear { opacity: 0; transform: translateY(14px); filter: blur(6px); animation: appear .9s var(--ease) forwards; }
+  @keyframes appear { to { opacity: 1; transform: none; filter: none; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes pop { to { opacity: 1; } }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 28px 0; gap: 28px; }
+    footer { grid-template-columns: 1fr; gap: 10px; }
+    .bg::after { background: linear-gradient(0deg, rgba(0,0,0,.92) 40%, rgba(0,0,0,.35)); }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; } }
+</style>
+</head>
+<body style="background:#000;color:#f4efe6">
+<div class="bg" aria-hidden="true"><video autoplay muted loop playsinline src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_005636_b3cfb8b5-d8a7-4627-b543-4194e24ab5b7.mp4"></video></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="page">
+  <header>
+    <a class="logo appear" href="#" aria-label="RepCheck">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F2C14E"/><path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" stroke="#2B2B2E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RepCheck
+    </a>
+    <div class="pills appear" style="animation-delay:.1s" role="group" aria-label="Account">
+      <button class="pill" data-mode="login" aria-pressed="true">Log in</button>
+      <button class="pill" data-mode="signup" aria-pressed="false">Sign up</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <h1 class="appear" style="animation-delay:.15s">Lift more than <em>last time.</em></h1>
+      <p class="lede appear" style="animation-delay:.3s">Log every set. RepCheck tells you if you are progressively overloading: green when you beat last session, red when you slip.</p>
+      <div class="chart appear" style="animation-delay:.45s" aria-hidden="true">
+        <svg viewBox="0 0 360 92"><path class="trend" d="M4 84 L60 70 L104 76 L156 54 L204 60 L252 34 L300 38 L352 10"/><circle cx="352" cy="10" r="6"/></svg>
+        <span class="chip">▲ +2.5 kg</span>
+      </div>
+    </section>
+    <section class="card appear" style="animation-delay:.35s" id="card">
+      <h2 id="title">Welcome back</h2>
+      <p class="sub" id="sub">Log in to see how your lifts are moving.</p>
+      <form onsubmit="event.preventDefault()">
+        <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+        <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+        <label>Password<input type="password" autocomplete="current-password" placeholder="8 characters or more" required /></label>
+        <button class="go" id="go" type="submit">Log in</button>
+      </form>
+      <p class="switch"><span id="ask">New here?</span> <button type="button" id="flip">Create an account</button></p>
+    </section>
+  </main>
+  <footer class="appear" style="animation-delay:.6s">
+    <div><b>188 exercises</b>Barbell, dumbbell, Smith, plate and pin-loaded.</div>
+    <div><b>An arrow on every lift</b>Up, same or down against last time.</div>
+    <div><b>Watch sync</b>Sleep and steps from Galaxy Watch or Apple Watch.</div>
+  </footer>
+</div>
+<script>
+(() => {
+  const card = document.getElementById('card');
+  const copy = {
+    login: ['Welcome back', 'Log in to see how your lifts are moving.', 'Log in', 'New here?', 'Create an account', 'current-password'],
+    signup: ['Start tracking', 'Free. Your first workout takes a minute to log.', 'Create account', 'Already have an account?', 'Log in', 'new-password'],
+  };
+  const set = (mode) => {
+    const [t, s, g, a, f, ac] = copy[mode];
+    card.classList.toggle('signup', mode === 'signup');
+    title.textContent = t; sub.textContent = s; go.textContent = g; ask.textContent = a; flip.textContent = f;
+    card.querySelector('input[type=password]').autocomplete = ac;
+    document.querySelectorAll('.pill').forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.mode === mode)));
+  };
+  document.querySelectorAll('.pill').forEach((p) => p.addEventListener('click', () => set(p.dataset.mode)));
+  flip.addEventListener('click', () => set(card.classList.contains('signup') ? 'login' : 'signup'));
+})();
+</script>
+</body>
+</html>
