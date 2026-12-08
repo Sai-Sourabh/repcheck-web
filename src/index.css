@@ -77,6 +77,8 @@
   --color-material: rgb(255 255 255 / 0.72);
 }
 :root { color-scheme: dark; }
+html, body { overflow-x: clip; }
+p, li, dd { overflow-wrap: break-word; }
 :root[data-theme="light"] { color-scheme: light; }
 
 :root {

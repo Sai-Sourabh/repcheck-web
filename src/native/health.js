@@ -41,7 +41,17 @@ export function localIso(input) {
 export const SAMSUNG_HEALTH = 'com.sec.android.app.shealth'
 export const GOOGLE_FIT = 'com.google.android.apps.fitness'
 const NAMES = { [SAMSUNG_HEALTH]: 'Samsung Health', [GOOGLE_FIT]: 'Google Fit', 'com.strava': 'Strava', 'com.myfitnesspal.android': 'MyFitnessPal' }
-export const sourceName = (id) => NAMES[id] || id || 'Unknown app'
+/** A readable name for the app that wrote a record; never the raw package id. */
+export function sourceName(id) {
+  if (!id) return 'Other app'
+  if (NAMES[id]) return NAMES[id]
+  if (id.startsWith('com.android.healthconnect.phone')) return 'This phone (Health Connect)'
+  if (/shealth|samsung/i.test(id)) return 'Samsung Health'
+  if (/google/i.test(id)) return 'Google app'
+  // com.vendor.appname -> Appname
+  const last = id.split('.').filter((p) => !/^(com|org|net|android|app|apps|phone)$/i.test(p) && !/^[0-9a-f]{6,}$/i.test(p)).pop()
+  return last ? last.charAt(0).toUpperCase() + last.slice(1) : 'Other app'
+}
 
 /** Samsung Health counts the watch (and any app whose records come from a watch); Google Fit counts the phone. */
 const isWatch = (s) => s.sourceId === SAMSUNG_HEALTH || s.deviceType === 'watch' || /shealth|wear/i.test(s.sourceId || '')
@@ -79,7 +89,9 @@ export function todaySources(rawSamples) {
   const d = stepsBySource(rawSamples).get(localDate(new Date()))
   if (!d) return null
   const used = d.watch > 0 ? 'watch' : d.fit > 0 ? 'Google Fit' : 'Health Connect total'
-  return { used, apps: Object.entries(d.apps).map(([id, steps]) => ({ name: sourceName(id), steps: Math.round(steps) })).sort((a, b) => b.steps - a.steps) }
+  const named = new Map()
+  for (const [id, steps] of Object.entries(d.apps)) named.set(sourceName(id), (named.get(sourceName(id)) || 0) + steps)
+  return { used, apps: [...named].map(([name, steps]) => ({ name, steps: Math.round(steps) })).sort((a, b) => b.steps - a.steps) }
 }
 
 /** Turns plugin results into the body POST /api/sync/health takes. */
