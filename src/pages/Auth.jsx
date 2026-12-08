@@ -1,3 +1,4 @@
+import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../api'
@@ -120,13 +121,7 @@ export default function Auth() {
       <main className="auth-main">
         <div className="auth-col">
           <div className="auth-top up-in">
-            <span className="auth-logo">
-              <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-                <rect width="32" height="32" rx="7" style={{ fill: 'var(--accent)', transition: 'fill .4s' }} />
-                <path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" style={{ stroke: 'var(--on-accent)' }} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              RepCheck
-            </span>
+            <span className="auth-logo"><Wordmark className="h-[22px] w-auto" /></span>
             <button type="button" className="auth-mode" onClick={() => setColorMode(next)}
               aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
               {mode === 'light' ? <Moon /> : <Sun />}
