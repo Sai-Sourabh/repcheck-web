@@ -194,6 +194,7 @@ function Goals() {
 function Appearance() {
   const mode = useColorMode()
   const setColorMode = usePrefs((s) => s.setColorMode)
+  const { flags, setFlags } = usePrefs()
   return (
     <Panel>
       <PanelHead title="Appearance" hint="Dark or light. Saved on this device." />
@@ -204,6 +205,14 @@ function Appearance() {
               className={`press h-10 rounded-lg px-6 font-semibold ${mode === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
           ))}
         </div>
+        <label className="mt-4 flex items-center justify-between gap-4">
+          <span>
+            <span className="block font-medium">Motivation flags</span>
+            <span className="block text-sm text-mute">A line on Today, and a flag when each set starts.</span>
+          </span>
+          <input type="checkbox" role="switch" checked={flags !== false} onChange={(e) => setFlags(e.target.checked)}
+            className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-plate-soft transition-colors before:block before:h-5 before:w-5 before:translate-x-0.5 before:rounded-full before:bg-ink before:transition-transform checked:bg-up checked:before:translate-x-[22px] checked:before:bg-white" />
+        </label>
       </div>
     </Panel>
   )

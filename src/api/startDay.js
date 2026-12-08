@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from './index'
 import { focusOf } from './splits'
 import { useDraft } from '../store'
+import { setLine, useFlag } from '../components/Flag'
 
 /** Starts a workout from a plan day, pre-filling each set with last time's weight and the plan's rep target. */
 export function useStartFromDay() {
@@ -28,6 +29,7 @@ export function useStartFromDay() {
           }),
         })),
       })
+      useFlag.getState().show(setLine('first'))
     } finally {
       setBusy(null)
     }

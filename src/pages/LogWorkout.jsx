@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { useStartFromDay } from '../api/startDay'
+import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, setScore, today } from '../api/math'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
@@ -68,7 +69,7 @@ function StartScreen() {
           )}
         </Async>
       </Panel>
-      <Button variant="ink" size="lg" className="w-full sm:w-auto" onClick={() => start({})}>Start an empty workout</Button>
+      <Button variant="ink" size="lg" className="w-full sm:w-auto" onClick={() => { start({}); useFlag.getState().show(setLine('first')) }}>Start an empty workout</Button>
     </div>
   )
 }
@@ -169,6 +170,15 @@ function ExerciseBlock({ entry, exercise, previous }) {
   )
 }
 
+/** Which flag to show when the next set starts: the last set of an exercise gets its own line. */
+function flagNextSet() {
+  const { exercises } = useDraft.getState()
+  const ex = exercises.find((e) => e.sets.some((x) => !x.done))
+  if (!ex) return
+  const left = ex.sets.filter((x) => !x.done).length
+  useFlag.getState().show(setLine(left === 1 && ex.sets.length > 1 ? 'last' : 'set'))
+}
+
 function RestBar() {
   const restEndsAt = useDraft((s) => s.restEndsAt)
   const { startRest, stopRest } = useDraft.getState()
@@ -181,6 +191,7 @@ function RestBar() {
     if (restEndsAt && left <= 0) {
       if (navigator.vibrate) navigator.vibrate([200, 100, 200])
       stopRest()
+      flagNextSet()
     }
   }, [restEndsAt, left, stopRest])
 
@@ -198,7 +209,7 @@ function RestBar() {
             {REST_CHOICES.map((s) => <option key={s} value={s} className="bg-panel text-ink">{clock(s)}</option>)}
           </select>
           <button type="button" className="press h-9 rounded-md border border-line px-3 text-sm font-semibold" onClick={() => useDraft.setState({ restEndsAt: restEndsAt + 30000 })}>+30s</button>
-          <button type="button" className="press h-9 rounded-md bg-solid px-3 text-sm font-semibold text-on-solid" onClick={stopRest}>Skip rest</button>
+          <button type="button" className="press h-9 rounded-md bg-solid px-3 text-sm font-semibold text-on-solid" onClick={() => { stopRest(); flagNextSet() }}>Skip rest</button>
         </span>
       </div>
     </div>

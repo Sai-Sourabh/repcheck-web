@@ -68,6 +68,8 @@ export const usePrefs = create(
       restSeconds: 120,
       theme: 'nocturne',
       colorMode: null, // 'dark' | 'light'; null follows the phone's setting
+      flags: true, // motivation flags on Today and during a workout
+      setFlags: (flags) => set({ flags }),
       setRestSeconds: (restSeconds) => set({ restSeconds }),
       setTheme: (theme) => set({ theme }),
       setColorMode: (colorMode) => set({ colorMode }),
