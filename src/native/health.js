@@ -38,8 +38,29 @@ export function localIso(input) {
   return `${localDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
 }
 
+export const SAMSUNG_HEALTH = 'com.sec.android.app.shealth'
+
+/**
+ * Daily step totals. Health Connect's own total adds up every app that writes steps
+ * (Samsung Health, Google Fit, Strava...), so it can be higher than the watch.
+ * When Samsung Health has data for a day, use only its count, which matches the watch;
+ * otherwise fall back to Health Connect's total.
+ */
+export function pickSteps(rawSamples, buckets) {
+  const samsung = new Map()
+  for (const s of rawSamples || []) {
+    if (s.sourceId !== SAMSUNG_HEALTH) continue
+    const day = localDate(new Date(s.startDate))
+    samsung.set(day, (samsung.get(day) || 0) + (s.value || 0))
+  }
+  return (buckets || []).map((b) => {
+    const date = localDate(new Date(b.startDate))
+    return { date, count: Math.round(samsung.has(date) ? samsung.get(date) : (b.value || 0)) }
+  })
+}
+
 /** Turns plugin results into the body POST /api/sync/health takes. */
-export function toSyncBody(sleepSamples, stepBuckets) {
+export function toSyncBody(sleepSamples, stepBuckets, stepSamples = []) {
   const sleep = []
   for (const sample of sleepSamples) {
     if (sample.stages?.length) {
@@ -48,7 +69,7 @@ export function toSyncBody(sleepSamples, stepBuckets) {
       sleep.push({ start: localIso(sample.startDate), end: localIso(sample.endDate), stage: sample.sleepState || 'asleep' })
     }
   }
-  const steps = stepBuckets.map((b) => ({ date: localDate(new Date(b.startDate)), count: Math.round(b.value || 0) }))
+  const steps = pickSteps(stepSamples, stepBuckets)
   return { source: 'HEALTH_CONNECT', steps, sleep }
 }
 
@@ -79,12 +100,13 @@ export async function syncHealth(onStep = () => {}) {
   from.setDate(from.getDate() - (days - 1))
   // Sleep that ended this morning started last night, so look back one extra day.
   const sleepFrom = new Date(from.getTime() - 24 * 60 * 60 * 1000)
-  const [sleep, steps] = await within(Promise.all([
+  const [sleep, steps, stepSamples] = await within(Promise.all([
     Health.readSamples({ dataType: 'sleep', startDate: sleepFrom.toISOString(), endDate: now.toISOString(), limit: 1000 }),
     Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' }),
+    Health.readSamples({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), limit: 50000 }),
   ]), 25, 'Reading from Health Connect took too long. Make sure Samsung Health is set to share sleep and steps with Health Connect, then try again.')
   onStep('Sending to RepCheck…')
-  const result = await within(api.syncHealth(toSyncBody(sleep.samples, steps.samples)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
+  const result = await within(api.syncHealth(toSyncBody(sleep.samples, steps.samples, stepSamples.samples)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
   writeLast(Date.now())
   return result
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { healthStatus, localDate, localIso, toSyncBody } from './health'
+import { SAMSUNG_HEALTH, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
 
 // Like a real Capacitor plugin: every property is a native call, `then` included,
 // and an unknown native call never answers.
@@ -46,5 +46,18 @@ describe('health status', () => {
   it('answers instead of waiting forever on the plugin proxy', async () => {
     const result = await Promise.race([healthStatus(), new Promise((r) => setTimeout(() => r('hung'), 1000))])
     expect(result).toEqual({ available: true, connected: true })
+  })
+})
+
+describe('steps from the right app', () => {
+  const at = (h) => new Date(2026, 11, 8, h).toISOString()
+  const buckets = [{ startDate: new Date(2026, 11, 7).toISOString(), value: 9000 }, { startDate: new Date(2026, 11, 8).toISOString(), value: 3887 }]
+  it("uses Samsung Health's count when it has the day, the combined total otherwise", () => {
+    const raw = [
+      { sourceId: SAMSUNG_HEALTH, startDate: at(9), value: 2000 },
+      { sourceId: SAMSUNG_HEALTH, startDate: at(10), value: 1100 },
+      { sourceId: 'com.google.android.apps.fitness', startDate: at(9), value: 2500 },
+    ]
+    expect(pickSteps(raw, buckets)).toEqual([{ date: '2026-12-07', count: 9000 }, { date: '2026-12-08', count: 3100 }])
   })
 })
