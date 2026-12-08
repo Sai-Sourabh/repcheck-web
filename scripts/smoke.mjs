@@ -13,12 +13,13 @@ try {
   for (let i = 0; i < 40; i++) { try { await fetch(BASE); break } catch { await wait(250) } }
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
   const run = async (name, viewport, steps) => {
-    const page = await browser.newPage({ viewport })
+    const context = await browser.newContext({ viewport }) // fresh storage, so steps don't share a half-done workout
+    const page = await context.newPage()
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
-    try { await steps(page) } catch (e) { errors.push(e.message) }
+    try { await steps(page) } catch (e) { errors.push(e.message); if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/${name.replace(/\W+/g, '-')}.png` }).catch(() => {}) }
     if (errors.length) fail(`${name}: ${errors.join(' | ')}`); else console.log(`✓ ${name}`)
-    await page.close()
+    await context.close()
   }
   const phone = { width: 390, height: 844 }, desktop = { width: 1440, height: 900 }
 
@@ -47,6 +48,15 @@ try {
   await run('shows a flag when the next set starts', phone, async (p) => {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
     await p.getByRole('status').filter({ hasText: /\w/ }).first().waitFor({ timeout: 3000 })
+  })
+  await run('edits the big three', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: 'Edit', exact: true }).click()
+    await p.getByRole('dialog').locator('select').nth(1).selectOption({ index: 2 })
+    await p.getByRole('button', { name: 'Done' }).click()
+  })
+  await run('shows a Beat this target on a plan workout', phone, async (p) => {
+    await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
+    await p.getByText('Beat this').first().waitFor({ timeout: 10000 })
   })
   await run('switches dark and light mode', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: /Switch to (light|dark) mode/ }).first().click()
