@@ -14,6 +14,19 @@ export function weightStep(w) {
   return w >= 20 ? 2.5 : w >= 8 ? 2 : 1
 }
 
+/** "10 kg × 11, 11, 10", grouping sets that share a weight: "82.5 kg × 6, 6, 6 and 80 kg × 6". */
+export function setsLine(list) {
+  const groups = []
+  for (const x of list) {
+    const key = x.h ? 'hold' : x.w
+    const g = groups.at(-1)
+    if (g && g.key === key) g.items.push(x); else groups.push({ key, items: [x] })
+  }
+  return groups.map((g) => g.key === 'hold' ? `${g.items.map((x) => x.h).join(', ')} s`
+    : g.key > 0 ? `${kg(g.key)} kg × ${g.items.map((x) => x.r).join(', ')}`
+    : `${g.items.map((x) => x.r).join(', ')} reps`).join(' and ')
+}
+
 const list = (ids) => (ids.length === 1 ? `set ${ids[0]}` : `sets ${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`)
 
 /**
@@ -28,7 +41,7 @@ export function nextTarget(lastSets) {
   if (!sets.length) return null
   const out = (xs) => xs.map((s) => ({ weightKg: s.w, reps: s.r, holdSeconds: s.h || null }))
   const done = (kind, next, change, headline, detail) => ({
-    kind, sets: out(next), headline, detail,
+    kind, sets: out(next), headline, detail, last: setsLine(sets), now: setsLine(next),
     rows: next.map((s, i) => ({
       set: i + 1,
       text: s.h && kind === 'hold' ? `${s.h} s` : s.w > 0 ? `${kg(s.w)} kg × ${s.r}` : `${s.r} reps`,
