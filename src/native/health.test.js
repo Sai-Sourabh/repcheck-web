@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GOOGLE_FIT, SAMSUNG_HEALTH, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
+import { GOOGLE_FIT, SAMSUNG_HEALTH, sourceName, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
 
 // Like a real Capacitor plugin: every property is a native call, `then` included,
 // and an unknown native call never answers.
@@ -75,4 +75,12 @@ describe('one source per day', () => {
     ]
     expect(pickSteps(raw, buckets).map((d) => d.count)).toEqual([3100, 5000, 4200])
   })
+})
+
+it('names apps in plain words, never raw package ids', () => {
+  expect(sourceName('com.android.healthconnect.phone.j9a16e22e42743cc3')).toBe('This phone (Health Connect)')
+  expect(sourceName(SAMSUNG_HEALTH)).toBe('Samsung Health')
+  expect(sourceName(GOOGLE_FIT)).toBe('Google Fit')
+  expect(sourceName('com.strava')).toBe('Strava')
+  expect(sourceName('com.vendor.stepcounter')).toBe('Stepcounter')
 })
