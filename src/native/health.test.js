@@ -1,5 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { localDate, localIso, toSyncBody } from './health'
+import { describe, expect, it, vi } from 'vitest'
+import { healthStatus, localDate, localIso, toSyncBody } from './health'
+
+// Like a real Capacitor plugin: every property is a native call, `then` included,
+// and an unknown native call never answers.
+vi.mock('@capgo/capacitor-health', () => {
+  const known = {
+    isAvailable: async () => ({ available: true }),
+    checkAuthorization: async () => ({ readAuthorized: ['steps', 'sleep'] }),
+  }
+  const Health = new Proxy({}, { get: (_t, prop) => known[prop] || (() => new Promise(() => {})) })
+  return { Health }
+})
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+vi.mock('../api', () => ({ api: {} }))
+vi.mock('../store', () => ({ useAuth: () => null }))
+
 
 describe('Health Connect to RepCheck', () => {
   it('writes times with the phone offset and dates by the local day', () => {
@@ -24,5 +39,12 @@ describe('Health Connect to RepCheck', () => {
     expect(body.sleep.map((s) => s.stage)).toEqual(['light', 'deep', 'asleep'])
     expect(new Date(body.sleep[1].end).toISOString()).toBe('2026-12-06T21:30:00.000Z')
     expect(body.steps).toEqual([{ date: '2026-12-07', count: 8432 }])
+  })
+})
+
+describe('health status', () => {
+  it('answers instead of waiting forever on the plugin proxy', async () => {
+    const result = await Promise.race([healthStatus(), new Promise((r) => setTimeout(() => r('hung'), 1000))])
+    expect(result).toEqual({ available: true, connected: true })
   })
 })
