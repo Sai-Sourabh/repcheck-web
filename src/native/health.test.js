@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SAMSUNG_HEALTH, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
+import { GOOGLE_FIT, SAMSUNG_HEALTH, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
 
 // Like a real Capacitor plugin: every property is a native call, `then` included,
 // and an unknown native call never answers.
@@ -59,5 +59,20 @@ describe('steps from the right app', () => {
       { sourceId: 'com.google.android.apps.fitness', startDate: at(9), value: 2500 },
     ]
     expect(pickSteps(raw, buckets)).toEqual([{ date: '2026-12-07', count: 9000 }, { date: '2026-12-08', count: 3100 }])
+  })
+})
+
+describe('one source per day', () => {
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString()
+  const buckets = [7, 8, 9].map((d) => ({ startDate: new Date(2026, 11, d).toISOString(), value: 9999 }))
+  it('watch first, then Google Fit, then the total; never added together', () => {
+    const raw = [
+      { sourceId: SAMSUNG_HEALTH, startDate: at(7, 9), value: 3100 },
+      { sourceId: GOOGLE_FIT, startDate: at(7, 9), value: 3962 },
+      { sourceId: GOOGLE_FIT, startDate: at(8, 9), value: 5000 },
+      { sourceId: 'com.other.watchapp', deviceType: 'watch', startDate: at(9, 9), value: 4200 },
+      { sourceId: GOOGLE_FIT, startDate: at(9, 9), value: 4800 },
+    ]
+    expect(pickSteps(raw, buckets).map((d) => d.count)).toEqual([3100, 5000, 4200])
   })
 })

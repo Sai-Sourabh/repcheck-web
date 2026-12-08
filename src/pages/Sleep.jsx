@@ -126,6 +126,15 @@ function HealthConnectControls() {
             </div>
             {sync.isPending && step && <p className="text-sm text-mute" role="status">{step}</p>}
             {sync.isSuccess && <Notice tone="ok">Synced {sync.data.nights.length} {sync.data.nights.length === 1 ? 'night' : 'nights'} and {sync.data.stepsDays} days of steps.</Notice>}
+            {sync.isSuccess && sync.data.sources && (
+              <div className="rounded-xl bg-chalk p-3 text-sm">
+                <p className="font-semibold">Steps today, by app</p>
+                <ul className="mt-1">
+                  {sync.data.sources.apps.map((a) => <li key={a.name} className="flex justify-between gap-3"><span>{a.name}</span><span className="num">{a.steps.toLocaleString()}</span></li>)}
+                </ul>
+                <p className="mt-1 text-mute">Counting from: {sync.data.sources.used === 'watch' ? 'your watch (Samsung Health)' : sync.data.sources.used}. Apps are never added together.</p>
+              </div>
+            )}
           </>
         )}
       </Async>

@@ -39,24 +39,47 @@ export function localIso(input) {
 }
 
 export const SAMSUNG_HEALTH = 'com.sec.android.app.shealth'
+export const GOOGLE_FIT = 'com.google.android.apps.fitness'
+const NAMES = { [SAMSUNG_HEALTH]: 'Samsung Health', [GOOGLE_FIT]: 'Google Fit', 'com.strava': 'Strava', 'com.myfitnesspal.android': 'MyFitnessPal' }
+export const sourceName = (id) => NAMES[id] || id || 'Unknown app'
+
+/** Samsung Health counts the watch (and any app whose records come from a watch); Google Fit counts the phone. */
+const isWatch = (s) => s.sourceId === SAMSUNG_HEALTH || s.deviceType === 'watch' || /shealth|wear/i.test(s.sourceId || '')
+
+/** Steps per day per app, from raw Health Connect records. */
+export function stepsBySource(rawSamples) {
+  const days = new Map()
+  for (const s of rawSamples || []) {
+    const day = localDate(new Date(s.startDate))
+    const key = isWatch(s) ? 'watch' : s.sourceId === GOOGLE_FIT ? 'fit' : 'other'
+    const d = days.get(day) || { watch: 0, fit: 0, other: 0, apps: {} }
+    d[key] += s.value || 0
+    d.apps[s.sourceId || 'unknown'] = (d.apps[s.sourceId || 'unknown'] || 0) + (s.value || 0)
+    days.set(day, d)
+  }
+  return days
+}
 
 /**
- * Daily step totals. Health Connect's own total adds up every app that writes steps
- * (Samsung Health, Google Fit, Strava...), so it can be higher than the watch.
- * When Samsung Health has data for a day, use only its count, which matches the watch;
- * otherwise fall back to Health Connect's total.
+ * One source per day, never added together: the watch when it has steps that day,
+ * otherwise Google Fit, otherwise Health Connect's own total.
  */
 export function pickSteps(rawSamples, buckets) {
-  const samsung = new Map()
-  for (const s of rawSamples || []) {
-    if (s.sourceId !== SAMSUNG_HEALTH) continue
-    const day = localDate(new Date(s.startDate))
-    samsung.set(day, (samsung.get(day) || 0) + (s.value || 0))
-  }
+  const days = stepsBySource(rawSamples)
   return (buckets || []).map((b) => {
     const date = localDate(new Date(b.startDate))
-    return { date, count: Math.round(samsung.has(date) ? samsung.get(date) : (b.value || 0)) }
+    const d = days.get(date)
+    const count = d?.watch > 0 ? d.watch : d?.fit > 0 ? d.fit : (b.value || 0)
+    return { date, count: Math.round(count) }
   })
+}
+
+/** Today's steps by app, and which one was used, for the sync panel. */
+export function todaySources(rawSamples) {
+  const d = stepsBySource(rawSamples).get(localDate(new Date()))
+  if (!d) return null
+  const used = d.watch > 0 ? 'watch' : d.fit > 0 ? 'Google Fit' : 'Health Connect total'
+  return { used, apps: Object.entries(d.apps).map(([id, steps]) => ({ name: sourceName(id), steps: Math.round(steps) })).sort((a, b) => b.steps - a.steps) }
 }
 
 /** Turns plugin results into the body POST /api/sync/health takes. */
@@ -106,9 +129,10 @@ export async function syncHealth(onStep = () => {}) {
     Health.readSamples({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), limit: 50000 }),
   ]), 25, 'Reading from Health Connect took too long. Make sure Samsung Health is set to share sleep and steps with Health Connect, then try again.')
   onStep('Sending to RepCheck…')
+  const sources = todaySources(stepSamples.samples)
   const result = await within(api.syncHealth(toSyncBody(sleep.samples, steps.samples, stepSamples.samples)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
   writeLast(Date.now())
-  return result
+  return { ...result, sources }
 }
 
 const CHANGED = ['sleep', 'sync-status', 'steps-week', 'streaks', 'cardio']
