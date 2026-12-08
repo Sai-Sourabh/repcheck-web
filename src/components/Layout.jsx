@@ -1,3 +1,4 @@
+import Wordmark from './Wordmark'
 import { NavLink } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { DEMO } from '../api'
@@ -24,15 +25,7 @@ const NAV = [
 ]
 
 export function Logo() {
-  return (
-    <span className="flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="var(--color-plate)" />
-        <path d="M8 20l6-8 4 5 6-8" fill="none" stroke="var(--color-on-plate)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="text-xl font-bold tracking-tight">RepCheck</span>
-    </span>
-  )
+  return <Wordmark className="h-[22px] w-auto" />
 }
 
 export default function Layout({ children }) {
