@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from './index'
 import { focusOf } from './splits'
+import { nextTarget } from './progression'
 import { useDraft } from '../store'
 import { setLine, useFlag } from '../components/Flag'
 
@@ -17,17 +18,24 @@ export function useStartFromDay() {
         name: day.name,
         templateId: template.id,
         focus: focusOf(day),
-        exercises: day.exercises.map((e) => ({
-          exerciseId: e.exerciseId,
-          sets: Array.from({ length: e.targetSets }, (_, i) => {
-            const before = last.get(e.exerciseId)
-            const match = before?.[Math.min(i, before.length - 1)]
-            return {
-              weightKg: match ? (match.weightKg > 0 ? String(match.weightKg) : '') : '', reps: String(e.targetReps), cleanReps: '',
-              holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
-            }
-          }),
-        })),
+        exercises: day.exercises.map((e) => {
+          const before = last.get(e.exerciseId)
+          // Pre-fill today's target (one more rep, or more weight), not a copy of last time.
+          const target = nextTarget(before, { targetReps: e.targetReps })
+          return {
+            exerciseId: e.exerciseId,
+            targetReps: e.targetReps,
+            sets: Array.from({ length: e.targetSets }, (_, i) => {
+              const aim = target?.sets[Math.min(i, target.sets.length - 1)]
+              const match = before?.[Math.min(i, before.length - 1)]
+              return {
+                weightKg: aim ? (aim.weightKg > 0 ? String(aim.weightKg) : '') : match?.weightKg > 0 ? String(match.weightKg) : '',
+                reps: String(aim ? aim.reps : e.targetReps), cleanReps: '',
+                holdSeconds: aim?.holdSeconds ? String(aim.holdSeconds) : match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
+              }
+            }),
+          }
+        }),
       })
       useFlag.getState().show(setLine('first'))
     } finally {

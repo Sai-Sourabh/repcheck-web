@@ -4,13 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { ago, num, shortDate } from '../format'
 import { today as todayIso } from '../api/math'
-import { useAuth, useDraft } from '../store'
+import { useAuth, useDraft, usePrefs } from '../store'
 import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
 import StepBuddy, { buddyMood } from '../components/StepBuddy'
-import { Async, Button, PageTitle, Panel } from '../components/ui'
+import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
@@ -123,6 +123,35 @@ function LiftSheet({ group, lift, onClose }) {
         </>
       )}
       <Link to={`/progress?tab=lifts&exercise=${lift.exerciseId}`} onClick={onClose} className="mt-4 block text-center font-semibold">See full progress</Link>
+    </SpringSheet>
+  )
+}
+
+/** The lift shown in a big-three slot: your pick if you made one, else the default match. */
+function liftFor(data, group, chosen) {
+  const picked = chosen && data.find((l) => l.exerciseId === chosen)
+  return picked || pickLift(data, group)
+}
+
+function BigThreeEditor({ lifts, onClose }) {
+  const { bigThree, setBigThree } = usePrefs()
+  const sorted = [...lifts].sort((a, b) => a.exerciseName.localeCompare(b.exerciseName))
+  return (
+    <SpringSheet open onClose={onClose} label="Your big three">
+      <p className="text-xl font-bold">Your big three</p>
+      <p className="mt-1 text-sm text-mute">Pick the three lifts you want on Today. Any lift you have logged works.</p>
+      <div className="mt-4 grid gap-4">
+        {BIG_THREE.map((group, i) => (
+          <label key={group.key} className="grid gap-1.5">
+            <span className="text-sm font-semibold text-mute">Lift {i + 1}</span>
+            <Select value={bigThree?.[group.key] || ''} onChange={(e) => setBigThree(group.key, e.target.value)}>
+              <option value="">{group.title} (default)</option>
+              {sorted.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
+            </Select>
+          </label>
+        ))}
+      </div>
+      <Button size="lg" className="mt-5 w-full" onClick={onClose}>Done</Button>
     </SpringSheet>
   )
 }
@@ -251,6 +280,8 @@ export default function Today() {
   const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items }) : null
   const [open, setOpen] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const bigThree = usePrefs((s) => s.bigThree)
   const first = user?.displayName?.split(' ')[0]
 
   return (
@@ -270,13 +301,17 @@ export default function Today() {
         </Panel>
       )}
 
-      <SectionTitle>Your big three</SectionTitle>
+      <div className="flex items-baseline justify-between">
+        <SectionTitle>Your big three</SectionTitle>
+        {lifts.data?.length > 0 && <button type="button" onClick={() => setEditing(true)} className="press text-[15px] font-semibold text-mute hover:text-ink">Edit</button>}
+      </div>
       <Async query={lifts}>
         {(data) => (
           <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[80%] grid-flow-col gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {BIG_THREE.map((group) => {
-              const lift = pickLift(data, group)
-              return <LiftCard key={group.key} group={group} lift={lift} onOpen={() => setOpen({ group, lift })} />
+              const lift = liftFor(data, group, bigThree?.[group.key])
+              const shown = bigThree?.[group.key] && lift ? { ...group, title: lift.exerciseName } : group
+              return <LiftCard key={group.key} group={shown} lift={lift} onOpen={() => setOpen({ group: shown, lift })} />
             })}
           </div>
         )}
@@ -300,6 +335,7 @@ export default function Today() {
       </div>
 
       {open && <LiftSheet group={open.group} lift={open.lift} onClose={() => setOpen(null)} />}
+      {editing && <BigThreeEditor lifts={lifts.data || []} onClose={() => setEditing(false)} />}
     </div>
   )
 }

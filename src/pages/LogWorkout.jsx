@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { useStartFromDay } from '../api/startDay'
+import { nextTarget } from '../api/progression'
 import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, setScore, today } from '../api/math'
 import { HOLD_EXERCISES } from '../api/catalog'
@@ -88,6 +89,18 @@ function ExerciseBlock({ entry, exercise, previous }) {
   const before = previous ? Math.max(0, ...previous.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
   const live = previous && best > 0 ? delta(before, best) : null
 
+  // Today's target from last time (one more rep, or more weight once every set hits the top).
+  const target = previous ? nextTarget(previous.sets, { targetReps: entry.targetReps }) : null
+  const onTarget = target && entry.sets.length >= target.sets.length && target.sets.every((t, i) =>
+    String(t.weightKg || '') === String(entry.sets[i].weightKg || '') && String(t.reps) === String(entry.sets[i].reps))
+  const fillTarget = () => {
+    target.sets.forEach((t, i) => {
+      if (i >= entry.sets.length) addSet(entry.exerciseId)
+      if (entry.sets[i]?.done) return
+      updateSet(entry.exerciseId, i, { weightKg: t.weightKg > 0 ? String(t.weightKg) : '', reps: String(t.reps), holdSeconds: t.holdSeconds ? String(t.holdSeconds) : (entry.sets[i]?.holdSeconds ?? '') })
+    })
+  }
+
   const toggle = (index, set) => {
     if (!set.done && !filled(set, bw)) return
     updateSet(entry.exerciseId, index, { done: !set.done })
@@ -107,6 +120,17 @@ function ExerciseBlock({ entry, exercise, previous }) {
         </div>
         {live && <Delta direction={live.direction} pct={live.pct} />}
       </div>
+
+      {target && (
+        <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl bg-chalk px-3 py-2.5">
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-mute">{target.kind === 'weight' ? 'Beat this: add weight' : 'Beat this'}</span>
+            <span className="num block text-lg leading-tight font-bold">{target.headline}</span>
+            <span className="block text-xs text-mute">{target.detail}</span>
+          </span>
+          {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill target</Button>}
+        </div>
+      )}
 
       <div className={`mt-3 grid items-center gap-x-2 gap-y-2 px-4 pb-2 ${showHold ? 'grid-cols-[1.25rem_1fr_1fr_1fr_1fr_2.75rem_1.75rem] gap-x-1.5' : 'grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem]'}`}>
         <span />
