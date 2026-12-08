@@ -3,6 +3,8 @@ import { spring } from '../lib/spring'
 
 // Loaded like a real bar: the heaviest plates go on first, smaller ones towards the end of the sleeve.
 const SIZES = [148, 148, 128, 108, 88, 70, 56]
+// Competition plate colours, heaviest first: 25 kg red, 20 blue, 15 yellow, 10 green, 5 white, 2.5 black.
+const COLOURS = ['#d93a32', '#d93a32', '#2f6fd6', '#e8b62c', '#2f9e5b', '#e9e9e6', '#3a3a3d']
 
 /** The week as a barbell: one pair of plates per workout, outlines for the ones still to come. */
 export default function Barbell({ done, goal }) {
@@ -32,7 +34,8 @@ export default function Barbell({ done, goal }) {
     ;['L', 'R'].forEach((side, k) => {
       const x = side === 'L' ? 194 - (i + 1) * (w + gap) : 446 + i * (w + gap)
       plates.push(on
-        ? <rect key={side + i} ref={latest ? (el) => { lastRef.current[k] = el } : undefined} x={x} y={y} width={w} height={h} rx={6} fill="currentColor" />
+        ? <rect key={side + i} ref={latest ? (el) => { lastRef.current[k] = el } : undefined} x={x} y={y} width={w} height={h} rx={6}
+            fill={COLOURS[i]} stroke="var(--color-chalk)" strokeOpacity={0.35} strokeWidth={1.5} />
         : <rect key={side + i} x={x} y={y} width={w} height={h} rx={6} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="5 5" />)
     })
   }

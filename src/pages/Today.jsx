@@ -11,6 +11,7 @@ import SpringSheet from '../components/SpringSheet'
 import { Async, Button, PageTitle, Panel } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
+import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
 
 const TONE = { UP: 'text-up', DOWN: 'text-down', SAME: 'text-same' }
@@ -160,6 +161,52 @@ function ThisWeek({ next, streaks }) {
   )
 }
 
+// ------------------------------------------------------------ sleep
+
+const clockTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+function SleepCard() {
+  const sleep = useQuery({ queryKey: ['sleep'], queryFn: () => api.sleep(371) })
+  const nights = (sleep.data || []).filter((n) => n.band)
+  if (sleep.isPending) return null
+  if (!nights.length) {
+    return (
+      <Panel className="p-5">
+        <p className="text-mute">No sleep yet. Connect your watch on the Activity page and nights show up here.</p>
+        <Link to="/activity" className="mt-3 inline-block font-semibold underline underline-offset-2">Connect your watch</Link>
+      </Panel>
+    )
+  }
+  const last = nights.at(-1)
+  const band = BAND[last.band]
+  const recent = nights.slice(-14)
+  const tallest = Math.max(600, ...recent.map((n) => n.asleepMinutes))
+  return (
+    <Link to="/activity" className="press block rounded-[22px] bg-panel p-5">
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex items-baseline gap-3">
+          <span className={`num text-[52px] leading-none font-bold ${band.text}`}>{last.score}</span>
+          <span>
+            <span className={`block font-semibold ${band.text}`}>{band.label}</span>
+            <span className="block text-sm text-mute">{shortDate(last.date)}</span>
+          </span>
+        </div>
+        <span className="text-right text-sm text-mute">
+          <span className="block font-semibold text-ink">{hoursMinutes(last.asleepMinutes)}</span>
+          {clockTime(last.bedTime)} to {clockTime(last.wakeTime)}
+        </span>
+      </div>
+      <div className="mt-4 flex h-16 items-end gap-1" aria-label={`Last ${recent.length} nights`}>
+        {recent.map((n) => (
+          <span key={n.date} title={`${shortDate(n.date)}: ${hoursMinutes(n.asleepMinutes)}, ${BAND[n.band].label.toLowerCase()}`}
+            className="grow-y flex-1 rounded-[4px]" style={{ height: `${Math.max(8, (n.asleepMinutes / tallest) * 100)}%`, background: BAND[n.band].color }} />
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-mute">Last {recent.length} nights. Taller bars, longer sleep.</p>
+    </Link>
+  )
+}
+
 // ------------------------------------------------------------ page
 
 export default function Today() {
@@ -214,6 +261,8 @@ export default function Today() {
             <p className="px-4 text-sm text-mute">One square per day. Darker means more weight moved.</p>
             <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
           </Panel>
+          <SectionTitle>Sleep</SectionTitle>
+          <SleepCard />
         </section>
       </div>
 

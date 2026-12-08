@@ -28,33 +28,59 @@ function Steps() {
       <PanelHead title="Steps this week" />
       <Async query={week}>
         {(data) => {
-          const pct = Math.min(100, (data.totalSteps / data.goal) * 100)
-          const peak = Math.max(1, ...data.days.map((d) => d.steps))
-          const left = data.goal - data.totalSteps
+          const daily = data.goal / 7
+          const left = Math.max(0, data.goal - data.totalSteps)
+          const pct = Math.min(1, data.totalSteps / data.goal)
+          const todayIso = today()
+          const daysLeft = data.days.filter((d) => d.date >= todayIso).length
+          const perDay = daysLeft ? Math.ceil(left / daysLeft / 100) * 100 : 0
+          const peak = Math.max(daily * 1.25, ...data.days.map((d) => d.steps))
+          const tone = (steps) => (steps >= daily ? 'bg-up' : steps >= daily * 0.6 ? 'bg-same' : 'bg-down')
+          const R = 58, C = 2 * Math.PI * R
           return (
-            <div className="px-4 pb-4">
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="num text-5xl leading-none font-extrabold"><CountUp value={data.totalSteps} digits={0} /></span>
-                <span className="text-mute">of {num(data.goal, 0)}</span>
-              </p>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-chalk" role="progressbar" aria-label="Weekly steps" aria-valuemin={0} aria-valuemax={data.goal} aria-valuenow={Math.min(data.totalSteps, data.goal)}>
-                <div className={`grow-x h-full rounded-full ${left <= 0 ? 'bg-up' : 'bg-plate'}`} style={{ width: `${pct}%` }} />
+            <div className="grid gap-6 px-4 pb-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+              {/* Week ring */}
+              <div className="relative mx-auto h-40 w-40" role="progressbar" aria-label="Weekly steps" aria-valuemin={0} aria-valuemax={data.goal} aria-valuenow={Math.min(data.totalSteps, data.goal)}>
+                <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-plate-soft)" strokeWidth="14" />
+                  <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-up)" strokeWidth="14" strokeLinecap="round"
+                    strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)' }} />
+                </svg>
+                <div className="absolute inset-0 grid place-content-center text-center">
+                  <span className="num text-[28px] leading-none font-bold"><CountUp value={data.totalSteps} digits={0} /></span>
+                  <span className="mt-1 text-xs text-mute">of {num(data.goal, 0)}</span>
+                </div>
               </div>
-              <p className="mt-2 text-sm text-mute">{left <= 0 ? 'Goal hit. This week counts toward your streak.' : `${num(left, 0)} to go to keep your streak.`}</p>
-              <div className="mt-4 grid h-28 grid-cols-7 items-end gap-2" aria-hidden="true">
-                {data.days.map((d) => (
-                  <div key={d.date} className="flex h-full flex-col justify-end">
-                    <div className={`grow-y rounded-t ${d.date === today() ? 'bg-plate' : 'bg-solid'}`} style={{ height: `${(d.steps / peak) * 100}%`, minHeight: d.steps ? 3 : 0 }} />
+
+              <div className="min-w-0">
+                <p className="font-semibold">{left === 0 ? 'Goal hit. This week counts toward your streak.' : `${num(left, 0)} to go`}</p>
+                {left > 0 && <p className="text-sm text-mute">{daysLeft ? `About ${num(perDay, 0)} a day for the ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left.` : 'Week over.'}</p>}
+                {/* Daily bars against the daily target */}
+                <div className="relative mt-4 h-32" aria-hidden="true">
+                  <div className="absolute inset-x-0 border-t border-dashed border-mute/60" style={{ bottom: `${(daily / peak) * 100}%` }}>
+                    <span className="absolute -top-4 right-0 text-[11px] text-mute">{num(daily / 1000, 1)}k a day</span>
                   </div>
-                ))}
-              </div>
-              <div className="mt-1 grid grid-cols-7 gap-2 text-center text-xs text-mute">
-                {data.days.map((d) => (
-                  <span key={d.date}>
-                    {parseIso(d.date).toLocaleDateString('en-GB', { weekday: 'narrow' })}
-                    <span className="num block text-[13px] font-semibold text-ink">{d.steps ? num(d.steps / 1000, 1) + 'k' : '-'}</span>
-                  </span>
-                ))}
+                  <div className="grid h-full grid-cols-7 items-end gap-2">
+                    {data.days.map((d) => {
+                      const future = d.date > todayIso
+                      return (
+                        <div key={d.date} className="flex h-full flex-col items-center justify-end gap-1">
+                          {d.steps > 0 && <span className="num text-[11px] font-semibold">{num(d.steps / 1000, 1)}k</span>}
+                          <div className={`grow-y w-full rounded-md ${future ? 'border border-dashed border-line' : d.steps ? tone(d.steps) : 'bg-plate-soft'} ${d.date === todayIso ? 'ring-2 ring-ink ring-offset-2 ring-offset-panel' : ''}`}
+                            style={{ height: future ? '18%' : `${Math.max(4, (d.steps / peak) * 100)}%` }} />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div className="mt-1.5 grid grid-cols-7 gap-2 text-center text-xs text-mute">
+                  {data.days.map((d) => <span key={d.date} className={d.date === todayIso ? 'font-bold text-ink' : ''}>{parseIso(d.date).toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>)}
+                </div>
+                <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
+                  <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-up" />Daily target hit</span>
+                  <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-same" />Close</span>
+                  <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-down" />Short</span>
+                </p>
               </div>
             </div>
           )

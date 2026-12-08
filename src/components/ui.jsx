@@ -220,21 +220,23 @@ export function PrBadge({ stamp = false }) {
 
 /** Counts up from zero once, on first mount. */
 export function CountUp({ value, digits = 1, duration = 900 }) {
-  const [shown, setShown] = useState(value)
-  const started = useRef(false)
+  // Counts from whatever is on screen to each new value, so data arriving late still shows.
+  const [shown, setShown] = useState(0)
+  const from = useRef(0)
   useEffect(() => {
-    if (started.current || !Number.isFinite(value)) return undefined
-    started.current = true
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (!Number.isFinite(value)) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = value; setShown(value); return undefined }
     let frame
-    const start = performance.now()
+    const start = performance.now(), begin = from.current
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration)
-      setShown(value * (1 - Math.pow(1 - t, 3)))
+      const v = begin + (value - begin) * (1 - Math.pow(1 - t, 3))
+      from.current = v
+      setShown(v)
       if (t < 1) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [value, duration])
-  return num(started.current && shown !== value ? shown : value, digits)
+  return num(Number.isFinite(value) ? shown : value, digits)
 }
