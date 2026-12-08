@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Capacitor } from '@capacitor/core'
+import { Health } from '@capgo/capacitor-health'
 import { api } from '../api'
 import { useAuth } from '../store'
 
@@ -14,7 +15,9 @@ const AUTO_EVERY_MS = 30 * 60 * 1000
 const FIRST_DAYS = 30 // Health Connect lets an app read about the last 30 days.
 const LATER_DAYS = 3
 const READ = ['steps', 'sleep']
-const health = () => import('@capgo/capacitor-health').then((m) => m.Health)
+// The plugin object is a proxy that turns any property into a native call, including `then`.
+// Returning it from a promise (async function, .then) makes the promise wait on a native "then"
+// that never answers. So it is imported directly and never returned from a promise.
 
 /** Health Connect sometimes never answers. Give each call a time limit and say which step stalled. */
 const within = (promise, seconds, message) => Promise.race([
@@ -54,7 +57,6 @@ const writeLast = (t) => { try { localStorage.setItem(LAST_SYNC, String(t)) } ca
 export const lastSyncedAt = () => readLast() || null
 
 export async function healthStatus() {
-  const Health = await within(health(), 8, `${NO_ANSWER} (Step: loading the Health Connect link.)`)
   const availability = await within(Health.isAvailable(), 8, `${NO_ANSWER} (Step: checking Health Connect is installed.)`)
   if (!availability.available) return { available: false, reason: availability.reason, connected: false }
   const auth = await within(Health.checkAuthorization({ read: READ }), 8, `${NO_ANSWER} (Step: checking permissions.)`)
@@ -62,15 +64,13 @@ export async function healthStatus() {
 }
 
 export async function connectHealth() {
-  const Health = await health()
   const auth = await Health.requestAuthorization({ read: READ })
   return READ.every((t) => auth.readAuthorized.includes(t))
 }
 
-export const openHealthSettings = () => health().then((Health) => Health.openHealthConnectSettings())
+export const openHealthSettings = () => Health.openHealthConnectSettings()
 
 export async function syncHealth(onStep = () => {}) {
-  const Health = await health()
   onStep('Reading your watch data from Health Connect…')
   const days = readLast() ? LATER_DAYS : FIRST_DAYS
   const now = new Date()
