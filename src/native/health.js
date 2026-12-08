@@ -16,6 +16,13 @@ const LATER_DAYS = 3
 const READ = ['steps', 'sleep']
 const health = () => import('@capgo/capacitor-health').then((m) => m.Health)
 
+/** Health Connect sometimes never answers. Give each call a time limit and say which step stalled. */
+const within = (promise, seconds, message) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(message)), seconds * 1000)),
+])
+const NO_ANSWER = 'Health Connect did not answer. Open the Health Connect app once (or Samsung Health), then come back and try again.'
+
 const pad = (n) => String(n).padStart(2, '0')
 /** Local date as yyyy-mm-dd. */
 export const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -48,9 +55,9 @@ export const lastSyncedAt = () => readLast() || null
 
 export async function healthStatus() {
   const Health = await health()
-  const availability = await Health.isAvailable()
+  const availability = await within(Health.isAvailable(), 8, NO_ANSWER)
   if (!availability.available) return { available: false, reason: availability.reason, connected: false }
-  const auth = await Health.checkAuthorization({ read: READ })
+  const auth = await within(Health.checkAuthorization({ read: READ }), 8, NO_ANSWER)
   return { available: true, connected: READ.every((t) => auth.readAuthorized.includes(t)) }
 }
 
@@ -62,8 +69,9 @@ export async function connectHealth() {
 
 export const openHealthSettings = () => health().then((Health) => Health.openHealthConnectSettings())
 
-export async function syncHealth() {
+export async function syncHealth(onStep = () => {}) {
   const Health = await health()
+  onStep('Reading your watch data from Health Connect…')
   const days = readLast() ? LATER_DAYS : FIRST_DAYS
   const now = new Date()
   const from = new Date(now)
@@ -71,11 +79,12 @@ export async function syncHealth() {
   from.setDate(from.getDate() - (days - 1))
   // Sleep that ended this morning started last night, so look back one extra day.
   const sleepFrom = new Date(from.getTime() - 24 * 60 * 60 * 1000)
-  const [sleep, steps] = await Promise.all([
+  const [sleep, steps] = await within(Promise.all([
     Health.readSamples({ dataType: 'sleep', startDate: sleepFrom.toISOString(), endDate: now.toISOString(), limit: 1000 }),
     Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' }),
-  ])
-  const result = await api.syncHealth(toSyncBody(sleep.samples, steps.samples))
+  ]), 25, 'Reading from Health Connect took too long. Make sure Samsung Health is set to share sleep and steps with Health Connect, then try again.')
+  onStep('Sending to RepCheck…')
+  const result = await within(api.syncHealth(toSyncBody(sleep.samples, steps.samples)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
   writeLast(Date.now())
   return result
 }
