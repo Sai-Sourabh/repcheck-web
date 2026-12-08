@@ -132,7 +132,7 @@ function HealthConnectControls() {
                 <ul className="mt-1">
                   {sync.data.sources.apps.map((a) => <li key={a.name} className="flex justify-between gap-3"><span className="min-w-0 truncate">{a.name}</span><span className="num shrink-0">{a.steps.toLocaleString()}</span></li>)}
                 </ul>
-                <p className="mt-1 text-mute">Counting from: {sync.data.sources.used === 'watch' ? 'your watch (Samsung Health)' : sync.data.sources.used}. Apps are never added together.</p>
+                <p className="mt-1 text-mute">Counting from: {sync.data.sources.used === 'watch' ? 'your watch only' : sync.data.sources.used}. Apps are never added together.</p>
               </div>
             )}
           </>

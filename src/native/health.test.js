@@ -75,6 +75,14 @@ describe('one source per day', () => {
     ]
     expect(pickSteps(raw, buckets).map((d) => d.count)).toEqual([3100, 5000, 4200])
   })
+  it("counts only the watch's own records when Samsung Health also logs the phone", () => {
+    const raw = [
+      { sourceId: SAMSUNG_HEALTH, deviceType: 'watch', startDate: at(8, 9), value: 4484 },
+      { sourceId: SAMSUNG_HEALTH, deviceType: 'phone', startDate: at(8, 10), value: 148 },
+      { sourceId: GOOGLE_FIT, deviceType: 'phone', startDate: at(8, 9), value: 5000 },
+    ]
+    expect(pickSteps(raw, buckets)[1].count).toBe(4484)
+  })
 })
 
 it('names apps in plain words, never raw package ids', () => {
