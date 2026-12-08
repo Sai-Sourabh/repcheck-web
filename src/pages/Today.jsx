@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { ago, num, shortDate } from '../format'
+import { today as todayIso } from '../api/math'
 import { useAuth, useDraft } from '../store'
 import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
+import StepBuddy, { buddyMood } from '../components/StepBuddy'
 import { Async, Button, PageTitle, Panel } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
@@ -153,11 +155,40 @@ function ThisWeek({ next, streaks }) {
       {streaks && (
         <div className="mt-3 overflow-hidden rounded-[22px] bg-panel">
           <Row to="/activity" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
-          <Row to="/activity" label="Steps this week" value={`${num(streaks.steps.weekProgress, 0)} of ${num(streaks.steps.weekGoal, 0)}`} />
           <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />
         </div>
       )}
     </>
+  )
+}
+
+// ------------------------------------------------------------ steps
+
+const BUDDY_LINE = {
+  sleeping: 'Under 3k so far. Time for a walk?',
+  walking: 'On your way. Keep moving.',
+  sitting: 'Goal hit. Put your feet up.',
+}
+
+function StepsToday() {
+  const week = useQuery({ queryKey: ['steps-week'], queryFn: () => api.stepsWeek() })
+  if (!week.data) return null
+  const goal = Math.round(week.data.goal / 7 / 100) * 100
+  const steps = week.data.days.find((d) => d.date === todayIso())?.steps || 0
+  const pct = Math.min(1, steps / goal)
+  const mood = buddyMood(steps, goal)
+  return (
+    <Link to="/activity" className="press mt-3 flex items-center gap-4 rounded-[22px] bg-panel p-5">
+      <StepBuddy steps={steps} goal={goal} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold text-mute">Steps today</p>
+        <p className="num text-[34px] leading-tight font-bold">{num(steps, 0)}<span className="ml-1.5 text-base font-semibold tracking-normal text-mute">of {num(goal / 1000, 1)}k</span></p>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-plate-soft">
+          <div className={`h-full rounded-full ${mood === 'sitting' ? 'bg-up' : mood === 'walking' ? 'bg-same' : 'bg-down'}`} style={{ width: `${Math.max(3, pct * 100)}%`, transition: 'width 900ms cubic-bezier(.2,.8,.2,1)' }} />
+        </div>
+        <p className="mt-2 text-sm text-mute">{mood === 'sitting' ? BUDDY_LINE.sitting : `${num(goal - steps, 0)} to go. ${BUDDY_LINE[mood]}`}</p>
+      </div>
+    </Link>
   )
 }
 
@@ -255,11 +286,12 @@ export default function Today() {
         <section className="min-w-0">
           <SectionTitle>This week</SectionTitle>
           <ThisWeek next={next} streaks={streaks.data} />
+          <StepsToday />
         </section>
         <section className="min-w-0">
           <SectionTitle>Training year</SectionTitle>
           <Panel className="pt-4">
-            <p className="px-4 text-sm text-mute">One square per day. Darker means more weight moved.</p>
+            <p className="px-4 text-sm text-mute">One square per day. The stronger the blue, the more weight moved.</p>
             <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
           </Panel>
           <SectionTitle>Sleep</SectionTitle>
