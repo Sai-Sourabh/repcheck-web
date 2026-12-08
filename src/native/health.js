@@ -53,45 +53,60 @@ export function sourceName(id) {
   return last ? last.charAt(0).toUpperCase() + last.slice(1) : 'Other app'
 }
 
-/** Samsung Health counts the watch (and any app whose records come from a watch); Google Fit counts the phone. */
-const isWatch = (s) => s.sourceId === SAMSUNG_HEALTH || s.deviceType === 'watch' || /shealth|wear/i.test(s.sourceId || '')
-
-/** Steps per day per app, from raw Health Connect records. */
+/**
+ * Steps per day, split by what counted them. Health Connect tags each record with the device:
+ * a Galaxy Watch writes its own records (device "watch") and Samsung Health also writes the
+ * phone's pedometer (device "phone"), so taking every Samsung record over-counts the watch.
+ */
 export function stepsBySource(rawSamples) {
   const days = new Map()
   for (const s of rawSamples || []) {
     const day = localDate(new Date(s.startDate))
-    const key = isWatch(s) ? 'watch' : s.sourceId === GOOGLE_FIT ? 'fit' : 'other'
-    const d = days.get(day) || { watch: 0, fit: 0, other: 0, apps: {} }
-    d[key] += s.value || 0
-    d.apps[s.sourceId || 'unknown'] = (d.apps[s.sourceId || 'unknown'] || 0) + (s.value || 0)
+    const d = days.get(day) || { watchApps: {}, samsung: 0, fit: 0, other: 0, apps: {} }
+    const v = s.value || 0
+    if (s.deviceType === 'watch') d.watchApps[s.sourceId || 'unknown'] = (d.watchApps[s.sourceId || 'unknown'] || 0) + v
+    if (s.sourceId === SAMSUNG_HEALTH || /shealth/i.test(s.sourceId || '')) d.samsung += v
+    else if (s.sourceId === GOOGLE_FIT) d.fit += v
+    else d.other += v
+    const label = `${s.sourceId || 'unknown'}|${s.deviceType || ''}`
+    d.apps[label] = (d.apps[label] || 0) + v
     days.set(day, d)
   }
+  // One app's watch records only (the one with most), so two apps copying the same watch aren't added.
+  for (const d of days.values()) d.watch = Math.max(0, ...Object.values(d.watchApps))
   return days
 }
 
-/**
- * One source per day, never added together: the watch when it has steps that day,
- * otherwise Google Fit, otherwise Health Connect's own total.
- */
+/** Which count a day uses: watch-only records, else Samsung Health, else Google Fit, else Health Connect's total. */
+function choose(d, total) {
+  if (d?.watch > 0) return { used: 'watch', count: d.watch }
+  if (d?.samsung > 0) return { used: 'Samsung Health', count: d.samsung }
+  if (d?.fit > 0) return { used: 'Google Fit', count: d.fit }
+  return { used: 'Health Connect total', count: total || 0 }
+}
+
+/** One source per day, never added together. */
 export function pickSteps(rawSamples, buckets) {
   const days = stepsBySource(rawSamples)
   return (buckets || []).map((b) => {
     const date = localDate(new Date(b.startDate))
-    const d = days.get(date)
-    const count = d?.watch > 0 ? d.watch : d?.fit > 0 ? d.fit : (b.value || 0)
-    return { date, count: Math.round(count) }
+    return { date, count: Math.round(choose(days.get(date), b.value).count) }
   })
 }
 
-/** Today's steps by app, and which one was used, for the sync panel. */
+const DEVICE = { watch: 'watch', phone: 'phone' }
+
+/** Today's steps by app and device, and which one was used, for the sync panel. */
 export function todaySources(rawSamples) {
   const d = stepsBySource(rawSamples).get(localDate(new Date()))
   if (!d) return null
-  const used = d.watch > 0 ? 'watch' : d.fit > 0 ? 'Google Fit' : 'Health Connect total'
   const named = new Map()
-  for (const [id, steps] of Object.entries(d.apps)) named.set(sourceName(id), (named.get(sourceName(id)) || 0) + steps)
-  return { used, apps: [...named].map(([name, steps]) => ({ name, steps: Math.round(steps) })).sort((a, b) => b.steps - a.steps) }
+  for (const [label, steps] of Object.entries(d.apps)) {
+    const [id, device] = label.split('|')
+    const name = DEVICE[device] ? `${sourceName(id)} (${DEVICE[device]})` : sourceName(id)
+    named.set(name, (named.get(name) || 0) + steps)
+  }
+  return { used: choose(d).used, apps: [...named].map(([name, steps]) => ({ name, steps: Math.round(steps) })).sort((a, b) => b.steps - a.steps) }
 }
 
 /** Turns plugin results into the body POST /api/sync/health takes. */
