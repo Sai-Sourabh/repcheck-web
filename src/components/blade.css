@@ -1,12 +1,28 @@
-/* Off until it scrolls into view, then the blade extends from the hilt and hums. */
-.blade .blade-beam { transform: scaleX(0); }
-.blade.is-lit .blade-beam { animation: blade-ignite 420ms cubic-bezier(.2,.8,.2,1) forwards; }
-.blade .blade-glow { opacity: .35; filter: blur(3px); }
-.blade.is-lit .blade-glow { animation: blade-hum 2.4s ease-in-out 420ms infinite; }
-@keyframes blade-ignite { 0% { transform: scaleX(0); } 70% { transform: scaleX(1.06); } 100% { transform: scaleX(1); } }
-@keyframes blade-hum { 0%, 100% { opacity: .32; } 50% { opacity: .5; } }
-:root[data-theme="light"] .blade .blade-glow { opacity: .22; }
+/* Neon tube: one size everywhere. A bright band runs up it for green, down it for red. */
+.neon {
+  --c: var(--color-up);
+  position: relative; display: inline-block; flex: none;
+  width: 6px; height: 24px; border-radius: 3px; overflow: hidden;
+  background: color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 0 4px var(--c), 0 0 10px color-mix(in srgb, var(--c) 60%, transparent), 0 0 18px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.neon::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 60%;
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,.95), transparent);
+}
+.neon-up { --c: var(--color-up); }
+.neon-down { --c: var(--color-down); }
+.neon-same { --c: var(--color-same); }
+.neon-up::after { animation: neon-rise 1.3s linear infinite; }
+.neon-down::after { animation: neon-fall 1.3s linear infinite; }
+.neon-same::after { display: none; }
+.neon-same { animation: neon-glow 2.4s ease-in-out infinite; }
+@keyframes neon-rise { from { transform: translateY(170%); } to { transform: translateY(-100%); } }
+@keyframes neon-fall { from { transform: translateY(-100%); } to { transform: translateY(170%); } }
+@keyframes neon-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
+:root[data-theme="light"] .neon { background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 55%, transparent); }
 @media (prefers-reduced-motion: reduce) {
-  .blade .blade-beam, .blade.is-lit .blade-beam { animation: none; transform: none; }
-  .blade.is-lit .blade-glow { animation: none; }
+  .neon::after, .neon-same { animation: none; }
+  .neon-up::after { transform: translateY(-10%); }
+  .neon-down::after { transform: translateY(80%); }
 }
