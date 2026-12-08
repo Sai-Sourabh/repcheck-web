@@ -20,18 +20,19 @@ export function useStartFromDay() {
         focus: focusOf(day),
         exercises: day.exercises.map((e) => {
           const before = last.get(e.exerciseId)
-          // Pre-fill today's target (one more rep, or more weight), not a copy of last time.
+          // Today's target (one more rep, or more weight) shows as placeholders in the set inputs.
           const target = nextTarget(before, { targetReps: e.targetReps })
           return {
             exerciseId: e.exerciseId,
             targetReps: e.targetReps,
             sets: Array.from({ length: e.targetSets }, (_, i) => {
-              const aim = target?.sets[Math.min(i, target.sets.length - 1)]
+              // With a target, sets start empty: the inputs show today's target as grey placeholders.
+              if (target) return { weightKg: '', reps: '', cleanReps: '', holdSeconds: '', done: false }
               const match = before?.[Math.min(i, before.length - 1)]
               return {
-                weightKg: aim ? (aim.weightKg > 0 ? String(aim.weightKg) : '') : match?.weightKg > 0 ? String(match.weightKg) : '',
-                reps: String(aim ? aim.reps : e.targetReps), cleanReps: '',
-                holdSeconds: aim?.holdSeconds ? String(aim.holdSeconds) : match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
+                weightKg: match?.weightKg > 0 ? String(match.weightKg) : '',
+                reps: String(e.targetReps), cleanReps: '',
+                holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
               }
             }),
           }

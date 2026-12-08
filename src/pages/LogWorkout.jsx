@@ -91,19 +91,24 @@ function ExerciseBlock({ entry, exercise, previous }) {
 
   // Today's target from last time (one more rep, or more weight once every set hits the top).
   const target = previous ? nextTarget(previous.sets, { targetReps: entry.targetReps }) : null
-  const onTarget = target && entry.sets.length >= target.sets.length && target.sets.every((t, i) =>
-    String(t.weightKg || '') === String(entry.sets[i].weightKg || '') && String(t.reps) === String(entry.sets[i].reps))
-  const fillTarget = () => {
-    target.sets.forEach((t, i) => {
-      if (i >= entry.sets.length) addSet(entry.exerciseId)
-      if (entry.sets[i]?.done) return
-      updateSet(entry.exerciseId, i, { weightKg: t.weightKg > 0 ? String(t.weightKg) : '', reps: String(t.reps), holdSeconds: t.holdSeconds ? String(t.holdSeconds) : (entry.sets[i]?.holdSeconds ?? '') })
-    })
+  // Today's target for a set, shown as placeholders; ticking an empty set logs the target.
+  const aimFor = (i) => target?.sets[Math.min(i, target.sets.length - 1)]
+  const withAim = (set, i) => {
+    const aim = aimFor(i)
+    if (!aim) return set
+    return {
+      ...set,
+      weightKg: set.weightKg === '' && aim.weightKg > 0 ? String(aim.weightKg) : set.weightKg,
+      reps: set.reps === '' ? String(aim.reps) : set.reps,
+      holdSeconds: (set.holdSeconds ?? '') === '' && aim.holdSeconds ? String(aim.holdSeconds) : set.holdSeconds,
+    }
   }
 
   const toggle = (index, set) => {
-    if (!set.done && !filled(set, bw)) return
-    updateSet(entry.exerciseId, index, { done: !set.done })
+    if (set.done) { updateSet(entry.exerciseId, index, { done: false }); return }
+    const full = withAim(set, index)
+    if (!filled(full, bw)) return
+    updateSet(entry.exerciseId, index, { weightKg: full.weightKg, reps: full.reps, holdSeconds: full.holdSeconds, done: true })
     if (!set.done) startRest(restSeconds)
   }
 
@@ -125,13 +130,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
 
       {target && (
         <div className="mx-4 mt-3 rounded-xl bg-chalk px-3 py-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="num min-w-0 text-sm">
-              <span className="text-mute">Last time {target.last}. </span>
-              <span className="font-bold">Now do {target.now}.</span>
-            </p>
-            {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill</Button>}
-          </div>
+          <p className="num text-sm">Last time {target.last}</p>
           <p className="mt-2 rounded-lg bg-up-soft px-2.5 py-1.5 text-xs font-semibold text-up">By all means lift more if you can. Don't limit yourself, this is just a suggestion.</p>
         </div>
       )}
@@ -149,25 +148,25 @@ function ExerciseBlock({ entry, exercise, previous }) {
           return (
             <div key={index} className="contents">
               <span className="num text-lg font-bold text-mute">{index + 1}</span>
-              <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} placeholder={bw ? 'BW' : undefined}
+              <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} placeholder={aimFor(index)?.weightKg > 0 ? String(aimFor(index).weightKg) : bw ? 'BW' : undefined}
                 aria-label={bw ? `Set ${index + 1} extra weight in kg, empty for bodyweight` : `Set ${index + 1} weight in kg`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { weightKg: e.target.value })} />
-              <Input type="number" inputMode="numeric" min="1" step="1" value={set.reps} aria-label={`Set ${index + 1} reps`}
+              <Input type="number" inputMode="numeric" min="1" step="1" value={set.reps} placeholder={aimFor(index) ? String(aimFor(index).reps) : undefined} aria-label={`Set ${index + 1} reps`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { reps: e.target.value })} />
               {showHold && (
-                <Input type="number" inputMode="numeric" min="0" max="3600" step="1" value={set.holdSeconds ?? ''} placeholder="0"
+                <Input type="number" inputMode="numeric" min="0" max="3600" step="1" value={set.holdSeconds ?? ''} placeholder={aimFor(index)?.holdSeconds ? String(aimFor(index).holdSeconds) : '0'}
                   aria-label={`Set ${index + 1} seconds held`} className={`!px-2 ${tone}`}
                   onChange={(e) => updateSet(entry.exerciseId, index, { holdSeconds: e.target.value })} />
               )}
               <Input type="number" inputMode="numeric" min="0" max={set.reps || undefined} step="1" value={set.cleanReps ?? ''}
-                placeholder={set.reps || 'all'} aria-label={`Set ${index + 1} reps with good form`}
+                placeholder={set.reps || (aimFor(index) ? String(aimFor(index).reps) : 'all')} aria-label={`Set ${index + 1} reps with good form`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { cleanReps: e.target.value })} />
               <button type="button" onClick={() => toggle(index, set)} aria-pressed={set.done}
                 aria-label={`Mark set ${index + 1} ${set.done ? 'not done' : 'done'}`}
-                className={`press grid h-10 w-11 place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(set, bw) ? 'opacity-40' : ''}`}>
+                className={`press grid h-10 w-11 place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(withAim(set, index), bw) ? 'opacity-40' : ''}`}>
                 <Icon name="check" />
               </button>
               <button type="button" onClick={() => removeSet(entry.exerciseId, index)} aria-label={`Remove set ${index + 1}`}
