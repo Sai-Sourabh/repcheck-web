@@ -69,3 +69,18 @@ describe('plans with a day used twice', () => {
     expect(nextUp({ plans: [ABAB], sessions, today: '2026-12-10' }).day.name).toBe('Arms')
   })
 })
+
+describe('a workout that is not a plan day', () => {
+  const SAI6 = plan(['Chest & Triceps', 'Back & Biceps', 'Shoulders & Quads', 'Chest & Triceps', 'Back & Biceps', 'Shoulders & Hamstrings'])
+  it('6 days: an empty workout today counts as today, so tomorrow is next', () => {
+    const r = nextUp({ plans: [SAI6], sessions: [{ name: 'Workout', sessionDate: TUE }], today: TUE })
+    expect(r.status).toBe('done')
+    expect(r.day.name).toBe('Shoulders & Quads')
+    expect(r.when).toBe('Tomorrow')
+  })
+  it('order plans keep their place after a free workout', () => {
+    const r = nextUp({ plans: [UL4], sessions: [{ name: 'Upper A', sessionDate: MON }, { name: 'Arms', sessionDate: TUE }], today: TUE })
+    expect(r.status).toBe('done')
+    expect(r.day.name).toBe('Lower A')
+  })
+})

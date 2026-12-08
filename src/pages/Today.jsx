@@ -36,7 +36,7 @@ function UpNext({ next }) {
   const { plan, day, mode, status, when, missed, last } = next
   const label = status === 'rest' ? 'Rest day' : status === 'done' ? 'Done for today' : 'Up next'
   let why = null
-  if (mode === 'calendar' && missed.length) why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
+  if (mode === 'calendar' && missed.length && status === 'today') why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
   else if (mode === 'order' && last && status === 'today') why = `Last workout: ${last.name}, ${ago(last.sessionDate).toLowerCase()}. Your plan picks up where you left off.`
   const go = async () => { await startFromDay(plan, day); navigate('/log') }
   return (

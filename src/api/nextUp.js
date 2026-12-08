@@ -31,7 +31,8 @@ export function nextUp({ plans, sessions, today = todayIso() }) {
   const calendar = n >= CALENDAR_FROM
   const mine = (sessions || []).filter((s) => dayOf(plan, s) >= 0).sort((a, b) => (a.sessionDate < b.sessionDate ? 1 : -1))
   const last = mine[0] || null
-  const doneToday = mine.some((s) => s.sessionDate === today)
+  // Any workout today counts as today's training, planned or not (an empty workout, a swapped day).
+  const doneToday = (sessions || []).some((s) => s.sessionDate === today)
 
   // Which plan day each session was. When two days share a name (Chest twice a week),
   // take the first matching day after the one before it, so the order still moves forward.
