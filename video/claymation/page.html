@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#121212}
+canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920, FPS = 30;
+const cv = document.getElementById('c'), x = cv.getContext('2d');
+const RED = '#d42a2f', INK = '#121212';
+
+// ---------- timeline (seconds) ----------
+const SCENES = [
+  { id: 'clay1', t0: 0,  t1: 8,  kind: 'clay', dir: 'c1', capY: 1150, cap: 'Every app tracks everything.' },
+  { id: 'clay2', t0: 8,  t1: 16, kind: 'clay', dir: 'c2', capY: 1150, cap: 'Am I getting stronger?' },
+  { id: 'app1',  t0: 16, t1: 20, kind: 'app1', cap: 'Last time 8 reps.|Today, aim for 9.', tag: 'Targets worked out from your history' },
+  { id: 'clay3', t0: 20, t1: 28, kind: 'clay', dir: 'c3', capY: 1150, cap: 'One more rep.|Then more weight.', tag: 'Double progression, 6 to 12 reps' },
+  { id: 'app2',  t0: 28, t1: 32, kind: 'app2', cap: 'Green means stronger.', tag: '1RM vs last session, clean reps only' },
+  { id: 'clay4', t0: 32, t1: 40, kind: 'clay', dir: 'c4', capY: 1290, cap: 'Sleep and steps,|from your watch.', tag: 'Galaxy Watch through Health Connect' },
+  { id: 'app3',  t0: 40, t1: 44, kind: 'app3', cap: 'Recovery at a glance.', tag: 'Light or dark, your call' },
+  { id: 'bp1',   t0: 44, t1: 52, kind: 'bp1', cap: 'Phone → server → database', tag: 'React + Capacitor → Spring Boot → PostgreSQL' },
+  { id: 'bp2',   t0: 52, t1: 60, kind: 'bp2', cap: 'Only you can open your data.', tag: 'Health Connect sync, BCrypt passwords, signed JWT' },
+  { id: 'clay6', t0: 60, t1: 68, kind: 'clay', dir: 'c6', capY: 1150, cap: 'Know what to beat.|Lift. Go home.' },
+];
+const TOTAL = 68;
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = k => { k = clamp(k); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const out3 = k => 1 - Math.pow(1 - clamp(k), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const imgs = {};
+function load(src) {
+  if (imgs[src]) return imgs[src];
+  imgs[src] = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  return imgs[src];
+}
+function rr(px, py, w, h, r) { x.beginPath(); x.roundRect(px, py, w, h, r); }
+
+// caption pill: big line + optional small grey tag, top band (y >= 288)
+function caption(text, tag, lt, dur, y = 300) {
+  const a = out3(lt / 0.35) * (1 - clamp((lt - (dur - 0.25)) / 0.25));
+  if (a <= 0) return;
+  x.save(); x.globalAlpha = a;
+  const rise = (1 - out3(lt / 0.35)) * 24;
+  let fs = 74; x.font = `800 ${fs}px Inter`; x.textBaseline = 'alphabetic';
+  while (Math.max(...text.split('|').map(q => x.measureText(q).width)) > 940 && fs > 60) { fs -= 2; x.font = `800 ${fs}px Inter`; }
+  // wrap big text to 900px
+  const lines = [];
+  for (const para of text.split('|')) { let cur = '';
+    for (const w of para.split(' ')) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > 940 && cur) { lines.push(cur); cur = w; } else cur = t; }
+    lines.push(cur); }
+  let tw = Math.max(...lines.map(l => x.measureText(l).width));
+  x.font = '500 40px Inter'; const tagW = tag ? x.measureText(tag).width : 0;
+  const bw = Math.min(W - 40, Math.max(tw, tagW) + 80), lh = 88;
+  const bh = 40 + lines.length * lh + (tag ? 62 : 0) + 18;
+  const bx = (W - bw) / 2, by = y + rise;
+  x.fillStyle = 'rgba(14,14,14,0.88)'; rr(bx, by, bw, bh, 34); x.fill();
+  x.fillStyle = '#fff'; x.font = `800 ${fs}px Inter`; x.textAlign = 'center';
+  lines.forEach((l, i) => x.fillText(l, W / 2, by + 32 + 70 + i * lh));
+  if (tag) { x.font = '500 40px Inter'; x.fillStyle = '#b4b4b4'; x.fillText(tag, W / 2, by + 32 + 70 + (lines.length - 1) * lh + 72); }
+  x.restore();
+}
+
+// ---------- app inserts ----------
+async function drawCrop(src, sx, sy, sw, sh, cx, top, wDst, lt, dur, push = 0.04, radius = 36) {
+  const im = await load(src);
+  const s = 1 + push * ease(lt / dur);
+  const dw = wDst * s, dh = dw * sh / sw;
+  const dx = cx - dw / 2, dy = top - (dh - wDst * sh / sw) / 2;
+  x.save(); rr(dx, dy, dw, dh, radius * s); x.clip();
+  x.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); x.restore();
+  return { dx, dy, k: dw / sw };
+}
+function glowBox(gx, gy, gw, gh, a, color = RED) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha = a; x.strokeStyle = color; x.lineWidth = 7; x.shadowColor = color; x.shadowBlur = 24;
+  rr(gx, gy, gw, gh, 22); x.stroke(); x.restore();
+}
+async function app1(lt, dur) {
+  x.fillStyle = INK; x.fillRect(0, 0, W, H);
+  // crop: title to end of set 3 rows (source 1220x1546)
+  const r = await drawCrop('img/app1.png', 40, 40, 1140, 990, W / 2, 720, 1020, lt, dur);
+  // highlight 1: "Last time" box; highlight 2: reps column targets
+  const toD = (sx, sy) => [r.dx + (sx - 40) * r.k, r.dy + (sy - 40) * r.k];
+  const a1 = out3((lt - 0.4) / 0.3) * (1 - clamp((lt - 1.9) / 0.3));
+  let [p, q] = toD(92, 215); glowBox(p, q, 1040 * r.k, 280 * r.k, a1);
+  const a2 = out3((lt - 2.0) / 0.3);
+  [p, q] = toD(410, 595); glowBox(p, q, 232 * r.k, 425 * r.k, a2, '#3ecf6e');
+  caption(SC.cap, SC.tag, lt, dur);
+}
+async function app2(lt, dur) {
+  x.fillStyle = INK; x.fillRect(0, 0, W, H);
+  // source 1220x2441; crop workout card through Cable Curl + Preacher
+  const sx = 40, sy = 465, sw = 1140, sh = 1170;
+  const r = await drawCrop('img/app2.png', sx, sy, sw, sh, W / 2, 700, 1020, lt, dur);
+  const toD = (px, py) => [r.dx + (px - sx) * r.k, r.dy + (py - sy) * r.k];
+  // tubes column, red rows then green rows
+  const reds = [[930, 700], [930, 940], [990, 1420]], greens = [[930, 1180]];
+  const aR = out3((lt - 0.3) / 0.3) * (1 - clamp((lt - 1.9) / 0.3));
+  const aG = out3((lt - 2.0) / 0.3);
+  for (const [px, py] of reds) { const [p, q] = toD(px, py); glowBox(p, q, 260 * r.k, 110 * r.k, aR, '#ff5a52'); }
+  for (const [px, py] of greens) { const [p, q] = toD(px, py); glowBox(p, q, 260 * r.k, 110 * r.k, aG, '#3ecf6e'); }
+  caption(SC.cap, SC.tag, lt, dur);
+}
+async function app3(lt, dur) {
+  x.fillStyle = INK; x.fillRect(0, 0, W, H);
+  if (lt < 2) await drawCrop('img/steps.png', 40, 10, 1140, 1440, W / 2, 680, 980, lt, 2, 0.04, 44);
+  else await drawCrop('img/sleep.png', 40, 20, 1140, 1460, W / 2, 680, 980, lt - 2, 2, 0.04, 44);
+  caption(SC.cap, SC.tag, lt, dur);
+}
+
+// ---------- blueprint "under the hood" ----------
+const BP = '#0e3a6b', BPL = 'rgba(235,244,255,0.95)', BPD = 'rgba(235,244,255,0.35)';
+function bpBg() {
+  const g = x.createRadialGradient(W / 2, H * 0.55, 200, W / 2, H * 0.55, 1300);
+  g.addColorStop(0, '#15497f'); g.addColorStop(1, '#0a2a50'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,0.06)'; x.lineWidth = 2;
+  for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j <= H; j += 60) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+}
+// draw-on stroke: path drawn by progress k using dash
+function drawOn(k, fn, lw = 6, col = BPL) {
+  if (k <= 0) return;
+  x.save(); x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; x.lineCap = 'round';
+  x.setLineDash([3000 * clamp(k), 3000]); x.beginPath(); fn(); x.stroke(); x.restore();
+}
+function label(t1, t2, px, py, a, align = 'left') {
+  if (a <= 0) return; x.save(); x.globalAlpha = a; x.textAlign = align;
+  x.fillStyle = '#fff'; x.font = '800 50px Inter'; x.fillText(t1, px, py);
+  x.fillStyle = '#9fc4ef'; x.font = '600 38px Inter'; x.fillText(t2, px, py + 50); x.restore();
+}
+// machine positions
+const PH = { x: 250, y: 620, w: 230, h: 390 };   // phone
+const SV = { x: 210, y: 1130, w: 310, h: 270 };  // server
+const DB = { cx: 365, cy: 1560, rx: 170, ry: 48, h: 200 }; // database
+function phone(k, glow) {
+  drawOn(k, () => { rr(PH.x, PH.y, PH.w, PH.h, 36); }, 7);
+  drawOn(k, () => { rr(PH.x + 22, PH.y + 50, PH.w - 44, PH.h - 110, 10); }, 4);
+  if (glow) { x.save(); x.globalAlpha = glow.a; x.fillStyle = glow.c; rr(PH.x + 24, PH.y + 52, PH.w - 48, PH.h - 114, 10); x.fill(); x.restore(); }
+}
+function server(k, lights, lockOpen) {
+  drawOn(k, () => { rr(SV.x, SV.y, SV.w, SV.h, 18); }, 7);
+  drawOn(k, () => { for (let i = 1; i < 3; i++) { x.moveTo(SV.x + 20, SV.y + i * 90); x.lineTo(SV.x + SV.w - 20, SV.y + i * 90); } }, 3, BPD);
+  if (k >= 1) for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+    const on = lights > (r * 4 + c) / 12; x.fillStyle = on ? '#7dffb0' : 'rgba(255,255,255,0.25)';
+    x.beginPath(); x.arc(SV.x + 40 + c * 34, SV.y + 45 + r * 90, 9, 0, 7); x.fill();
+  }
+  // padlock on the right of the cabinet
+  const lx = SV.x + SV.w - 80, ly = SV.y + 150;
+  drawOn(k, () => { rr(lx - 34, ly, 68, 58, 10); }, 6);
+  drawOn(k, () => { const up = lockOpen * 26; x.moveTo(lx - 20, ly - up); x.lineTo(lx - 20, ly - 22 - up); x.arc(lx, ly - 22 - up, 20, Math.PI, 0); x.lineTo(lx + 20, ly - up); }, 6, lockOpen > 0.5 ? '#7dffb0' : BPL);
+}
+function database(k, turn) {
+  const { cx, cy, rx, ry, h } = DB;
+  drawOn(k, () => { x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); }, 7);
+  drawOn(k, () => { x.moveTo(cx - rx, cy); x.lineTo(cx - rx, cy + h); x.ellipse(cx, cy + h, rx, ry, 0, Math.PI, 0, true); x.lineTo(cx + rx, cy); }, 7);
+  drawOn(k, () => { for (let i = 1; i < 3; i++) { x.moveTo(cx - rx, cy + i * h / 3); x.ellipse(cx, cy + i * h / 3, rx, ry, 0, Math.PI, 0, true); } }, 3, BPD);
+  if (turn > 0) { x.save(); x.globalAlpha = 0.6 * Math.sin(Math.PI * clamp(turn)); x.fillStyle = '#7dffb0'; x.beginPath(); x.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, 7); x.fill(); x.restore(); }
+}
+function pipes(k) {
+  drawOn(k, () => { x.moveTo(PH.x + PH.w / 2, PH.y + PH.h + 6); x.lineTo(SV.x + SV.w / 2, SV.y - 6); }, 4, BPD);
+  drawOn(k, () => { x.moveTo(SV.x + SV.w / 2, SV.y + SV.h + 6); x.lineTo(DB.cx, DB.cy - DB.ry - 6); }, 4, BPD);
+}
+function envelope(px, py, a = 1, col = '#fff', key = false) {
+  if (a <= 0) return; x.save(); x.globalAlpha = a; x.translate(px, py);
+  x.fillStyle = col; rr(-46, -32, 92, 64, 8); x.fill();
+  x.strokeStyle = '#0e3a6b'; x.lineWidth = 4; x.beginPath(); x.moveTo(-46, -32); x.lineTo(0, 6); x.lineTo(46, -32); x.stroke();
+  if (key) { x.fillStyle = RED; rr(-30, -62, 60, 34, 6); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Inter'; x.textAlign = 'center'; x.fillText('KEY', 0, -38); }
+  x.restore();
+}
+function seal(px, py, a) { if (a <= 0) return; x.save(); x.globalAlpha = a; x.fillStyle = RED; x.beginPath(); x.arc(px + 30, py + 14, 18, 0, 7); x.fill(); x.restore(); }
+const path = (a, b, k) => [lerp(a[0], b[0], ease(k)), lerp(a[1], b[1], ease(k))];
+const P_PH = [PH.x + PH.w / 2, PH.y + PH.h / 2], P_SV = [SV.x + SV.w / 2 - 40, SV.y + SV.h / 2 + 50], P_DB = [DB.cx, DB.cy + 20];
+
+async function bp1(lt, dur) {
+  bpBg();
+  const k = (d) => clamp((lt - d) / 0.8);
+  pipes(k(0.6)); phone(k(0.2), lt > 6.6 ? { a: 0.8 * out3((lt - 6.6) / 0.3), c: '#3ecf6e' } : null);
+  const lights = clamp((lt - 2.4) / 0.8), lock = clamp((lt - 2.9) / 0.3) * (1 - clamp((lt - 4.2) / 0.3));
+  server(k(0.4), lights, lock); database(k(0.6), clamp((lt - 5.2) / 0.6));
+  label('YOUR PHONE', 'React + Capacitor', 560, PH.y + 170, out3((lt - 0.8) / 0.4));
+  label('SECURE SERVER', 'Spring Boot API', 590, SV.y + 120, out3((lt - 1.1) / 0.4));
+  label('DATABASE', 'PostgreSQL', 590, DB.cy + 90, out3((lt - 1.4) / 0.4));
+  // envelope journey
+  if (lt > 1.2 && lt < 2.4) envelope(...path(P_PH, P_SV, (lt - 1.2) / 1.2));
+  if (lt >= 2.4 && lt < 4.0) { envelope(...P_SV); seal(P_SV[0], P_SV[1], out3((lt - 3.3) / 0.2)); }
+  if (lt >= 4.0 && lt < 5.2) { const p = path(P_SV, P_DB, (lt - 4.0) / 1.2); envelope(...p, 1 - clamp((lt - 4.9) / 0.3)); seal(p[0], p[1], 1 - clamp((lt - 4.9) / 0.3)); }
+  if (lt >= 5.6 && lt < 6.8) envelope(...path(P_DB, P_PH, (lt - 5.6) / 1.2), 1 - clamp((lt - 6.5) / 0.3), '#c9ffd9');
+  caption(SC.cap, SC.tag, lt, dur);
+}
+// watch, top-left
+const WT = { cx: 840, cy: 720, r: 70 };
+function watch(k) {
+  drawOn(k, () => { x.arc(WT.cx, WT.cy, WT.r, 0, Math.PI * 2); }, 7);
+  drawOn(k, () => { x.moveTo(WT.cx - 34, WT.cy - WT.r); x.lineTo(WT.cx - 30, WT.cy - WT.r - 70); x.moveTo(WT.cx + 34, WT.cy - WT.r); x.lineTo(WT.cx + 30, WT.cy - WT.r - 70); x.moveTo(WT.cx - 34, WT.cy + WT.r); x.lineTo(WT.cx - 30, WT.cy + WT.r + 70); x.moveTo(WT.cx + 34, WT.cy + WT.r); x.lineTo(WT.cx + 30, WT.cy + WT.r + 70); }, 6);
+}
+async function bp2(lt, dur) {
+  bpBg();
+  pipes(1); phone(1, lt > 1.9 && lt < 2.7 ? { a: 0.7 * Math.sin(Math.PI * (lt - 1.9) / 0.8), c: '#9fd8ff' } : null);
+  const lights = clamp((lt - 4.3) / 0.7), lock = clamp((lt - 5.0) / 0.25) * (1 - clamp((lt - 7.2) / 0.25));
+  server(1, lights, lock); database(1, clamp((lt - 6.4) / 0.6));
+  watch(clamp(lt / 0.8));
+  label('WATCH', 'Health Connect', WT.cx, WT.cy + 190, out3((lt - 0.3) / 0.4), 'center');
+  label('ONLY YOUR KEY', 'Signed JWT, BCrypt', 590, SV.y + 120, out3((lt - 3.0) / 0.4));
+  // two beads arc watch -> phone
+  for (const [i, col] of [[0, '#5fe3d0'], [1, '#b69cff']]) {
+    const kk = clamp((lt - 0.6 - i * 0.35) / 1.2); if (kk <= 0 || kk >= 1) continue;
+    const e = ease(kk), sx = WT.cx - 40, sy = WT.cy + 40, ex = P_PH[0] + 30, ey = P_PH[1] - 40;
+    const bx = lerp(sx, ex, e), by = lerp(sy, ey, e) - Math.sin(Math.PI * e) * 160;
+    x.save(); x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 30; x.beginPath(); x.arc(bx, by, 20, 0, 7); x.fill(); x.restore();
+  }
+  // envelope with key: phone -> server
+  if (lt > 2.8 && lt < 4.2) envelope(...path(P_PH, P_SV, (lt - 2.8) / 1.4), 1, '#fff', true);
+  if (lt >= 4.2 && lt < 6.2) envelope(...P_SV, 1, '#fff', lt < 4.9);
+  if (lt >= 6.2 && lt < 7.2) envelope(...path(P_SV, P_DB, (lt - 6.2) / 1.0), 1 - clamp((lt - 6.9) / 0.3));
+  caption(SC.cap, SC.tag, lt, dur);
+}
+
+// ---------- clay ----------
+async function clay(lt, dur, s) {
+  const n = Math.min(240, Math.max(1, Math.floor(lt * FPS) + 1));
+  let im = null;
+  try { im = await load(`fr/${s.dir}/${String(n).padStart(4, '0')}.jpg`); } catch (e) { im = null; }
+  if (im) x.drawImage(im, 0, 0, W, H);
+  else { x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = '700 60px Inter'; x.textAlign = 'center'; x.fillText('Clay 1 pending', W / 2, H / 2); }
+  if (s.id === 'clay2') {
+    // logo lands as "So I built RepCheck" is said (~13.6 s)
+    const la = out3((lt - 5.6) / 0.35);
+    if (la > 0) {
+      caption('', null, 0, 1); // no-op
+      const wm = await load('img/wordmark.png');
+      x.save(); x.globalAlpha = la; x.fillStyle = 'rgba(14,14,14,0.9)'; rr(90, 1260, 900, 230, 40); x.fill();
+      const ww = 780 * (0.92 + 0.08 * la), wh = ww * 486 / 2560; x.drawImage(wm, (W - ww) / 2, 1375 - wh / 2, ww, wh); x.restore();
+    }
+    caption(s.cap, s.tag, lt, 5.4, s.capY);
+    return;
+  }
+  if (s.id === 'clay6') {
+    caption(s.cap, s.tag, lt, 4.0, s.capY);
+    const la = out3((lt - 4.0) / 0.5);
+    if (la > 0) {
+      const wm = await load('img/wordmark.png');
+      x.save(); x.globalAlpha = la; x.fillStyle = 'rgba(14,14,14,0.9)'; rr(90, 1110, 900, 330, 40); x.fill();
+      const ww = 780, wh = ww * 486 / 2560; x.drawImage(wm, (W - ww) / 2, 1140, ww, wh);
+      x.fillStyle = '#fff'; x.font = '700 56px Inter'; x.textAlign = 'center'; x.fillText('Link in the comments', W / 2, 1380); x.restore();
+    }
+    return;
+  }
+  caption(s.cap, s.tag, lt, dur, s.capY || 300);
+}
+
+let SC = null;
+async function render(t) {
+  const s = SCENES.find(q => t >= q.t0 && t < q.t1) || SCENES[SCENES.length - 1];
+  SC = s; const lt = t - s.t0, dur = s.t1 - s.t0;
+  x.setLineDash([]); x.globalAlpha = 1; x.shadowBlur = 0; x.textAlign = 'left';
+  if (s.kind === 'clay') await clay(lt, dur, s);
+  else if (s.kind === 'app1') await app1(lt, dur);
+  else if (s.kind === 'app2') await app2(lt, dur);
+  else if (s.kind === 'app3') await app3(lt, dur);
+  else if (s.kind === 'bp1') await bp1(lt, dur);
+  else if (s.kind === 'bp2') await bp2(lt, dur);
+  return s.id;
+}
+window.render = render; window.SCENES = SCENES;
+</script></body></html>

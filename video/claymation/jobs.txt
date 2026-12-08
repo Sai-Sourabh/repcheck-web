@@ -1,0 +1,9 @@
+clay2 8 16
+app1 16 20
+clay3 20 28
+app2 28 32
+clay4 32 40
+app3 40 44
+bp1 44 52
+bp2 52 60
+clay6 60 68
