@@ -4,6 +4,7 @@ import { DEMO } from '../api'
 import { resetDemo } from '../api/demo'
 import { useDraft } from '../store'
 import ModeToggle from './ThemePicker'
+import { FlagHost } from './Flag'
 import { useHealthAutoSync } from '../native/health'
 
 const icon = (d) => (
@@ -61,6 +62,8 @@ export default function Layout({ children }) {
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-32 md:px-8 md:pt-6">{children}</main>
+
+      <FlagHost />
 
       {/* Frosted tab bar floating above the content, on every screen size. */}
       <nav aria-label="Main"

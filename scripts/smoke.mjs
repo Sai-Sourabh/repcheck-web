@@ -44,6 +44,10 @@ try {
     await p.getByRole('button', { name: 'Duplicate day' }).click()
     await p.getByRole('button', { name: 'Move day earlier' }).click()
   })
+  await run('shows a flag when the next set starts', phone, async (p) => {
+    await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
+    await p.getByRole('status').filter({ hasText: /\w/ }).first().waitFor({ timeout: 3000 })
+  })
   await run('switches dark and light mode', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: /Switch to (light|dark) mode/ }).first().click()
   })

@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { ago, num, shortDate } from '../format'
-import { useAuth, useDraft } from '../store'
+import { useAuth, useDraft, usePrefs } from '../store'
 import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
+import { Pennant, homeLine } from '../components/Flag'
 import { Async, Button, PageTitle, Panel } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
@@ -173,11 +174,13 @@ export default function Today() {
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items }) : null
   const [open, setOpen] = useState(null)
   const first = user?.displayName?.split(' ')[0]
+  const flags = usePrefs((s) => s.flags)
 
   return (
     <div>
       <p className="text-[15px] font-semibold text-mute">{todayLong()}</p>
       <PageTitle>{first ? `Hey ${first.charAt(0).toUpperCase()}${first.slice(1)}` : 'Today'}</PageTitle>
+      {flags !== false && <div className="mt-3"><Pennant>{homeLine(next)}</Pennant></div>}
 
       {next ? <UpNext next={next} /> : (
         <Panel className="mt-5 p-5">
