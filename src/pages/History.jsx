@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { kg, plural, setText, shortDate } from '../format'
+import Blade from '../components/Blade'
 import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
 
 const PAGE = 15
@@ -82,8 +83,8 @@ export default function History() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   {w.prCount > 0 && <span className="num rounded bg-plate px-1.5 py-0.5 text-sm font-bold text-on-plate">{w.prCount} PR</span>}
-                  {w.upCount > 0 && <span className="num inline-flex items-center gap-0.5 rounded bg-up-soft px-1.5 py-0.5 text-sm font-bold text-up" aria-label={`${w.upCount} up`}><Icon name="up" className="h-3.5 w-3.5" />{w.upCount}</span>}
-                  {w.downCount > 0 && <span className="num inline-flex items-center gap-0.5 rounded bg-down-soft px-1.5 py-0.5 text-sm font-bold text-down" aria-label={`${w.downCount} down`}><Icon name="down" className="h-3.5 w-3.5" />{w.downCount}</span>}
+                  {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
+                  {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
                 </span>
               </button>
               {open === w.id && <Detail id={w.id} />}
