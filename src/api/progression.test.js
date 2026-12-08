@@ -13,6 +13,11 @@ describe('beat this: 6 to 12 reps', () => {
       { set: 2, text: '10 kg × 11', change: '+1 rep' },
       { set: 3, text: '10 kg × 10', change: '+1 rep' },
     ])
+    expect(t.last).toBe('10 kg × 10, 10, 9')
+    expect(t.now).toBe('10 kg × 11, 11, 10')
+  })
+  it('groups mixed weights in one line', () => {
+    expect(nextTarget([s(82.5, 6), s(82.5, 6), s(82.5, 5)]).now).toBe('82.5 kg × 6, 6 and 80 kg × 6')
   })
   it('leaves sets already at 12 alone', () => {
     const t = nextTarget([s(40, 12), s(40, 11), s(40, 10)])

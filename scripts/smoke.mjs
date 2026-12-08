@@ -56,7 +56,7 @@ try {
   })
   await run('shows a Beat this target on a plan workout', phone, async (p) => {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
-    await p.getByText('Beat this').first().waitFor({ timeout: 10000 })
+    await p.getByText(/Now do/).first().waitFor({ timeout: 10000 })
   })
   await run('switches dark and light mode', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: /Switch to (light|dark) mode/ }).first().click()

@@ -113,7 +113,9 @@ function ExerciseBlock({ entry, exercise, previous }) {
         <div className="min-w-0">
           <h2 className="text-[22px] leading-6 font-semibold">{exercise?.name || 'Exercise'}</h2>
           <p className="mt-1 text-sm text-mute">
-            {previous
+            {previous && target
+              ? null
+              : previous
               ? `Last time (${ago(previous.sessionDate)}): ${previous.sets.map(setText).join(', ')}`
               : `First time logging this. ${titleCase(exercise?.muscleGroup)}.`}
           </p>
@@ -123,23 +125,13 @@ function ExerciseBlock({ entry, exercise, previous }) {
 
       {target && (
         <div className="mx-4 mt-3 rounded-xl bg-chalk px-3 py-2.5">
-          <div className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold text-mute">Beat this</span>
-              <span className="block text-base leading-tight font-bold">{target.headline}</span>
-            </span>
-            {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill target</Button>}
+          <div className="flex items-center justify-between gap-3">
+            <p className="num min-w-0 text-sm">
+              <span className="text-mute">Last time {target.last}. </span>
+              <span className="font-bold">Now do {target.now}.</span>
+            </p>
+            {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill</Button>}
           </div>
-          <ul className="num mt-2 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1 text-sm">
-            {target.rows.map((row) => (
-              <li key={row.set} className="contents">
-                <span className="text-mute">Set {row.set}</span>
-                <span className={row.change ? 'font-semibold' : ''}>{row.text}</span>
-                <span className={row.change ? (target.kind === 'lower' ? 'font-semibold text-down' : 'font-semibold text-up') : ''}>{row.change}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-mute">{target.detail}</p>
           <p className="mt-2 rounded-lg bg-up-soft px-2.5 py-1.5 text-xs font-semibold text-up">By all means lift more if you can. Don't limit yourself, this is just a suggestion.</p>
         </div>
       )}
