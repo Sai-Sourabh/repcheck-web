@@ -42,11 +42,10 @@ export function nextTarget(lastSets) {
     return done('hold', next, () => '+5 s', 'Hold 5 seconds longer', 'Five seconds more on every set.')
   }
 
-  // Bodyweight: one more rep on the set that had the fewest.
+  // Bodyweight: one more rep on every set.
   if (sets.every((s) => s.w === 0)) {
-    const i = sets.reduce((best, s, k) => (s.r < sets[best].r ? k : best), 0)
-    const next = sets.map((s, k) => (k === i ? { ...s, r: s.r + 1 } : s))
-    return done('rep', next, (s, p) => (s.r > p.r ? '+1 rep' : ''), `One more rep on set ${i + 1}`, 'Match the other sets.')
+    const next = sets.map((s) => ({ ...s, r: s.r + 1 }))
+    return done('rep', next, () => '+1 rep', 'One more rep on every set', 'Same as last time, plus one rep on each set.')
   }
 
   // Too heavy: any weighted set under 6 clean reps drops one step and aims for 6.
@@ -68,9 +67,10 @@ export function nextTarget(lastSets) {
       `You did ${HIGH} reps on every set. Add weight and aim for ${LOW} or more.`)
   }
 
-  // One more rep on the first set that's under 12.
-  const i = sets.findIndex((s) => s.r < HIGH)
-  const next = sets.map((s, k) => (k === i ? { ...s, r: s.r + 1 } : s))
-  return done('rep', next, (s, p) => (s.r > p.r ? '+1 rep' : ''), `One more rep on set ${i + 1}`,
-    `Same weight. Match last time on the other sets. ${HIGH} reps on every set means add weight.`)
+  // One more rep on every set that's under 12.
+  const up = sets.map((s, i) => (s.r < HIGH ? i + 1 : 0)).filter(Boolean)
+  const next = sets.map((s) => (s.r < HIGH ? { ...s, r: s.r + 1 } : s))
+  return done('rep', next, (s, p) => (s.r > p.r ? '+1 rep' : ''),
+    up.length === sets.length ? 'One more rep on every set' : `One more rep on ${list(up)}`,
+    `Same weight. ${HIGH} reps on every set means add weight.`)
 }
