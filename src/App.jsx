@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
+import { lazyPage } from './lib/lazyPage'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DEMO, api } from './api'
@@ -14,8 +15,8 @@ import Plans from './pages/Plans'
 import { Loading } from './components/ui'
 
 // Chart-heavy pages load on demand to keep the first paint light.
-const Progress = lazy(() => import('./pages/Progress'))
-const Activity = lazy(() => import('./pages/Activity'))
+const Progress = lazyPage(() => import('./pages/Progress'))
+const Activity = lazyPage(() => import('./pages/Activity'))
 
 // A crash in one page shows its error there; moving to another page clears it.
 function Safe({ children }) {
