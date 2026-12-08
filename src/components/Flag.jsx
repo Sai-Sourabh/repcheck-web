@@ -6,23 +6,6 @@ import { usePrefs } from '../store'
 // Swallowtail pennant: the notch on the right makes it read as a flag, not a button.
 const PENNANT = 'polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%)'
 
-/** Home-screen pennant. Unfurls from the left once when the page opens. */
-export function Pennant({ children }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const el = ref.current; if (!el) return
-    const s = spring({ from: 0, to: 1, response: 0.55, damping: 0.9, onUpdate: (v) => { el.style.transform = `scaleX(${Math.max(0, v)})` } })
-    return () => s.stop()
-  }, [children])
-  return (
-    <div ref={ref} style={{ clipPath: PENNANT, transformOrigin: '0 50%', transform: 'scaleX(0)' }}
-      className="inline-flex items-center gap-2.5 bg-solid py-2.5 pr-10 pl-3.5 text-on-solid">
-      <span aria-hidden="true" className="h-5 w-[3px] rounded-full bg-on-solid/60" />
-      <span className="text-[17px] font-bold tracking-tight">{children}</span>
-    </div>
-  )
-}
-
 // ------------------------------------------------------------ pop-up flag
 
 export const useFlag = create((set) => ({
@@ -64,21 +47,5 @@ export function FlagHost() {
 
 // ------------------------------------------------------------ lines
 
-const pick = (list, seed) => list[Math.abs(seed) % list.length]
-const daySeed = () => Math.floor(Date.now() / 86400000)
-
-export const SET_LINES = ['Make every rep count.', 'Clean reps only.', 'Control the weight.', 'Full range. Every rep.', 'Own this set.']
-export const FIRST_SET_LINES = ['Clean reps only.', 'Warm up. Then go to work.']
-export const LAST_SET_LINES = ['Last set. Leave nothing.', 'Last set. Make it the best one.']
-export const HOME_LINES = ['Train hard or go home.', 'Beat last time.', 'Show up. Add a rep.', 'Small wins, every week.', 'No easy sets today.', 'Earn the plate.']
-
-/** Home-screen line for today, matched to what today is. */
-export function homeLine(next) {
-  if (next?.status === 'rest') return 'Rest is part of the plan.'
-  if (next?.status === 'done') return 'Good work. Recover well.'
-  if (next && /leg|quad|hamstring|glute|lower/i.test(next.day?.name || '')) return 'Never skip leg day.'
-  return pick(HOME_LINES, daySeed())
-}
-
-let counter = 0
-export const setLine = (kind) => pick(kind === 'last' ? LAST_SET_LINES : kind === 'first' ? FIRST_SET_LINES : SET_LINES, counter++ + daySeed())
+/** The flag line for the set about to start. */
+export const setLine = (kind) => (kind === 'last' ? 'Last set. Clean good reps only.' : 'Clean good reps only.')

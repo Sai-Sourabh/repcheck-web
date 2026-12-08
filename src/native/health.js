@@ -54,10 +54,10 @@ const writeLast = (t) => { try { localStorage.setItem(LAST_SYNC, String(t)) } ca
 export const lastSyncedAt = () => readLast() || null
 
 export async function healthStatus() {
-  const Health = await health()
-  const availability = await within(Health.isAvailable(), 8, NO_ANSWER)
+  const Health = await within(health(), 8, `${NO_ANSWER} (Step: loading the Health Connect link.)`)
+  const availability = await within(Health.isAvailable(), 8, `${NO_ANSWER} (Step: checking Health Connect is installed.)`)
   if (!availability.available) return { available: false, reason: availability.reason, connected: false }
-  const auth = await within(Health.checkAuthorization({ read: READ }), 8, NO_ANSWER)
+  const auth = await within(Health.checkAuthorization({ read: READ }), 8, `${NO_ANSWER} (Step: checking permissions.)`)
   return { available: true, connected: READ.every((t) => auth.readAuthorized.includes(t)) }
 }
 

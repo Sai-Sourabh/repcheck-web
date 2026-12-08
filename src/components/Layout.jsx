@@ -50,13 +50,13 @@ export default function Layout({ children }) {
   return (
     <div id="page-root" className="min-h-dvh bg-chalk">
       {DEMO && (
-        <div className="flex items-center justify-between gap-3 bg-panel px-4 py-2 text-sm text-mute">
+        <div className="flex items-center justify-between gap-3 bg-panel px-4 pt-[calc(env(safe-area-inset-top)+8px)] pb-2 text-sm text-mute">
           <span>Demo data, saved in this browser only.</span>
           <button type="button" onClick={reset} className="shrink-0 font-semibold text-ink underline underline-offset-2">Reset demo</button>
         </div>
       )}
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-4 md:px-8 md:pt-6">
+      <header className={`mx-auto flex w-full max-w-5xl items-center justify-between px-4 ${DEMO ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'} md:px-8 md:pt-[calc(env(safe-area-inset-top)+24px)]`}>
         <Logo />
         <ModeToggle />
       </header>
