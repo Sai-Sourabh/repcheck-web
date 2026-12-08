@@ -1,67 +1,76 @@
-// "Beat this": what to aim for today, from what you did last time.
-// Double progression: same weight, one more rep, until every set at that weight reaches the
-// top of the rep range; then add a small amount of weight and go back to the bottom of the range.
+// "Beat this": what to aim for today, set by set, from what you did last time.
+// Rep range is 6 to 12. Under 6 reps: the weight is too heavy, drop it.
+// Under 12: same weight, one more rep. 12 on every set: add weight and start again at 6.
+
+export const LOW = 6
+export const HIGH = 12
 
 const n = (v) => (v === '' || v == null ? 0 : Number(v) || 0)
 const effective = (s) => (s.cleanReps === '' || s.cleanReps == null ? n(s.reps) : Math.min(n(s.reps), n(s.cleanReps)))
 const kg = (w) => `${Number(w.toFixed(2))}`
-
-/** "40 kg × 12" when every set is the same, else "82.5 kg × 6, 6, 6, 4". */
-function repsHeadline(sets, top) {
-  const reps = sets.filter((s) => s.w === top).map((s) => s.r)
-  return `${kg(top)} kg × ${new Set(reps).size === 1 ? reps[0] : reps.join(', ')}`
-}
 
 /** The smallest sensible jump: 2.5 kg on most lifts, less on light dumbbells and cables. */
 export function weightStep(w) {
   return w >= 20 ? 2.5 : w >= 8 ? 2 : 1
 }
 
-/** Rep range from the plan's target reps: 12 -> 8 to 12. Free workouts use 8 to 12. */
-export function repRange(targetReps) {
-  const upper = Math.max(5, Number(targetReps) || 12)
-  return { lower: Math.max(3, upper - 4), upper }
-}
+const list = (ids) => (ids.length === 1 ? `set ${ids[0]}` : `sets ${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`)
 
 /**
  * Today's target from last time's sets. Returns null the first time.
- * { kind: 'rep' | 'weight' | 'hold', sets: [{ weightKg, reps, holdSeconds }], headline, detail }
+ * { kind: 'rep' | 'weight' | 'lower' | 'hold',
+ *   sets: [{ weightKg, reps, holdSeconds }],
+ *   rows: [{ set, text, change }],   // one line per set, change is '' when it's the same as last time
+ *   headline, detail }
  */
-export function nextTarget(lastSets, { targetReps } = {}) {
+export function nextTarget(lastSets) {
   const sets = (lastSets || []).map((s) => ({ w: n(s.weightKg), r: effective(s), h: n(s.holdSeconds) })).filter((s) => s.r > 0)
   if (!sets.length) return null
-  const { lower, upper } = repRange(targetReps)
-  const top = Math.max(...sets.map((s) => s.w))
-  const out = (list) => list.map((s) => ({ weightKg: s.w, reps: s.r, holdSeconds: s.h || null }))
+  const out = (xs) => xs.map((s) => ({ weightKg: s.w, reps: s.r, holdSeconds: s.h || null }))
+  const done = (kind, next, change, headline, detail) => ({
+    kind, sets: out(next), headline, detail,
+    rows: next.map((s, i) => ({
+      set: i + 1,
+      text: s.h && kind === 'hold' ? `${s.h} s` : s.w > 0 ? `${kg(s.w)} kg × ${s.r}` : `${s.r} reps`,
+      change: change(s, sets[i]),
+    })),
+  })
 
   // Holds (planks, back extension holds): five seconds more on every set.
   if (sets.every((s) => s.h > 0)) {
     const next = sets.map((s) => ({ ...s, h: s.h + 5 }))
-    return { kind: 'hold', sets: out(next), headline: `${next[0].h} s hold`, detail: 'Five seconds longer on every set.' }
+    return done('hold', next, () => '+5 s', 'Hold 5 seconds longer', 'Five seconds more on every set.')
   }
 
   // Bodyweight: one more rep on the set that had the fewest.
-  if (top === 0) {
+  if (sets.every((s) => s.w === 0)) {
     const i = sets.reduce((best, s, k) => (s.r < sets[best].r ? k : best), 0)
     const next = sets.map((s, k) => (k === i ? { ...s, r: s.r + 1 } : s))
-    return { kind: 'rep', sets: out(next), headline: `${next[i].r} reps`, detail: `One more rep on set ${i + 1}.` }
+    return done('rep', next, (s, p) => (s.r > p.r ? '+1 rep' : ''), `One more rep on set ${i + 1}`, 'Match the other sets.')
   }
 
-  const atTop = sets.filter((s) => s.w === top)
-  if (atTop.every((s) => s.r >= upper)) {
+  // Too heavy: any weighted set under 6 clean reps drops one step and aims for 6.
+  const heavy = sets.map((s, i) => (s.w > 0 && s.r < LOW ? i + 1 : 0)).filter(Boolean)
+  if (heavy.length) {
+    const next = sets.map((s) => (s.w > 0 && s.r < LOW ? { ...s, w: Math.max(0, s.w - weightStep(s.w)), r: LOW } : s))
+    const first = next[heavy[0] - 1]
+    return done('lower', next, (s, p) => (s.w < p.w ? `was ${kg(p.w)} kg` : ''),
+      `Lower the weight on ${list(heavy)}`,
+      `Under ${LOW} reps is too heavy. Use ${kg(first.w)} kg and get at least ${LOW} reps.`)
+  }
+
+  // Every set at 12 or more: add weight and start again at 6.
+  const top = Math.max(...sets.map((s) => s.w))
+  if (sets.every((s) => s.r >= HIGH)) {
     const w = top + weightStep(top)
-    const next = sets.map((s) => ({ ...s, w, r: lower }))
-    return {
-      kind: 'weight', sets: out(next), headline: `${kg(w)} kg × ${lower}`,
-      detail: `You hit ${upper} on every set at ${kg(top)} kg. Add weight and build back up from ${lower} reps.`,
-    }
+    const next = sets.map((s) => ({ ...s, w, r: LOW }))
+    return done('weight', next, () => '', `Go up to ${kg(w)} kg`,
+      `You did ${HIGH} reps on every set. Add weight and aim for ${LOW} or more.`)
   }
 
-  // One more rep on the first set at the top weight that's still below the top of the range.
-  const i = sets.findIndex((s) => s.w === top && s.r < upper)
+  // One more rep on the first set that's under 12.
+  const i = sets.findIndex((s) => s.r < HIGH)
   const next = sets.map((s, k) => (k === i ? { ...s, r: s.r + 1 } : s))
-  return {
-    kind: 'rep', sets: out(next), headline: repsHeadline(next, top),
-    detail: `Same weight, one more rep on set ${i + 1}. At ${upper} reps on every set, add weight.`,
-  }
+  return done('rep', next, (s, p) => (s.r > p.r ? '+1 rep' : ''), `One more rep on set ${i + 1}`,
+    `Same weight. Match last time on the other sets. ${HIGH} reps on every set means add weight.`)
 }

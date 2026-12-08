@@ -122,13 +122,24 @@ function ExerciseBlock({ entry, exercise, previous }) {
       </div>
 
       {target && (
-        <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl bg-chalk px-3 py-2.5">
-          <span className="min-w-0">
-            <span className="block text-xs font-semibold text-mute">{target.kind === 'weight' ? 'Beat this: add weight' : 'Beat this'}</span>
-            <span className="num block text-lg leading-tight font-bold">{target.headline}</span>
-            <span className="block text-xs text-mute">{target.detail}</span>
-          </span>
-          {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill target</Button>}
+        <div className="mx-4 mt-3 rounded-xl bg-chalk px-3 py-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-mute">Beat this</span>
+              <span className="block text-base leading-tight font-bold">{target.headline}</span>
+            </span>
+            {!onTarget && <Button size="sm" variant="quiet" className="shrink-0" onClick={fillTarget}>Fill target</Button>}
+          </div>
+          <ul className="num mt-2 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1 text-sm">
+            {target.rows.map((row) => (
+              <li key={row.set} className="contents">
+                <span className="text-mute">Set {row.set}</span>
+                <span className={row.change ? 'font-semibold' : ''}>{row.text}</span>
+                <span className={row.change ? (target.kind === 'lower' ? 'font-semibold text-down' : 'font-semibold text-up') : ''}>{row.change}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-mute">{target.detail}</p>
         </div>
       )}
 
