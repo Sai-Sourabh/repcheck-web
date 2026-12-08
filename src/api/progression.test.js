@@ -4,15 +4,20 @@ import { nextTarget, weightStep } from './progression'
 const s = (weightKg, reps, extra = {}) => ({ weightKg, reps, ...extra })
 
 describe('beat this: 6 to 12 reps', () => {
-  it('adds a rep on the first set under 12, set by set', () => {
+  it('adds a rep on every set under 12, set by set', () => {
     const t = nextTarget([s(10, 10), s(10, 10), s(10, 9)])
     expect(t.kind).toBe('rep')
-    expect(t.headline).toBe('One more rep on set 1')
+    expect(t.headline).toBe('One more rep on every set')
     expect(t.rows).toEqual([
       { set: 1, text: '10 kg × 11', change: '+1 rep' },
-      { set: 2, text: '10 kg × 10', change: '' },
-      { set: 3, text: '10 kg × 9', change: '' },
+      { set: 2, text: '10 kg × 11', change: '+1 rep' },
+      { set: 3, text: '10 kg × 10', change: '+1 rep' },
     ])
+  })
+  it('leaves sets already at 12 alone', () => {
+    const t = nextTarget([s(40, 12), s(40, 11), s(40, 10)])
+    expect(t.headline).toBe('One more rep on sets 2 and 3')
+    expect(t.rows[0].change).toBe('')
   })
   it('adds weight once every set hits 12, and starts again at 6', () => {
     const t = nextTarget([s(40, 12), s(40, 12), s(40, 12)])
@@ -36,9 +41,9 @@ describe('beat this: 6 to 12 reps', () => {
     expect(weightStep(5)).toBe(1)
     expect(nextTarget([s(10, 12), s(10, 12)]).headline).toBe('Go up to 12 kg')
   })
-  it('bodyweight: one more rep on the weakest set', () => {
+  it('bodyweight: one more rep on every set', () => {
     const t = nextTarget([s('', 10), s('', 7)])
-    expect(t.rows[1]).toEqual({ set: 2, text: '8 reps', change: '+1 rep' })
+    expect(t.rows.map((r) => r.text)).toEqual(['11 reps', '8 reps'])
   })
   it('holds: five seconds longer', () => {
     expect(nextTarget([s('', 1, { holdSeconds: 30 })]).rows[0]).toEqual({ set: 1, text: '35 s', change: '+5 s' })
