@@ -8,6 +8,7 @@ import { useAuth } from '../store'
 import { useColorMode } from '../components/ThemePicker'
 import { usePrefs } from '../store'
 import { SleepPanel, WatchSyncPanel } from './Sleep'
+import StepBuddy from '../components/StepBuddy'
 import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
 const ACTIVITIES = ['WALK', 'RUN', 'CYCLE', 'SWIM', 'OTHER']
@@ -25,36 +26,38 @@ function Steps() {
 
   return (
     <Panel>
-      <PanelHead title="Steps this week" />
+      <PanelHead title="Steps" />
       <Async query={week}>
         {(data) => {
-          const daily = data.goal / 7
-          const left = Math.max(0, data.goal - data.totalSteps)
-          const pct = Math.min(1, data.totalSteps / data.goal)
+          const daily = Math.round(data.goal / 7 / 100) * 100
           const todayIso = today()
-          const daysLeft = data.days.filter((d) => d.date >= todayIso).length
-          const perDay = daysLeft ? Math.ceil(left / daysLeft / 100) * 100 : 0
+          const todaySteps = data.days.find((d) => d.date === todayIso)?.steps || 0
+          const left = Math.max(0, daily - todaySteps)
+          const pct = Math.min(1, todaySteps / daily)
           const peak = Math.max(daily * 1.25, ...data.days.map((d) => d.steps))
           const tone = (steps) => (steps >= daily ? 'bg-up' : steps >= daily * 0.6 ? 'bg-same' : 'bg-down')
           const R = 58, C = 2 * Math.PI * R
           return (
             <div className="grid gap-6 px-4 pb-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-              {/* Week ring */}
-              <div className="relative mx-auto h-40 w-40" role="progressbar" aria-label="Weekly steps" aria-valuemin={0} aria-valuemax={data.goal} aria-valuenow={Math.min(data.totalSteps, data.goal)}>
-                <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
-                  <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-plate-soft)" strokeWidth="14" />
-                  <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-up)" strokeWidth="14" strokeLinecap="round"
-                    strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)' }} />
-                </svg>
-                <div className="absolute inset-0 grid place-content-center text-center">
-                  <span className="num text-[28px] leading-none font-bold"><CountUp value={data.totalSteps} digits={0} /></span>
-                  <span className="mt-1 text-xs text-mute">of {num(data.goal, 0)}</span>
+              {/* Today's ring, with the step buddy beside it */}
+              <div className="flex items-center justify-center gap-3">
+                <div className="relative h-40 w-40" role="progressbar" aria-label="Steps today" aria-valuemin={0} aria-valuemax={daily} aria-valuenow={Math.min(todaySteps, daily)}>
+                  <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
+                    <circle cx="70" cy="70" r={R} fill="none" stroke="var(--color-plate-soft)" strokeWidth="14" />
+                    <circle cx="70" cy="70" r={R} fill="none" stroke={todaySteps >= daily ? 'var(--color-up)' : todaySteps >= 3000 ? 'var(--color-same)' : 'var(--color-down)'} strokeWidth="14" strokeLinecap="round"
+                      strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)' }} />
+                  </svg>
+                  <div className="absolute inset-0 grid place-content-center text-center">
+                    <span className="num text-[28px] leading-none font-bold"><CountUp value={todaySteps} digits={0} /></span>
+                    <span className="mt-1 text-xs text-mute">of {num(daily, 0)} today</span>
+                  </div>
                 </div>
+                <StepBuddy steps={todaySteps} goal={daily} className="h-24 w-28" />
               </div>
 
               <div className="min-w-0">
-                <p className="font-semibold">{left === 0 ? 'Goal hit. This week counts toward your streak.' : `${num(left, 0)} to go`}</p>
-                {left > 0 && <p className="text-sm text-mute">{daysLeft ? `About ${num(perDay, 0)} a day for the ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left.` : 'Week over.'}</p>}
+                <p className="font-semibold">{left === 0 ? 'Goal hit for today. Put your feet up.' : `${num(left, 0)} to go today`}</p>
+                <p className="text-sm text-mute">This week, day by day.</p>
                 {/* Daily bars against the daily target */}
                 <div className="relative mt-4 h-32" aria-hidden="true">
                   <div className="absolute inset-x-0 border-t border-dashed border-mute/60" style={{ bottom: `${(daily / peak) * 100}%` }}>

@@ -1,0 +1,31 @@
+/* Walking: legs and arms swing in opposite pairs, body bobs twice per stride, ground slides back. */
+.sb-leg-a, .sb-arm-b { animation: sb-swing 0.9s ease-in-out infinite alternate; }
+.sb-leg-b, .sb-arm-a { animation: sb-swing 0.9s ease-in-out infinite alternate-reverse; }
+.sb-bob { animation: sb-bob 0.45s ease-in-out infinite alternate; }
+.sb-ground { animation: sb-ground 0.9s linear infinite; }
+@keyframes sb-swing { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+@keyframes sb-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes sb-ground { to { stroke-dashoffset: 28; } }
+
+/* Sitting: slow breathing, an occasional nod, a tick that pops in once. */
+.sb-breathe { animation: sb-breathe 3.2s ease-in-out infinite; }
+.sb-nod { animation: sb-nod 6s ease-in-out infinite; }
+.sb-check { transform-box: fill-box; transform-origin: center; animation: sb-pop 0.6s cubic-bezier(.2,.8,.2,1.4) both 0.3s; }
+@keyframes sb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+@keyframes sb-nod { 0%, 80%, 100% { transform: rotate(0); } 88% { transform: rotate(8deg); } }
+@keyframes sb-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Sleeping: slow chest rise, Zs drift up and fade one after another. */
+.sb-breathe-slow { animation: sb-breathe 4s ease-in-out infinite; }
+.sb-z { opacity: 0; animation: sb-z 3s ease-out infinite; }
+.sb-z2 { animation-delay: 1s; }
+.sb-z3 { animation-delay: 2s; }
+@keyframes sb-z { 0% { opacity: 0; transform: translate(0, 6px); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(10px, -14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-leg-a, .sb-arm-b { animation: none; transform: rotate(-20deg); }
+  .sb-leg-b, .sb-arm-a { animation: none; transform: rotate(20deg); }
+  .sb-bob, .sb-ground, .sb-breathe, .sb-nod, .sb-breathe-slow { animation: none; }
+  .sb-check { animation: none; }
+  .sb-z { animation: none; opacity: .8; }
+}
