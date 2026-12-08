@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { reloadForUpdate } from './lib/lazyPage'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { DEMO } from './api'
 import { useAuth } from './store'
@@ -49,3 +50,6 @@ createRoot(document.getElementById('root')).render(
     )}
   </React.StrictMode>,
 )
+
+// A preload for an old release failed: reload once to get the new one.
+window.addEventListener('vite:preloadError', (event) => { if (reloadForUpdate()) event.preventDefault() })
