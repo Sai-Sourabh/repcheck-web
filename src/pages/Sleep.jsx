@@ -26,7 +26,7 @@ function LastNight({ night, week }) {
         </span>
       </div>
       <div className="text-sm text-mute">
-        <p><span className="font-semibold text-ink">{hoursMinutes(night.asleepMinutes)}</span> asleep, {clock(night.bedTime)} to {clock(night.wakeTime)}</p>
+        <p><span className="font-semibold text-ink">{hoursMinutes(night.asleepMinutes)}</span> asleep out of {hoursMinutes(Math.round((new Date(night.wakeTime) - new Date(night.bedTime)) / 60000))} in bed, {clock(night.bedTime)} to {clock(night.wakeTime)}</p>
         <p>
           {night.deepMinutes != null
             ? `Deep ${hoursMinutes(night.deepMinutes)}, REM ${hoursMinutes(night.remMinutes)}, awake ${night.awakeMinutes} min`

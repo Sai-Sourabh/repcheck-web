@@ -192,8 +192,9 @@ function SleepCard() {
           </span>
         </div>
         <span className="text-right text-sm text-mute">
-          <span className="block font-semibold text-ink">{hoursMinutes(last.asleepMinutes)}</span>
-          {clockTime(last.bedTime)} to {clockTime(last.wakeTime)}
+          <span className="block font-semibold text-ink">{hoursMinutes(last.asleepMinutes)} asleep</span>
+          <span className="block">{hoursMinutes(Math.round((new Date(last.wakeTime) - new Date(last.bedTime)) / 60000))} in bed, {last.awakeMinutes} min awake</span>
+          <span className="block">{clockTime(last.bedTime)} to {clockTime(last.wakeTime)}</span>
         </span>
       </div>
       <div className="mt-4 flex h-16 items-end gap-1" aria-label={`Last ${recent.length} nights`}>
