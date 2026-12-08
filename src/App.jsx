@@ -17,6 +17,7 @@ import { Loading } from './components/ui'
 // Chart-heavy pages load on demand to keep the first paint light.
 const Progress = lazyPage(() => import('./pages/Progress'))
 const Activity = lazyPage(() => import('./pages/Activity'))
+const Admin = lazyPage(() => import('./pages/Admin'))
 
 // A crash in one page shows its error there; moving to another page clears it.
 function Safe({ children }) {
@@ -35,6 +36,9 @@ export default function App() {
   useEffect(() => {
     if (me.data) setUser(me.data)
   }, [me.data, setUser])
+
+  const { pathname } = useLocation()
+  if (pathname === '/admin') return <Suspense fallback={<Loading />}><Admin /></Suspense>
 
   if (!signedIn) {
     return (
