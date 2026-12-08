@@ -140,6 +140,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
             ))}
           </ul>
           <p className="mt-2 text-xs text-mute">{target.detail}</p>
+          <p className="mt-1.5 text-xs font-semibold">Just a suggestion. If you can lift more, go for it.</p>
         </div>
       )}
 
