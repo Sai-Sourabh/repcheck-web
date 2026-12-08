@@ -25,7 +25,7 @@ const NAV = [
 ]
 
 export function Logo() {
-  return <Wordmark className="h-[22px] w-auto" />
+  return <Wordmark className="h-[22px] w-auto text-[#d42a2f]" />
 }
 
 export default function Layout({ children }) {
