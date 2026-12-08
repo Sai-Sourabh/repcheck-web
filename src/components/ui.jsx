@@ -1,3 +1,4 @@
+import Blade from './Blade'
 import { useEffect, useRef, useState } from 'react'
 import { num } from '../format'
 
@@ -69,24 +70,12 @@ const ARROW = {
   SAME: { tone: 'bg-same-soft text-same', label: 'Same', path: 'M1.5 4.75h9v2.5h-9z' },
 }
 
-/** The stock-ticker chip: green up, red down, amber dash for no change. */
+/** Change since last time, drawn as a glowing blade (see Blade). */
 export function Delta({ direction, pct, size = 'md', text }) {
   if (direction === 'NEW' || !ARROW[direction]) {
-    return <span className="inline-flex h-6 items-center rounded px-1.5 text-xs font-semibold text-mute ring-1 ring-line">First log</span>
+    return <span className="inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-semibold whitespace-nowrap text-mute ring-1 ring-line">First log</span>
   }
-  const arrow = ARROW[direction]
-  const big = size === 'lg'
-  return (
-    <span
-      className={`num inline-flex items-center gap-1 rounded font-bold ${arrow.tone} ${big ? 'h-8 px-2.5 text-lg' : 'h-6 px-1.5 text-[15px]'}`}
-      aria-label={`${arrow.label}${text ? `, ${text}` : pct != null ? ` ${Math.abs(pct)} percent` : ''}`}
-    >
-      <svg viewBox="0 0 12 12" className={big ? 'h-3.5 w-3.5' : 'h-3 w-3'} aria-hidden="true">
-        <path d={arrow.path} fill="currentColor" />
-      </svg>
-      {text ? <span>{text}</span> : pct != null && <span>{num(Math.abs(pct), 1)}%</span>}
-    </span>
-  )
+  return <Blade direction={direction} pct={pct} text={text} size={size} />
 }
 
 const STROKE = { UP: 'var(--color-up)', DOWN: 'var(--color-down)', SAME: 'var(--color-same)', NEW: 'var(--color-mute)' }

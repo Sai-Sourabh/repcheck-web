@@ -1,0 +1,12 @@
+/* Off until it scrolls into view, then the blade extends from the hilt and hums. */
+.blade .blade-beam { transform: scaleX(0); }
+.blade.is-lit .blade-beam { animation: blade-ignite 420ms cubic-bezier(.2,.8,.2,1) forwards; }
+.blade .blade-glow { opacity: .35; filter: blur(3px); }
+.blade.is-lit .blade-glow { animation: blade-hum 2.4s ease-in-out 420ms infinite; }
+@keyframes blade-ignite { 0% { transform: scaleX(0); } 70% { transform: scaleX(1.06); } 100% { transform: scaleX(1); } }
+@keyframes blade-hum { 0%, 100% { opacity: .32; } 50% { opacity: .5; } }
+:root[data-theme="light"] .blade .blade-glow { opacity: .22; }
+@media (prefers-reduced-motion: reduce) {
+  .blade .blade-beam, .blade.is-lit .blade-beam { animation: none; transform: none; }
+  .blade.is-lit .blade-glow { animation: none; }
+}
