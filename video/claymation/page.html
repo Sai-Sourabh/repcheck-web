@@ -98,8 +98,9 @@ async function app2(lt, dur) {
   const toD = (px, py) => [r.dx + (px - sx) * r.k, r.dy + (py - sy) * r.k];
   // tubes column, red rows then green rows
   const reds = [[930, 700], [930, 940], [990, 1420]], greens = [[930, 1180]];
-  const aR = out3((lt - 0.3) / 0.3) * (1 - clamp((lt - 1.9) / 0.3));
-  const aG = out3((lt - 2.0) / 0.3);
+  // voice: "Green means..." from ~0.4 s, "Red means you're not" from ~2.3 s
+  const aG = out3((lt - 0.35) / 0.3) * (1 - clamp((lt - 2.0) / 0.25));
+  const aR = out3((lt - 2.25) / 0.3);
   for (const [px, py] of reds) { const [p, q] = toD(px, py); glowBox(p, q, 260 * r.k, 110 * r.k, aR, '#ff5a52'); }
   for (const [px, py] of greens) { const [p, q] = toD(px, py); glowBox(p, q, 260 * r.k, 110 * r.k, aG, '#3ecf6e'); }
   caption(SC.cap, SC.tag, lt, dur);
