@@ -37,6 +37,7 @@ function useNow(active) {
 function StartScreen() {
   const templates = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const { startFromDay, busy } = useStartFromDay()
+  const start = useDraft((s) => s.start)
 
   return (
     <div className="space-y-4">

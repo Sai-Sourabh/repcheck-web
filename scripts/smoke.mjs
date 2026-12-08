@@ -1,0 +1,54 @@
+// Clicks through the app in demo mode and fails on any page error.
+// Run after `npm run build`: node scripts/smoke.mjs
+import { chromium } from 'playwright'
+import { spawn } from 'node:child_process'
+
+const PORT = 4179, BASE = `http://localhost:${PORT}`
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+let failed = false
+const fail = (msg) => { failed = true; console.error(`✗ ${msg}`) }
+
+try {
+  for (let i = 0; i < 40; i++) { try { await fetch(BASE); break } catch { await wait(250) } }
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
+  const run = async (name, viewport, steps) => {
+    const page = await browser.newPage({ viewport })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    try { await steps(page) } catch (e) { errors.push(e.message) }
+    if (errors.length) fail(`${name}: ${errors.join(' | ')}`); else console.log(`✓ ${name}`)
+    await page.close()
+  }
+  const phone = { width: 390, height: 844 }, desktop = { width: 1440, height: 900 }
+
+  for (const path of ['/', '/log', '/history', '/progress', '/plans', '/activity']) {
+    await run(`opens ${path}`, desktop, async (p) => { await p.goto(BASE + path); await p.waitForTimeout(1200) })
+  }
+  await run('starts an empty workout', phone, async (p) => {
+    await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
+    await p.getByText(/add exercise/i).first().waitFor({ timeout: 3000 })
+  })
+  await run('starts a workout from Up next', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: /^Start / }).first().click()
+    await p.waitForURL('**/log', { timeout: 4000 })
+  })
+  await run('opens and closes a lift sheet', phone, async (p) => {
+    await p.goto(BASE); await p.waitForTimeout(1200)
+    await p.locator('button:has-text("Bench press")').first().click()
+    await p.getByRole('dialog').waitFor({ timeout: 3000 })
+    await p.keyboard.press('Escape'); await p.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 })
+  })
+  await run('duplicates and moves a plan day', phone, async (p) => {
+    await p.goto(`${BASE}/plans`); await p.getByRole('button', { name: 'Edit' }).first().click()
+    await p.getByRole('button', { name: 'Duplicate day' }).click()
+    await p.getByRole('button', { name: 'Move day earlier' }).click()
+  })
+  await run('switches dark and light mode', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: /Switch to (light|dark) mode/ }).first().click()
+  })
+  await browser.close()
+} finally {
+  server.kill()
+}
+process.exit(failed ? 1 : 0)
