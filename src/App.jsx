@@ -1,9 +1,10 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DEMO, api } from './api'
 import { useAuth } from './store'
 import Layout from './components/Layout'
+import ErrorBoundary from './components/ErrorBoundary'
 import { useApplyTheme } from './components/ThemePicker'
 import Auth from './pages/Auth'
 import Today from './pages/Today'
@@ -15,6 +16,12 @@ import { Loading } from './components/ui'
 // Chart-heavy pages load on demand to keep the first paint light.
 const Progress = lazy(() => import('./pages/Progress'))
 const Activity = lazy(() => import('./pages/Activity'))
+
+// A crash in one page shows its error there; moving to another page clears it.
+function Safe({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+}
 
 export default function App() {
   const token = useAuth((s) => s.token)
@@ -39,12 +46,12 @@ export default function App() {
     <Layout>
       <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/" element={<Today />} />
-        <Route path="/log" element={<LogWorkout />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/progress" element={<Progress />} />
-        <Route path="/plans" element={<Plans />} />
-        <Route path="/activity" element={<Activity />} />
+        <Route path="/" element={<Safe><Today /></Safe>} />
+        <Route path="/log" element={<Safe><LogWorkout /></Safe>} />
+        <Route path="/history" element={<Safe><History /></Safe>} />
+        <Route path="/progress" element={<Safe><Progress /></Safe>} />
+        <Route path="/plans" element={<Safe><Plans /></Safe>} />
+        <Route path="/activity" element={<Safe><Activity /></Safe>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

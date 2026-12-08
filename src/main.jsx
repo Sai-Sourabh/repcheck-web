@@ -41,7 +41,7 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {persister ? (
       <PersistQueryClientProvider client={queryClient}
-        persistOptions={{ persister, maxAge: WEEK, buster: 'v1', dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' } }}>
+        persistOptions={{ persister, maxAge: WEEK, buster: 'v2', dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && q.queryKey[0] !== 'health-status' } }}>
         {app}
       </PersistQueryClientProvider>
     ) : (

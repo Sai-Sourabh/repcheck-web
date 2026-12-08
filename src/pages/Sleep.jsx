@@ -102,9 +102,10 @@ const IPHONE_STEPS = [
 
 function HealthConnectControls() {
   const queryClient = useQueryClient()
-  const status = useQuery({ queryKey: ['health-status'], queryFn: healthStatus })
+  const status = useQuery({ queryKey: ['health-status'], queryFn: healthStatus, retry: false, gcTime: 0 })
   const connect = useMutation({ mutationFn: connectHealth, onSuccess: () => status.refetch() })
-  const sync = useMutation({ mutationFn: syncHealth, onSuccess: () => invalidateAfterSync(queryClient) })
+  const [step, setStep] = useState(null)
+  const sync = useMutation({ mutationFn: () => syncHealth(setStep), onSuccess: () => invalidateAfterSync(queryClient), onSettled: () => setStep(null) })
   const last = lastSyncedAt()
   return (
     <div className="mt-2 space-y-3">
@@ -123,6 +124,7 @@ function HealthConnectControls() {
               <Button size="sm" onClick={() => sync.mutate()} disabled={sync.isPending}>{sync.isPending ? 'Syncing…' : 'Sync now'}</Button>
               <Button variant="quiet" size="sm" onClick={() => openHealthSettings()}>Health Connect settings</Button>
             </div>
+            {sync.isPending && step && <p className="text-sm text-mute" role="status">{step}</p>}
             {sync.isSuccess && <Notice tone="ok">Synced {sync.data.nights.length} {sync.data.nights.length === 1 ? 'night' : 'nights'} and {sync.data.stepsDays} days of steps.</Notice>}
           </>
         )}
