@@ -269,13 +269,29 @@ input[type="number"]::-webkit-inner-spin-button {
   }
 }
 
-/* The round Start button on Today: a soft ring breathes out from it to invite the tap. */
-.start-ring { position: relative; box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5); }
-.start-ring::after {
-  content: ''; position: absolute; inset: -6px; border-radius: 9999px;
-  border: 3px solid var(--color-ink); opacity: 0;
-  animation: start-ring 2.4s var(--ease-out) infinite;
+/* The round Start button on Today, ringed by a green lightsaber blade:
+   a steady glowing ring that hums, with a white-hot streak running round it clockwise. */
+.start-ring {
+  --saber: #3dff6e; --saber-core: #f2fff5;
+  position: relative; box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5);
 }
-.start-ring:disabled::after { animation: none; }
-@keyframes start-ring { 0% { transform: scale(.96); opacity: .35; } 100% { transform: scale(1.14); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .start-ring::after { animation: none; } }
+.start-ring::after {        /* the blade: always on, a faint hum */
+  content: ''; position: absolute; inset: -9px; border-radius: 9999px; pointer-events: none;
+  border: 3px solid color-mix(in srgb, var(--saber) 85%, white);
+  box-shadow: 0 0 6px var(--saber), 0 0 16px color-mix(in srgb, var(--saber) 70%, transparent),
+              0 0 30px color-mix(in srgb, var(--saber) 35%, transparent), inset 0 0 8px color-mix(in srgb, var(--saber) 55%, transparent);
+  animation: saber-hum 2.6s ease-in-out infinite;
+}
+.start-ring::before {       /* the streak: a bright core that sweeps clockwise */
+  content: ''; position: absolute; inset: -14px; border-radius: 9999px; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 50%, color-mix(in srgb, var(--saber) 35%, transparent) 70%, var(--saber) 88%, var(--saber-core) 97%, transparent 99%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 15px), #000 calc(100% - 11px), #000 calc(100% - 2px), transparent 100%);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 15px), #000 calc(100% - 11px), #000 calc(100% - 2px), transparent 100%);
+  filter: brightness(1.15) saturate(1.2);
+  animation: saber-spin 1.8s linear infinite;
+}
+.start-ring:disabled::before { animation-duration: 4s; }
+:root[data-theme="light"] .start-ring { --saber: #0fbf45; --saber-core: #7dffa6; }
+@keyframes saber-spin { to { transform: rotate(360deg); } }   /* positive angle = clockwise */
+@keyframes saber-hum { 0%, 100% { opacity: 1; } 47% { opacity: .9; } 50% { opacity: .78; } 53% { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) { .start-ring::before, .start-ring::after { animation: none; } }
