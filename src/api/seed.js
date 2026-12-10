@@ -27,6 +27,7 @@ const PLAN = {
   Pull: [
     ['Deadlift', 110, 0.012, 3, 5, 2.5, 'up'],
     ['Barbell Row', 60, 0.01, 4, 8, 2.5, 'up'],
+    ['Pull Up', 5, 0.03, 3, 8, 2.5, 'up'],
     ['Lat Pulldown', 55, 0.01, 3, 10, 2.5, 'flat'],
     ['Face Pull', 20, 0.01, 3, 15, 2.5, 'up'],
     ['Barbell Curl', 27.5, 0.008, 3, 10, 2.5, 'dip'],

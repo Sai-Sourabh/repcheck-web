@@ -22,7 +22,16 @@
 .sb-z3 { animation-delay: 2s; }
 @keyframes sb-z { 0% { opacity: 0; transform: translate(0, 6px); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(10px, -14px); } }
 
+/* Slouching: a slow, heavy sway, the head hangs lower now and then, a sigh drifts off. */
+.sb-sway { animation: sb-sway 3.6s ease-in-out infinite; }
+.sb-droop { animation: sb-droop 4.8s ease-in-out infinite; }
+.sb-sigh { opacity: 0; animation: sb-z 4.8s ease-out infinite 1.6s; }
+@keyframes sb-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes sb-droop { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg) translateY(2px); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .sb-sway, .sb-droop { animation: none; }
+  .sb-sigh { animation: none; opacity: .7; }
   .sb-leg-a, .sb-arm-b { animation: none; transform: rotate(-20deg); }
   .sb-leg-b, .sb-arm-a { animation: none; transform: rotate(20deg); }
   .sb-bob, .sb-ground, .sb-breathe, .sb-nod, .sb-breathe-slow { animation: none; }
