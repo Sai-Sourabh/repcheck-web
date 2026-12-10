@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../api'
 import { kg, plural, setText, shortDate } from '../format'
 import Blade from '../components/Blade'
+import WorkoutStats from '../components/WorkoutStats'
 import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
 
 const PAGE = 15
@@ -74,18 +75,19 @@ export default function History() {
           {items.map((w) => (
             <li key={w.id} className="border-b border-line last:border-0">
               <button type="button" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}
-                className="grid w-full grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-chalk/60">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{w.name || 'Workout'}</span>
-                  <span className="block truncate text-sm text-mute">
-                    {shortDate(w.sessionDate)}, {plural(w.setCount, 'set')}, {kg(w.totalVolumeKg)}{w.durationMinutes ? `, ${w.durationMinutes} min` : ''}
+                className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-chalk/60">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{w.name || 'Workout'}</span>
+                    <span className="block truncate text-sm text-mute">{shortDate(w.sessionDate)}</span>
+                  </span>
+                  {/* green = lifts that went up, red = lifts that went down; PRs show inside the workout */}
+                  <span className="flex items-center gap-1.5">
+                    {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
+                    {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
                   </span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  {w.prCount > 0 && <span className="num rounded bg-plate px-1.5 py-0.5 text-sm font-bold text-on-plate">{w.prCount} PR</span>}
-                  {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
-                  {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
-                </span>
+                <WorkoutStats sets={w.setCount} volumeKg={w.totalVolumeKg} minutes={w.durationMinutes} />
               </button>
               {open === w.id && <Detail id={w.id} />}
             </li>
