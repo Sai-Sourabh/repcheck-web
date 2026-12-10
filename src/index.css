@@ -136,8 +136,12 @@ input[type="number"], td, .tabular {
   outline: 2px solid var(--color-plate);
   outline-offset: 2px;
 }
-input, select, textarea, button {
+input, select, textarea {
   font: inherit;
+}
+/* In the base layer so a button's own text classes (size, weight) win over it. */
+@layer base {
+  button { font: inherit; }
 }
 /* 16px inputs stop iOS zooming the page when a field is focused. */
 input, select, textarea {
