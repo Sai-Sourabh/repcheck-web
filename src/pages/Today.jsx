@@ -9,7 +9,7 @@ import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
-import StepBuddy, { buddyMood } from '../components/StepBuddy'
+import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
 import { nextUp, weekLine } from '../api/nextUp'
@@ -39,22 +39,21 @@ function UpNext({ next }) {
   if (mode === 'calendar' && missed.length && status === 'today') why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
   else if (mode === 'order' && last && status === 'today') why = `Last workout: ${last.name}, ${ago(last.sessionDate).toLowerCase()}. Your plan picks up where you left off.`
   const go = async () => { await startFromDay(plan, day); navigate('/log') }
+  const startLabel = draftActive ? 'Resume workout' : `Start ${day.name}`
   return (
-    <Panel className="mt-5 p-5">
+    <Panel className="mt-5 flex flex-col items-center p-6 text-center">
       <p className="text-[13px] font-semibold text-mute">{label}{status !== 'today' && ` · ${when}`}</p>
-      <p className="mt-0.5 text-2xl leading-tight font-bold tracking-tight">{day.name}</p>
-      {day.exercises.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5">
-          {day.exercises.map((e) => <li key={e.exerciseId} className="rounded-full bg-plate-soft px-3 py-1 text-sm">{e.exerciseName}</li>)}
-        </ul>
-      )}
-      {why && <p className="mt-3 text-sm text-mute">{why}</p>}
-      <div className="mt-4 grid gap-2">
-        {draftActive
-          ? <Link to="/log"><Button size="lg" className="w-full">Resume workout</Button></Link>
-          : <Button size="lg" className="w-full" disabled={busy !== null || day.exercises.length === 0} onClick={go}>{busy ? 'Starting…' : `Start ${day.name}`}</Button>}
-        <Link to="/log" className="py-1 text-center text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
-      </div>
+      <p className="mt-0.5 text-[28px] leading-tight font-bold tracking-tight">{day.name}</p>
+      {draftActive
+        ? <Link to="/log" aria-label={startLabel} className="start-ring press mt-6 grid h-44 w-44 place-items-center rounded-full bg-ink text-[30px] font-bold tracking-tight text-chalk">Resume</Link>
+        : (
+          <button type="button" aria-label={startLabel} onClick={go} disabled={busy !== null || day.exercises.length === 0}
+            className="start-ring press mt-6 grid h-44 w-44 place-items-center rounded-full bg-ink text-[34px] font-bold tracking-tight text-chalk disabled:opacity-50">
+            {busy ? 'Starting…' : 'Start'}
+          </button>
+        )}
+      {why && <p className="mt-5 text-sm text-mute">{why}</p>}
+      <Link to="/log" className="press mt-4 rounded-full bg-plate-soft px-4 py-2 text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
     </Panel>
   )
 }
@@ -194,7 +193,7 @@ function ThisWeek({ next, streaks }) {
 // ------------------------------------------------------------ steps
 
 const BUDDY_LINE = {
-  sleeping: 'Under 3k so far. Time for a walk?',
+  slouching: 'Under 3k so far. Time for a walk?',
   walking: 'On your way. Keep moving.',
   sitting: 'Goal hit. Put your feet up.',
 }
@@ -243,27 +242,24 @@ function SleepCard() {
   const tallest = Math.max(600, ...recent.map((n) => n.asleepMinutes))
   return (
     <Link to="/activity" className="press block rounded-[22px] bg-panel p-5">
-      <div className="flex items-end justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <span className={`num text-[52px] leading-none font-bold ${band.text}`}>{last.score}</span>
-          <span>
-            <span className={`block font-semibold ${band.text}`}>{band.label}</span>
-            <span className="block text-sm text-mute">{shortDate(last.date)}</span>
-          </span>
-        </div>
-        <span className="text-right text-sm text-mute">
-          <span className="block font-semibold text-ink">{hoursMinutes(last.asleepMinutes)} asleep</span>
-          <span className="block">{hoursMinutes(Math.round((new Date(last.wakeTime) - new Date(last.bedTime)) / 60000))} in bed, {last.awakeMinutes} min awake</span>
-          <span className="block">{clockTime(last.bedTime)} to {clockTime(last.wakeTime)}</span>
+      <div className="flex items-center gap-3">
+        <SleepBuddy className="-my-2 -ml-2 h-20 w-24" />
+        <span className={`num text-[52px] leading-none font-bold ${band.text}`}>{last.score}</span>
+        <span>
+          <span className={`block font-semibold ${band.text}`}>{band.label}</span>
+          <span className="block text-sm text-mute">{shortDate(last.date)}</span>
         </span>
       </div>
+      <p className="mt-3 text-sm text-mute">
+        <span className="font-semibold text-ink">{hoursMinutes(last.asleepMinutes)} asleep</span>
+        {', '}{hoursMinutes(Math.round((new Date(last.wakeTime) - new Date(last.bedTime)) / 60000))} in bed, {last.awakeMinutes} min awake, {clockTime(last.bedTime)} to {clockTime(last.wakeTime)}
+      </p>
       <div className="mt-4 flex h-16 items-end gap-1" aria-label={`Last ${recent.length} nights`}>
         {recent.map((n) => (
           <span key={n.date} title={`${shortDate(n.date)}: ${hoursMinutes(n.asleepMinutes)}, ${BAND[n.band].label.toLowerCase()}`}
             className="grow-y flex-1 rounded-[4px]" style={{ height: `${Math.max(8, (n.asleepMinutes / tallest) * 100)}%`, background: BAND[n.band].color }} />
         ))}
       </div>
-      <p className="mt-2 text-xs text-mute">Last {recent.length} nights. Taller bars, longer sleep.</p>
     </Link>
   )
 }
@@ -283,6 +279,8 @@ export default function Today() {
   const [editing, setEditing] = useState(false)
   const bigThree = usePrefs((s) => s.bigThree)
   const first = user?.displayName?.split(' ')[0]
+  // The big three only shows once all three lifts have been logged: no empty cards.
+  const bigThreeReady = !!lifts.data && BIG_THREE.every((group) => liftFor(lifts.data, group, bigThree?.[group.key]))
 
   return (
     <div>
@@ -301,9 +299,10 @@ export default function Today() {
         </Panel>
       )}
 
+      {bigThreeReady && (<>
       <div className="flex items-baseline justify-between">
         <SectionTitle>Your big three</SectionTitle>
-        {lifts.data?.length > 0 && <button type="button" onClick={() => setEditing(true)} className="press text-[15px] font-semibold text-mute hover:text-ink">Edit</button>}
+        <button type="button" onClick={() => setEditing(true)} className="press text-[15px] font-semibold text-mute hover:text-ink">Edit</button>
       </div>
       <Async query={lifts}>
         {(data) => (
@@ -316,6 +315,7 @@ export default function Today() {
           </div>
         )}
       </Async>
+      </>)}
 
       <div className="grid items-start gap-x-4 md:grid-cols-2">
         <section className="min-w-0">

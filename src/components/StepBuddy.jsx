@@ -2,11 +2,11 @@ import './stepbuddy.css'
 
 /**
  * A stick figure that shows how today's steps are going:
- * asleep under 3k, walking on the way to the goal, sitting back once it's hit.
+ * slouching under 3k, walking on the way to the goal, sitting back once it's hit.
  */
 export function buddyMood(steps, goal) {
   if (steps >= goal) return 'sitting'
-  if (steps < 3000) return 'sleeping'
+  if (steps < 3000) return 'slouching'
   return 'walking'
 }
 
@@ -50,6 +50,24 @@ function Sitting() {
   )
 }
 
+function Slouching() {
+  // shoulders rolled, head hanging, arms dangling; a slow sway and a sigh now and then
+  return (
+    <g className="sb-slouch">
+      <line x1="10" y1="94" x2="110" y2="94" {...S} strokeWidth="2" opacity=".45" />
+      <g className="sb-sway" style={{ transformOrigin: '60px 92px' }}>
+        <g className="sb-droop" style={{ transformOrigin: '62px 38px' }}><circle cx="72" cy="40" r="9" {...S} /></g>
+        <path d="M63 40 Q54 52 56 66" {...S} />
+        <polyline points="62,44 70,60 72,74" {...S} />
+        <polyline points="60,46 58,62 62,76" {...S} />
+        <polyline points="56,66 62,80 60,92" {...S} />
+        <polyline points="56,66 50,80 52,92" {...S} />
+      </g>
+      <text className="sb-sigh" x="86" y="34" fontSize="13" fontWeight="700" fill="currentColor">…</text>
+    </g>
+  )
+}
+
 function Sleeping() {
   return (
     <g className="sb-sleep">
@@ -70,12 +88,21 @@ function Sleeping() {
 
 export default function StepBuddy({ steps, goal, className = 'h-24 w-28' }) {
   const mood = buddyMood(steps, goal)
-  const label = mood === 'sitting' ? 'Goal hit, sitting back' : mood === 'sleeping' ? 'Asleep, under 3,000 steps' : 'Walking toward the goal'
+  const label = mood === 'sitting' ? 'Goal hit, sitting back' : mood === 'slouching' ? 'Slouching, under 3,000 steps' : 'Walking toward the goal'
   return (
     <svg viewBox="0 0 120 100" className={`shrink-0 text-ink ${className}`} role="img" aria-label={label}>
       {mood === 'walking' && <Walking />}
       {mood === 'sitting' && <Sitting />}
-      {mood === 'sleeping' && <Sleeping />}
+      {mood === 'slouching' && <Slouching />}
+    </svg>
+  )
+}
+
+/** The sleeping stick figure, for the sleep card. */
+export function SleepBuddy({ className = 'h-20 w-24' }) {
+  return (
+    <svg viewBox="0 0 120 100" className={`shrink-0 text-ink ${className}`} role="img" aria-label="Asleep">
+      <Sleeping />
     </svg>
   )
 }

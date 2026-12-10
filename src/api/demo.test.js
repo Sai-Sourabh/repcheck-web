@@ -16,7 +16,7 @@ describe('demo api', () => {
 
   it('seeds a believable history with all three arrows', async () => {
     const lifts = await demoApi.lifts()
-    expect(lifts.length).toBe(16)
+    expect(lifts.length).toBe(17)
     const directions = new Set(lifts.map((l) => l.deltaDirection))
     expect(directions).toContain('UP')
     expect(directions).toContain('DOWN')
