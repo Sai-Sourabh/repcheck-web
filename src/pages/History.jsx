@@ -58,6 +58,7 @@ export default function History() {
   })
   const items = pages.data?.pages.flatMap((p) => p.items) || []
   const total = pages.data?.pages[0]?.total ?? 0
+  const topVolume = Math.max(0, ...items.map((w) => w.totalVolumeKg || 0))
 
   return (
     <div className="space-y-4">
@@ -75,11 +76,11 @@ export default function History() {
           {items.map((w) => (
             <li key={w.id} className="border-b border-line last:border-0">
               <button type="button" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}
-                className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-chalk/60">
+                className="block w-full px-5 py-4 text-left transition-colors hover:bg-chalk/60 active:bg-chalk/60">
                 <span className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold">{w.name || 'Workout'}</span>
-                    <span className="block truncate text-sm text-mute">{shortDate(w.sessionDate)}</span>
+                    <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{w.name || 'Workout'}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-mute">{shortDate(w.sessionDate)}</span>
                   </span>
                   {/* green = lifts that went up, red = lifts that went down; PRs show inside the workout */}
                   <span className="flex items-center gap-1.5">
@@ -87,7 +88,7 @@ export default function History() {
                     {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
                   </span>
                 </span>
-                <WorkoutStats sets={w.setCount} volumeKg={w.totalVolumeKg} minutes={w.durationMinutes} />
+                <WorkoutStats sets={w.setCount} volumeKg={w.totalVolumeKg} minutes={w.durationMinutes} best={items.length > 2 && w.totalVolumeKg === topVolume} />
               </button>
               {open === w.id && <Detail id={w.id} />}
             </li>
