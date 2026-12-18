@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { api } from '../api'
 import { parseIso, today } from '../api/math'
 import { dayMonth, num, shortDate } from '../format'
-import { SleepPanel, WatchSyncPanel } from './Sleep'
+import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
 import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead } from '../components/ui'
 
@@ -146,7 +146,6 @@ export default function Activity() {
       <SleepPanel />
       <Steps />
       <BodyWeight />
-      <WatchSyncPanel apple={false} />
     </div>
   )
 }
