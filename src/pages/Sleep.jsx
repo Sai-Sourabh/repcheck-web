@@ -143,7 +143,7 @@ function HealthConnectControls() {
   )
 }
 
-export function WatchSyncPanel() {
+export function WatchSyncPanel({ apple = true }) {
   const queryClient = useQueryClient()
   const status = useQuery({ queryKey: ['sync-status'], queryFn: api.syncStatus })
   const [key, setKey] = useState(null)
@@ -183,7 +183,7 @@ export function WatchSyncPanel() {
               )}
             </section>
 
-            <section>
+            {apple && <section>
               <h3 className="font-semibold">Apple Watch</h3>
               <p className="mt-1 text-sm text-mute">An iPhone Shortcut sends last night&apos;s sleep and the day&apos;s steps every morning and evening. It needs a sync key: it can only send data here, never read it.</p>
               {DEMO && <div className="mt-3"><Notice tone="info">Sync keys work with a real account, not demo data.</Notice></div>}
@@ -210,7 +210,7 @@ export function WatchSyncPanel() {
                   {IPHONE_STEPS.map((step) => <li key={step}>{step}</li>)}
                 </ol>
               </details>
-            </section>
+            </section>}
           </div>
         )}
       </Async>
