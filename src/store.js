@@ -69,6 +69,10 @@ export const usePrefs = create(
       theme: 'nocturne',
       colorMode: null, // 'dark' | 'light'; null follows the phone's setting
       flags: true, // motivation flags on Today and during a workout
+      legDaysGoal: 2, // leg days a week before Today nudges
+      figure: 'male', // body figure on Progress: 'male' | 'female'
+      setLegDaysGoal: (legDaysGoal) => set({ legDaysGoal }),
+      setFigure: (figure) => set({ figure }),
       bigThree: {}, // slot key -> exerciseId; a missing slot uses the default (bench, squat, pull-ups)
       setBigThree: (key, exerciseId) => set((s) => ({ bigThree: { ...s.bigThree, [key]: exerciseId || undefined } })),
       setFlags: (flags) => set({ flags }),

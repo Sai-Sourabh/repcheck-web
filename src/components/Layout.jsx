@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { DEMO } from '../api'
 import { resetDemo } from '../api/demo'
 import { useDraft } from '../store'
-import ModeToggle from './ThemePicker'
+import SettingsDrawer from './SettingsDrawer'
 import { FlagHost } from './Flag'
 import { useHealthAutoSync } from '../native/health'
 
@@ -51,7 +51,7 @@ export default function Layout({ children }) {
 
       <header className={`mx-auto flex w-full max-w-5xl items-center justify-between px-4 ${DEMO ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'} md:px-8 md:pt-[calc(env(safe-area-inset-top)+24px)]`}>
         <Logo />
-        <ModeToggle />
+        <SettingsDrawer />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-32 md:px-8 md:pt-6">{children}</main>
