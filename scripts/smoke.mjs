@@ -58,8 +58,14 @@ try {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
     await p.getByText(/Last time \d/).first().waitFor({ timeout: 10000 })
   })
-  await run('switches dark and light mode', phone, async (p) => {
-    await p.goto(BASE); await p.getByRole('button', { name: /Switch to (light|dark) mode/ }).first().click()
+  await run('switches dark and light mode from settings', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
+    await p.getByRole('radio', { name: 'Light' }).click()
+    await p.waitForFunction(() => document.documentElement.dataset.theme === 'light')
+  })
+  await run('shows the upper vs lower figure on Progress', phone, async (p) => {
+    await p.goto(BASE + '/progress'); await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
+    await p.getByRole('radio', { name: 'Female' }).click()
   })
   await browser.close()
 } finally {
