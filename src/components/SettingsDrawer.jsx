@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Appearance, FigurePref, Goals } from './Settings'
+import { WatchSyncPanel } from '../pages/Sleep'
 
 /** Hamburger button that slides in the settings drawer from the right. */
 export default function SettingsDrawer() {
@@ -34,6 +35,7 @@ export default function SettingsDrawer() {
             <Appearance />
             <Goals />
             <FigurePref />
+            <WatchSyncPanel apple={false} />
           </aside>
         </div>,
         document.body,
