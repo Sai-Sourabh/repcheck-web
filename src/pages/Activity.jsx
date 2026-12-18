@@ -1,17 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { DEMO, api } from '../api'
+import { api } from '../api'
 import { parseIso, today } from '../api/math'
-import { dayMonth, num, shortDate, titleCase } from '../format'
-import { useAuth } from '../store'
-import { useColorMode } from '../components/ThemePicker'
-import { usePrefs } from '../store'
-import { SleepPanel, WatchSyncPanel } from './Sleep'
+import { dayMonth, num, shortDate } from '../format'
+import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
-import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
+import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead } from '../components/ui'
 
-const ACTIVITIES = ['WALK', 'RUN', 'CYCLE', 'SWIM', 'OTHER']
 const numberOrNull = (v) => (v === '' || v == null ? null : Number(v))
 
 function Steps() {
@@ -99,57 +95,6 @@ function Steps() {
   )
 }
 
-function Cardio() {
-  const queryClient = useQueryClient()
-  const list = useQuery({ queryKey: ['cardio'], queryFn: () => api.listCardio(30) })
-  const [form, setForm] = useState({ activityType: 'RUN', distanceKm: '', durationMinutes: '', avgHeartRate: '', sessionDate: today() })
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
-  const add = useMutation({
-    mutationFn: () => api.logCardio({
-      activityType: form.activityType, sessionDate: form.sessionDate, distanceKm: numberOrNull(form.distanceKm),
-      durationMinutes: numberOrNull(form.durationMinutes), avgHeartRate: numberOrNull(form.avgHeartRate),
-    }),
-    onSuccess: () => { setForm({ ...form, distanceKm: '', durationMinutes: '', avgHeartRate: '' }); queryClient.invalidateQueries() },
-  })
-  const remove = useMutation({ mutationFn: api.deleteCardio, onSuccess: () => queryClient.invalidateQueries() })
-  const sessions = (list.data || []).filter((c) => c.distanceKm != null || c.durationMinutes != null)
-
-  return (
-    <Panel>
-      <PanelHead title="Cardio" hint="Runs, rides and swims from the last 30 days." />
-      <form className="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-6" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Type">
-          <Select value={form.activityType} onChange={set('activityType')}>{ACTIVITIES.map((a) => <option key={a} value={a}>{titleCase(a)}</option>)}</Select>
-        </Field>
-        <Field label="Distance (km)"><Input type="number" inputMode="decimal" min="0" step="0.1" value={form.distanceKm} onChange={set('distanceKm')} /></Field>
-        <Field label="Minutes"><Input required type="number" inputMode="numeric" min="1" value={form.durationMinutes} onChange={set('durationMinutes')} /></Field>
-        <Field label="Avg heart rate"><Input type="number" inputMode="numeric" min="30" max="250" value={form.avgHeartRate} onChange={set('avgHeartRate')} /></Field>
-        <Field label="Day"><Input type="date" max={today()} value={form.sessionDate} onChange={set('sessionDate')} /></Field>
-        <div className="flex items-end"><Button type="submit" className="w-full" disabled={add.isPending}>Log cardio</Button></div>
-        {add.isError && <div className="col-span-full"><Notice tone="error">{add.error.message}</Notice></div>}
-      </form>
-      <Async query={list}>
-        {() => sessions.length === 0 ? <div className="border-t border-line"><Empty title="No cardio logged in the last 30 days" /></div> : (
-          <ul className="border-t border-line">
-            {sessions.slice(0, 8).map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0">
-                <span className="min-w-0">
-                  <span className="block font-semibold">{titleCase(c.activityType)}{c.distanceKm ? `, ${num(c.distanceKm)} km` : ''}</span>
-                  <span className="block truncate text-sm text-mute">
-                    {shortDate(c.sessionDate)}{c.durationMinutes ? `, ${c.durationMinutes} min` : ''}
-                    {c.paceMinPerKm ? `, ${num(c.paceMinPerKm, 2)} min/km` : ''}{c.avgHeartRate ? `, ${c.avgHeartRate} bpm` : ''}
-                  </span>
-                </span>
-                <Button variant="danger" size="sm" onClick={() => remove.mutate(c.id)}>Delete</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Async>
-    </Panel>
-  )
-}
-
 function BodyWeight() {
   const queryClient = useQueryClient()
   const logs = useQuery({ queryKey: ['body-weight'], queryFn: () => api.listBodyWeight(180) })
@@ -191,76 +136,16 @@ function BodyWeight() {
   )
 }
 
-function Goals() {
-  const queryClient = useQueryClient()
-  const { user, signOut, setUser } = useAuth()
-  const [form, setForm] = useState(null)
-  const values = form || { weeklyWorkoutGoal: user?.weeklyWorkoutGoal ?? 3, weeklyStepsGoal: user?.weeklyStepsGoal ?? 70000 }
-  const save = useMutation({
-    mutationFn: () => api.updateProfile({ weeklyWorkoutGoal: Number(values.weeklyWorkoutGoal), weeklyStepsGoal: Number(values.weeklyStepsGoal) }),
-    onSuccess: (updated) => { setUser(updated); setForm(null); queryClient.invalidateQueries() },
-  })
-  return (
-    <Panel>
-      <PanelHead title="Weekly goals" hint="A week counts toward a streak when you hit these." />
-      <form className="flex flex-wrap items-end gap-3 px-4 pb-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <Field label="Workouts per week" className="w-40"><Input required type="number" min="1" max="14" value={values.weeklyWorkoutGoal} onChange={(e) => setForm({ ...values, weeklyWorkoutGoal: e.target.value })} /></Field>
-        <Field label="Steps per week" className="w-40"><Input required type="number" min="1000" max="500000" step="1000" value={values.weeklyStepsGoal} onChange={(e) => setForm({ ...values, weeklyStepsGoal: e.target.value })} /></Field>
-        <Button type="submit" disabled={save.isPending || !form}>Save goals</Button>
-        {save.isSuccess && !form && <span className="text-sm font-semibold text-up">Saved</span>}
-        {save.isError && <div className="w-full"><Notice tone="error">{save.error.message}</Notice></div>}
-      </form>
-      {!DEMO && (
-        <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <span className="truncate text-sm text-mute">Signed in as {user?.email}</span>
-          <Button variant="quiet" size="sm" onClick={() => { signOut(); queryClient.clear() }}>Log out</Button>
-        </div>
-      )}
-    </Panel>
-  )
-}
-
-function Appearance() {
-  const mode = useColorMode()
-  const setColorMode = usePrefs((s) => s.setColorMode)
-  const { flags, setFlags } = usePrefs()
-  return (
-    <Panel>
-      <PanelHead title="Appearance" hint="Dark or light. Saved on this device." />
-      <div className="px-4 pb-4">
-        <div role="radiogroup" aria-label="Appearance" className="inline-grid grid-cols-2 gap-1 rounded-xl bg-chalk p-1">
-          {[['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setColorMode(id)}
-              className={`press h-10 rounded-lg px-6 font-semibold ${mode === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
-          ))}
-        </div>
-        <label className="mt-4 flex items-center justify-between gap-4">
-          <span>
-            <span className="block font-medium">Set flag</span>
-            <span className="block text-sm text-mute">"Clean good reps only." pops up when each set starts.</span>
-          </span>
-          <input type="checkbox" role="switch" checked={flags !== false} onChange={(e) => setFlags(e.target.checked)}
-            className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-plate-soft transition-colors before:block before:h-5 before:w-5 before:translate-x-0.5 before:rounded-full before:bg-ink before:transition-transform checked:bg-up checked:before:translate-x-[22px] checked:before:bg-white" />
-        </label>
-      </div>
-    </Panel>
-  )
-}
-
 export default function Activity() {
   return (
     <div className="space-y-4">
       <div>
         <PageTitle>Activity</PageTitle>
-        <p className="mt-2 text-mute">Sleep, steps, cardio and body weight, outside the weight room.</p>
+        <p className="mt-2 text-mute">Sleep, steps and body weight, outside the weight room.</p>
       </div>
-      <Appearance />
       <SleepPanel />
       <Steps />
-      <WatchSyncPanel />
-      <Cardio />
       <BodyWeight />
-      <Goals />
     </div>
   )
 }

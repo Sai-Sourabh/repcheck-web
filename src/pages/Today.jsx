@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useLegWeek } from '../lib/useLegWeek'
+import { legNudge } from '../api/legBalance'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { ago, num, shortDate } from '../format'
@@ -266,6 +268,23 @@ function SleepCard() {
 
 // ------------------------------------------------------------ page
 
+
+/** Yellow nudge when the week is running out of days for the leg-day goal. */
+function LegNudge() {
+  const legs = useLegWeek()
+  if (!legs.ready || !legNudge({ legDays: legs.thisWeek, goal: legs.goal, date: legs.date })) return null
+  const missing = legs.goal - legs.thisWeek
+  return (
+    <div role="status" className="mt-5 flex items-start gap-3 rounded-2xl bg-same-soft p-4">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0 text-same" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>
+      <div>
+        <p className="font-semibold text-same">{legs.thisWeek === 0 ? 'No leg day yet this week' : `${legs.thisWeek} leg day so far this week`}</p>
+        <p className="mt-0.5 text-sm text-ink">You need {legs.goal}. Make {missing > 1 ? 'the next workouts lower days' : 'the next workout a lower day'}.</p>
+      </div>
+    </div>
+  )
+}
+
 export default function Today() {
   const user = useAuth((s) => s.user)
   const draftActive = useDraft((s) => s.active)
@@ -287,6 +306,7 @@ export default function Today() {
       <p className="text-[15px] font-semibold text-mute">{todayLong()}</p>
       <PageTitle>{first ? `Hey ${first.charAt(0).toUpperCase()}${first.slice(1)}` : 'Today'}</PageTitle>
 
+      <LegNudge />
       {next ? <UpNext next={next} /> : (
         <Panel className="mt-5 p-5">
           <p className="text-[13px] font-semibold text-mute">Up next</p>

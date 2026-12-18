@@ -9,6 +9,7 @@ import { api } from '../api'
 import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
 import { changeText, setLabel } from '../api/trend'
+import BodyBalance from '../components/BodyBalance'
 import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
 
 const TABS = [
@@ -270,6 +271,7 @@ export default function Progress() {
         <PageTitle>Progress</PageTitle>
         <p className="mt-2 text-mute">What to do next week, and whether it is working.</p>
       </div>
+      <BodyBalance />
       <Segmented label="Progress views" value={tab} options={TABS} onChange={(value) => setParams({ tab: value }, { replace: true })} />
       {tab === 'volume' && <Volume />}
       {tab === 'lifts' && <Lifts />}
