@@ -273,14 +273,10 @@ function SleepCard() {
 function LegNudge() {
   const legs = useLegWeek()
   if (!legs.ready || !legNudge({ legDays: legs.thisWeek, goal: legs.goal, date: legs.date })) return null
-  const missing = legs.goal - legs.thisWeek
   return (
-    <div role="status" className="mt-5 flex items-start gap-3 rounded-2xl bg-same-soft p-4">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0 text-same" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>
-      <div>
-        <p className="font-semibold text-same">{legs.thisWeek === 0 ? 'No leg day yet this week' : `${legs.thisWeek} leg day so far this week`}</p>
-        <p className="mt-0.5 text-sm text-ink">You need {legs.goal}. Make {missing > 1 ? 'the next workouts lower days' : 'the next workout a lower day'}.</p>
-      </div>
+    <div role="status" className="mt-5 flex items-center gap-2.5 rounded-2xl bg-same-soft px-4 py-3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-same" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>
+      <p className="text-sm font-semibold text-same">{legs.thisWeek === 0 ? 'Legs not trained this week' : `Legs trained ${legs.thisWeek} of ${legs.goal} times this week`}</p>
     </div>
   )
 }

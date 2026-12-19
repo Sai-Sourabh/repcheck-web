@@ -13,9 +13,10 @@ import BodyBalance from '../components/BodyBalance'
 import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
 
 const TABS = [
-  { value: 'volume', label: 'Weekly volume' },
+  { value: 'volume', label: 'Volume' },
   { value: 'lifts', label: 'Lifts' },
   { value: 'balance', label: 'Balance' },
+  { value: 'body', label: 'Upper/Lower' },
 ]
 const axis = { fontSize: 12, fill: 'var(--color-mute)' }
 const tooltipStyle = { borderRadius: 6, border: '1px solid var(--color-line)', fontSize: 13, boxShadow: 'none', background: 'var(--color-panel)', color: 'var(--color-ink)' }
@@ -271,11 +272,11 @@ export default function Progress() {
         <PageTitle>Progress</PageTitle>
         <p className="mt-2 text-mute">What to do next week, and whether it is working.</p>
       </div>
-      <BodyBalance />
       <Segmented label="Progress views" value={tab} options={TABS} onChange={(value) => setParams({ tab: value }, { replace: true })} />
       {tab === 'volume' && <Volume />}
       {tab === 'lifts' && <Lifts />}
       {tab === 'balance' && <Balance />}
+      {tab === 'body' && <BodyBalance />}
     </div>
   )
 }
