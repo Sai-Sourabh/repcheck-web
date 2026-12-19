@@ -7,7 +7,7 @@ import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDa
 import { STARTERS } from '../api/catalog'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import TickGrid from '../components/TickGrid'
-import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
+import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, Select } from '../components/ui'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const blank = () => ({ id: null, name: '', splitType: 'PPL', days: presetDays('PPL') })
@@ -219,6 +219,8 @@ export default function Plans() {
   const queryClient = useQueryClient()
   const templates = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const [editing, setEditing] = useState(null)
+  const [expanded, setExpanded] = useState(() => new Set())
+  const toggle = (id) => setExpanded((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const remove = useMutation({ mutationFn: api.deleteTemplate, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates'] }) })
 
   if (editing) return <Editor initial={editing} onClose={() => setEditing(null)} />
@@ -233,27 +235,41 @@ export default function Plans() {
         <Button size="lg" onClick={() => setEditing(blank())}>New plan</Button>
       </div>
       <Async query={templates} empty={<Panel><Empty title="No plans yet" action={<Button onClick={() => setEditing(blank())}>Create your first plan</Button>}>Set up PPL, upper / lower, or any split you run.</Empty></Panel>}>
-        {(data) => data.map((template) => (
-          <Panel key={template.id}>
-            <PanelHead title={template.name} hint={`${SPLIT_PRESETS.find((p) => p.id === template.splitType)?.label || template.splitType || 'Custom'}, ${plural(template.days.length, 'day')}`}
-              action={
-                <span className="flex gap-2">
+        {(data) => data.map((template) => {
+          const open = expanded.has(template.id)
+          const listId = `plan-days-${template.id}`
+          return (
+            <Panel key={template.id}>
+              <div className="flex items-start gap-3 p-4">
+                <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => toggle(template.id)}
+                  className="press -m-2 flex min-w-0 flex-1 items-start gap-2 rounded-xl p-2 text-left">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                    className={`mt-0.5 shrink-0 text-mute transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}><path d="M9 6l6 6-6 6" /></svg>
+                  <span className="min-w-0">
+                    <span className="block text-xl leading-6 font-bold">{template.name}</span>
+                    <span className="mt-1 block text-sm text-mute">{SPLIT_PRESETS.find((p) => p.id === template.splitType)?.label || template.splitType || 'Custom'} · {plural(template.days.length, 'day')}</span>
+                  </span>
+                </button>
+                <span className="flex shrink-0 gap-2">
                   <Button variant="quiet" size="sm" onClick={() => setEditing(JSON.parse(JSON.stringify(template)))}>Edit</Button>
                   <Button variant="danger" size="sm" onClick={() => window.confirm(`Delete "${template.name}"? Logged workouts are kept.`) && remove.mutate(template.id)}>Delete</Button>
                 </span>
-              } />
-            <ul className="border-t border-line">
-              {template.days.map((day, index) => (
-                <li key={index} className="border-b border-line px-4 py-3 last:border-0">
-                  <p className="font-semibold">{day.name}{focusOf(day).length > 0 && <span className="ml-2 text-sm font-normal text-mute">{focusLabel(focusOf(day))}</span>}</p>
-                  <p className="mt-0.5 text-sm text-mute">
-                    {day.exercises.length ? day.exercises.map((e) => `${e.exerciseName} ${e.targetSets}×${e.targetReps}`).join(', ') : 'No exercises yet.'}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ))}
+              </div>
+              <div id={listId} className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!open}>
+                <ul className="min-h-0 overflow-hidden">
+                  {template.days.map((day, index) => (
+                    <li key={index} className="border-t border-line px-4 py-3">
+                      <p className="font-semibold">{day.name}{focusOf(day).length > 0 && <span className="ml-2 text-sm font-normal text-mute">{focusLabel(focusOf(day))}</span>}</p>
+                      <p className="mt-0.5 text-sm text-mute">
+                        {day.exercises.length ? day.exercises.map((e) => `${e.exerciseName} ${e.targetSets}×${e.targetReps}`).join(', ') : 'No exercises yet.'}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Panel>
+          )
+        })}
       </Async>
     </div>
   )

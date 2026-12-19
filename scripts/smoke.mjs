@@ -42,6 +42,7 @@ try {
   })
   await run('duplicates and moves a plan day', phone, async (p) => {
     await p.goto(`${BASE}/plans`); await p.getByRole('button', { name: 'Edit' }).first().click()
+    if (!(await p.getByRole('button', { name: 'Duplicate day' }).isVisible())) await p.getByRole('tab').first().click()
     await p.getByRole('button', { name: 'Duplicate day' }).click()
     await p.getByRole('button', { name: 'Move day earlier' }).click()
   })
@@ -64,7 +65,8 @@ try {
     await p.waitForFunction(() => document.documentElement.dataset.theme === 'light')
   })
   await run('shows the upper vs lower figure on Progress', phone, async (p) => {
-    await p.goto(BASE + '/progress'); await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
+    await p.goto(BASE + '/progress'); await p.getByRole('tab', { name: 'Upper/Lower' }).click()
+    await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
     await p.getByRole('radio', { name: 'Female' }).click()
   })
   await browser.close()

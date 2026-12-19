@@ -49,10 +49,10 @@ export function FigureToggle() {
   const sex = usePrefs((s) => s.figure || 'male')
   const setFigure = usePrefs((s) => s.setFigure)
   return (
-    <div role="radiogroup" aria-label="Body figure" className="grid grid-cols-2 gap-1 rounded-xl bg-chalk p-1">
+    <div role="radiogroup" aria-label="Body figure" className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-chalk p-0.5">
       {[['male', 'Male'], ['female', 'Female']].map(([id, label]) => (
         <button key={id} type="button" role="radio" aria-checked={sex === id} onClick={() => setFigure(id)}
-          className={`press h-9 rounded-lg text-sm font-semibold ${sex === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
+          className={`press h-7 rounded-md px-3 text-xs font-semibold ${sex === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
       ))}
     </div>
   )
