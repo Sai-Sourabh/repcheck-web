@@ -1,3 +1,4 @@
+import { GlassSlideToConfirm } from '@/components/liquid-glass'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -288,13 +289,14 @@ function ActiveWorkout({ onFinished }) {
     onError: (e) => setError(e.message),
   })
 
-  const submit = () => {
+  // The slide shows the real save: it springs back with the reason when it can't finish.
+  const finishBySlide = () => {
     setError(null)
     if (doneSets.length === 0) {
       setError('Tick at least one completed set before finishing.')
-      return
+      return Promise.reject(new Error('no sets'))
     }
-    finish.mutate()
+    return finish.mutateAsync()
   }
   const discard = () => {
     if (window.confirm('Discard this workout? Nothing will be saved.')) draft.discard()
@@ -329,10 +331,11 @@ function ActiveWorkout({ onFinished }) {
           <Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} className="!w-auto" />
         </label>
         {error && <Notice tone="error">{error}</Notice>}
-        <div className="flex flex-wrap gap-2">
-          <Button size="lg" onClick={submit} disabled={finish.isPending}>{finish.isPending ? 'Saving' : 'Finish workout'}</Button>
-          <Button variant="danger" size="lg" onClick={discard}>Discard</Button>
-        </div>
+        <GlassSlideToConfirm size="md" className="w-full" fillClassName="bg-emerald-500"
+          pendingLabel="Saving" successLabel="Saved" errorLabel="Not saved" onConfirm={finishBySlide}>
+          Slide to finish workout
+        </GlassSlideToConfirm>
+        <Button variant="danger" size="lg" className="w-full" onClick={discard}>Discard</Button>
       </Panel>
 
       {picking && (
