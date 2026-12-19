@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GOOGLE_FIT, SAMSUNG_HEALTH, sourceName, healthStatus, localDate, localIso, pickSteps, toSyncBody } from './health'
+import { GOOGLE_FIT, SAMSUNG_HEALTH, sourceName, healthStatus, localDate, localIso, pickSteps, toSyncBody, withSamsung } from './health'
 
 // Like a real Capacitor plugin: every property is a native call, `then` included,
 // and an unknown native call never answers.
@@ -11,7 +11,7 @@ vi.mock('@capgo/capacitor-health', () => {
   const Health = new Proxy({}, { get: (_t, prop) => known[prop] || (() => new Promise(() => {})) })
   return { Health }
 })
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }))
 vi.mock('../api', () => ({ api: {} }))
 vi.mock('../store', () => ({ useAuth: () => null }))
 
@@ -91,4 +91,17 @@ it('names apps in plain words, never raw package ids', () => {
   expect(sourceName(GOOGLE_FIT)).toBe('Google Fit')
   expect(sourceName('com.strava')).toBe('Strava')
   expect(sourceName('com.vendor.stepcounter')).toBe('Stepcounter')
+})
+
+describe('withSamsung', () => {
+  const body = { source: 'HEALTH_CONNECT', steps: [{ date: '2026-12-19', count: 5000 }], sleep: [] }
+  it('uses Samsung Health steps and its sleep scores', () => {
+    const out = withSamsung(body, { steps: [{ date: '2026-12-19', count: 6240 }, { date: '2026-12-18', count: 0 }], sleepScores: [{ date: '2026-12-19', score: 74 }] })
+    expect(out.steps).toEqual([{ date: '2026-12-19', count: 6240 }])
+    expect(out.sleepScores).toEqual([{ date: '2026-12-19', score: 74 }])
+  })
+  it('keeps Health Connect steps when Samsung has none, and leaves the body alone without Samsung', () => {
+    expect(withSamsung(body, { steps: [], sleepScores: [] }).steps).toEqual(body.steps)
+    expect(withSamsung(body, null)).toBe(body)
+  })
 })

@@ -2,12 +2,14 @@
 // Only runs inside the Android app; on the web NATIVE is false and nothing here loads the plugin.
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Health } from '@capgo/capacitor-health'
 import { api } from '../api'
 import { useAuth } from '../store'
 
 export const NATIVE = Capacitor.isNativePlatform()
+// Samsung Health's own sleep score and steps, when the app was built with Samsung's SDK.
+const SamsungHealth = registerPlugin('SamsungHealth')
 export const APK_URL = 'https://github.com/Sai-Sourabh/repcheck-web/releases/latest/download/RepCheck.apk'
 
 const LAST_SYNC = 'repcheck-health-last-sync'
@@ -123,6 +125,22 @@ export function toSyncBody(sleepSamples, stepBuckets, stepSamples = []) {
   return { source: 'HEALTH_CONNECT', steps, sleep }
 }
 
+/**
+ * Samsung Health's own numbers win over Health Connect's: its daily step totals, and its sleep
+ * score for each night (keyed by the date the night ended).
+ */
+export function withSamsung(body, samsung) {
+  if (!samsung) return body
+  const steps = (samsung.steps || []).filter((d) => d.count > 0)
+  return { ...body, steps: steps.length ? steps : body.steps, sleepScores: samsung.sleepScores || [] }
+}
+
+/** { installed, granted }, or nulls when the app has no Samsung Health support. */
+export async function samsungStatus() {
+  if (!NATIVE) return { installed: false, granted: false }
+  try { return await within(SamsungHealth.status(), 8, 'no answer') } catch { return { installed: false, granted: false } }
+}
+
 const readLast = () => { try { return Number(localStorage.getItem(LAST_SYNC)) || 0 } catch { return 0 } }
 const writeLast = (t) => { try { localStorage.setItem(LAST_SYNC, String(t)) } catch { /* private mode */ } }
 export const lastSyncedAt = () => readLast() || null
@@ -136,8 +154,15 @@ export async function healthStatus() {
 
 export async function connectHealth() {
   const auth = await Health.requestAuthorization({ read: READ })
+  const samsung = await samsungStatus()
+  if (samsung.installed && !samsung.granted) {
+    try { await SamsungHealth.connect() } catch { /* Developer Mode off or declined: Health Connect alone */ }
+  }
   return READ.every((t) => auth.readAuthorized.includes(t))
 }
+
+/** Asks Samsung Health for the sleep score and steps. { granted } */
+export const connectSamsung = () => SamsungHealth.connect()
 
 export const openHealthSettings = () => Health.openHealthConnectSettings()
 
@@ -155,9 +180,15 @@ export async function syncHealth(onStep = () => {}) {
     Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' }),
     Health.readSamples({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), limit: 50000 }),
   ]), 25, 'Reading from Health Connect took too long. Make sure Samsung Health is set to share sleep and steps with Health Connect, then try again.')
+  let samsung = null
+  if ((await samsungStatus()).granted) {
+    onStep('Reading your sleep score and steps from Samsung Health…')
+    try { samsung = await within(SamsungHealth.read({ days }), 20, 'Samsung Health took too long.') } catch { samsung = null }
+  }
   onStep('Sending to RepCheck…')
   const sources = todaySources(stepSamples.samples)
-  const result = await within(api.syncHealth(toSyncBody(sleep.samples, steps.samples, stepSamples.samples)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
+  if (samsung && sources) sources.used = 'Samsung Health'
+  const result = await within(api.syncHealth(withSamsung(toSyncBody(sleep.samples, steps.samples, stepSamples.samples), samsung)), 75, 'RepCheck took too long to answer. The server may be waking up; try again in a minute.')
   writeLast(Date.now())
   return { ...result, sources }
 }

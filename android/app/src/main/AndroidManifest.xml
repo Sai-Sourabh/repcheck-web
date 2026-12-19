@@ -38,6 +38,12 @@
 
     <!-- Permissions -->
 
+    <!-- The Samsung Health SDK says API 29; below that the plugin reports Samsung Health as missing. -->
+    <uses-sdk tools:overrideLibrary="com.samsung.android.sdk.health.data" />
+    <!-- Samsung Health, read through the Samsung Health Data SDK when it is built in. -->
+    <queries>
+        <package android:name="com.sec.android.app.shealth" />
+    </queries>
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Health Connect: RepCheck only reads steps and sleep. The health plugin declares many

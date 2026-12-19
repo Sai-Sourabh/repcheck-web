@@ -5,7 +5,7 @@ import { BAND, hoursMinutes } from '../api/sleep'
 import { dayMonth, shortDate } from '../format'
 import Heatmap from '../components/Heatmap'
 import { Async, Button, Empty, Notice, Panel, PanelHead } from '../components/ui'
-import { APK_URL, NATIVE, connectHealth, healthStatus, invalidateAfterSync, lastSyncedAt, openHealthSettings, syncHealth } from '../native/health'
+import { APK_URL, NATIVE, connectHealth, connectSamsung, healthStatus, invalidateAfterSync, lastSyncedAt, openHealthSettings, samsungStatus, syncHealth } from '../native/health'
 
 const SYNC_URL = `${(import.meta.env.VITE_API_URL || 'https://repcheck-api.onrender.com').replace(/\/$/, '')}/api/sync/health`
 const SOURCE = { HEALTH_CONNECT: 'Health Connect (Galaxy Watch)', APPLE_HEALTH: 'Apple Health' }
@@ -100,6 +100,27 @@ const IPHONE_STEPS = [
   'In the Automation tab, run "RepCheck sync" every day at 9:00 (last night\'s sleep) and at 23:00 (the day\'s steps). Choose Run Immediately.',
 ]
 
+function SamsungScoreControl() {
+  const status = useQuery({ queryKey: ['samsung-status'], queryFn: samsungStatus, retry: false, gcTime: 0 })
+  const connect = useMutation({ mutationFn: connectSamsung, onSettled: () => status.refetch() })
+  const s = status.data
+  if (!s?.installed) return null
+  return (
+    <div className="rounded-xl bg-chalk p-3 text-sm">
+      <p className="font-semibold">Samsung Health score and steps</p>
+      {s.granted ? (
+        <p className="mt-1 text-mute">On. Sleep scores and steps match Samsung Health exactly.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-mute">Show Samsung Health's own sleep score and step count. First turn on Developer Mode (Samsung Health Data SDK) in Samsung Health: Settings, About Samsung Health, tap the version 10 times.</p>
+          <Button size="sm" className="mt-2" onClick={() => connect.mutate()} disabled={connect.isPending}>Use Samsung Health's numbers</Button>
+          {connect.isError && <p className="mt-2 text-down">Samsung Health said no: {connect.error.message}. Check Developer Mode is on, then try again.</p>}
+        </>
+      )}
+    </div>
+  )
+}
+
 function HealthConnectControls() {
   const queryClient = useQueryClient()
   const status = useQuery({ queryKey: ['health-status'], queryFn: healthStatus, retry: false, gcTime: 0 })
@@ -124,6 +145,7 @@ function HealthConnectControls() {
               <Button size="sm" onClick={() => sync.mutate()} disabled={sync.isPending}>{sync.isPending ? 'Syncing…' : 'Sync now'}</Button>
               <Button variant="quiet" size="sm" onClick={() => openHealthSettings()}>Health Connect settings</Button>
             </div>
+            <SamsungScoreControl />
             {sync.isPending && step && <p className="text-sm text-mute" role="status">{step}</p>}
             {sync.isSuccess && <Notice tone="ok">Synced {sync.data.nights.length} {sync.data.nights.length === 1 ? 'night' : 'nights'} and {sync.data.stepsDays} days of steps.</Notice>}
             {sync.isSuccess && sync.data.sources && (
