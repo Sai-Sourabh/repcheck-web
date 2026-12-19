@@ -4,7 +4,9 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'public/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', 'index.html', '.github/workflows/android.yml']
+    # The app loads the live site, so web changes need no new APK. Only phone-side changes do,
+    # and each new APK makes the app's "Update available" banner appear.
+    paths: ['android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
