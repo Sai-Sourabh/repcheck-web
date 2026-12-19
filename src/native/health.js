@@ -161,6 +161,12 @@ export async function connectHealth() {
   return READ.every((t) => auth.readAuthorized.includes(t))
 }
 
+/** The last native error the app recorded (crash or Samsung Health failure), or null. */
+export async function lastNativeError() {
+  if (!NATIVE) return null
+  try { return (await within(SamsungHealth.lastError(), 5, 'no answer')).text || null } catch { return null }
+}
+
 /** Asks Samsung Health for the sleep score and steps. { granted } */
 export const connectSamsung = () => SamsungHealth.connect()
 
