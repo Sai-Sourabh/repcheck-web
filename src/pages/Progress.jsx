@@ -1,3 +1,4 @@
+import { GlassTabs } from '@/components/liquid-glass'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +11,7 @@ import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
 import { changeText, setLabel } from '../api/trend'
 import BodyBalance from '../components/BodyBalance'
-import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
+import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Select } from '../components/ui'
 
 const TABS = [
   { value: 'volume', label: 'Weekly volume' },
@@ -272,7 +273,7 @@ export default function Progress() {
         <p className="mt-2 text-mute">What to do next week, and whether it is working.</p>
       </div>
       <BodyBalance />
-      <Segmented label="Progress views" value={tab} options={TABS} onChange={(value) => setParams({ tab: value }, { replace: true })} />
+      <GlassTabs aria-label="Progress views" size="md" value={tab} options={TABS} onValueChange={(value) => setParams({ tab: value }, { replace: true })} />
       {tab === 'volume' && <Volume />}
       {tab === 'lifts' && <Lifts />}
       {tab === 'balance' && <Balance />}
