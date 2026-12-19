@@ -108,7 +108,7 @@ class SamsungHealthPlugin : Plugin() {
                 val steps = JSArray()
                 for (day in health.aggregateData(stepsRequest).dataList) {
                     val count = day.value ?: continue
-                    steps.put(JSObject().put("date", day.startLocalDateTime.toLocalDate().toString()).put("count", count))
+                    steps.put(JSObject().put("date", day.startTime.atZone(zone).toLocalDate().toString()).put("count", count))
                 }
 
                 val sleepRequest = DataTypes.SLEEP.readDataRequestBuilder
