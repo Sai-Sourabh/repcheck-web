@@ -1,0 +1,141 @@
+package app.repcheck
+
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.samsung.android.sdk.health.data.HealthDataService
+import com.samsung.android.sdk.health.data.HealthDataStore
+import com.samsung.android.sdk.health.data.permission.AccessType
+import com.samsung.android.sdk.health.data.permission.Permission
+import com.samsung.android.sdk.health.data.request.DataType
+import com.samsung.android.sdk.health.data.request.DataTypes
+import com.samsung.android.sdk.health.data.request.LocalTimeFilter
+import com.samsung.android.sdk.health.data.request.LocalTimeGroup
+import com.samsung.android.sdk.health.data.request.LocalTimeGroupUnit
+import com.samsung.android.sdk.health.data.request.Ordering
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Reads Samsung Health's own numbers (the sleep score and daily steps the Samsung Health app
+ * shows) through the Samsung Health Data SDK. Needs Samsung Health 6.30.2+ and, until RepCheck is a
+ * Samsung partner, "Developer Mode (Samsung Health Data SDK)" turned on in Samsung Health.
+ */
+@CapacitorPlugin(name = "SamsungHealth")
+class SamsungHealthPlugin : Plugin() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val wanted: Set<Permission> = setOf(
+        Permission.of(DataTypes.SLEEP, AccessType.READ),
+        Permission.of(DataTypes.STEPS, AccessType.READ),
+    )
+
+    private fun store(): HealthDataStore = HealthDataService.getStore(context)
+
+    private fun installed(): Boolean = android.os.Build.VERSION.SDK_INT >= 29 && try {
+        context.packageManager.getPackageInfo(SAMSUNG_HEALTH, 0)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun fail(call: PluginCall, e: Throwable) {
+        call.reject(e.message ?: e.javaClass.simpleName, e.javaClass.simpleName)
+    }
+
+    /** { installed, granted } */
+    @PluginMethod
+    fun status(call: PluginCall) {
+        if (!installed()) {
+            call.resolve(JSObject().put("installed", false).put("granted", false))
+            return
+        }
+        scope.launch {
+            try {
+                val granted = store().getGrantedPermissions(wanted)
+                call.resolve(JSObject().put("installed", true).put("granted", granted.containsAll(wanted)))
+            } catch (e: Throwable) {
+                fail(call, e)
+            }
+        }
+    }
+
+    /** Shows Samsung Health's own permission screen. { granted } */
+    @PluginMethod
+    fun connect(call: PluginCall) {
+        val activity = activity
+        if (activity == null || !installed()) {
+            call.reject("Samsung Health isn't installed on this phone.", "NOT_INSTALLED")
+            return
+        }
+        scope.launch {
+            try {
+                val granted = store().requestPermissions(wanted, activity)
+                call.resolve(JSObject().put("granted", granted.containsAll(wanted)))
+            } catch (e: Throwable) {
+                fail(call, e)
+            }
+        }
+    }
+
+    /**
+     * The last `days` days: { steps: [{ date, count }], sleepScores: [{ date, score }] }.
+     * A night's date is the local date it ended on, as RepCheck keys nights.
+     */
+    @PluginMethod
+    fun read(call: PluginCall) {
+        val days = (call.getInt("days") ?: 14).coerceIn(1, 60)
+        scope.launch {
+            try {
+                val zone = ZoneId.systemDefault()
+                val to = LocalDateTime.now(zone)
+                val from = LocalDate.now(zone).minusDays((days - 1).toLong()).atStartOfDay()
+                val health = store()
+
+                val stepsRequest = DataType.StepsType.TOTAL.requestBuilder
+                    .setLocalTimeFilterWithGroup(LocalTimeFilter.of(from, to), LocalTimeGroup.of(LocalTimeGroupUnit.DAILY, 1))
+                    .setOrdering(Ordering.ASC)
+                    .build()
+                val steps = JSArray()
+                for (day in health.aggregateData(stepsRequest).dataList) {
+                    val count = day.value ?: continue
+                    steps.put(JSObject().put("date", day.startLocalDateTime.toLocalDate().toString()).put("count", count))
+                }
+
+                val sleepRequest = DataTypes.SLEEP.readDataRequestBuilder
+                    .setLocalTimeFilter(LocalTimeFilter.of(from.minusDays(1), to))
+                    .setOrdering(Ordering.ASC)
+                    .build()
+                val scores = JSArray()
+                for (night in health.readData(sleepRequest).dataList) {
+                    val score = night.getValue(DataType.SleepType.SLEEP_SCORE) ?: continue
+                    val offset = night.zoneOffset
+                    val end = night.endTime ?: continue
+                    val wakeDate = if (offset != null) end.atOffset(offset).toLocalDate() else end.atZone(zone).toLocalDate()
+                    scores.put(JSObject().put("date", wakeDate.toString()).put("score", score))
+                }
+                call.resolve(JSObject().put("steps", steps).put("sleepScores", scores))
+            } catch (e: Throwable) {
+                fail(call, e)
+            }
+        }
+    }
+
+    override fun handleOnDestroy() {
+        scope.cancel()
+        super.handleOnDestroy()
+    }
+
+    companion object {
+        const val SAMSUNG_HEALTH = "com.sec.android.app.shealth"
+    }
+}
