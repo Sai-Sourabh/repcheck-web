@@ -19,6 +19,7 @@ import com.samsung.android.sdk.health.data.request.Ordering
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,13 +34,15 @@ import kotlinx.coroutines.launch
 @CapacitorPlugin(name = "SamsungHealth")
 class SamsungHealthPlugin : Plugin() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // Anything the SDK throws on its own coroutines is logged, never allowed to kill the app.
+    private val guard = CoroutineExceptionHandler { _, e -> CrashLog.write(context, "Samsung Health (coroutine)", e) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + guard)
     private val wanted: Set<Permission> = setOf(
         Permission.of(DataTypes.SLEEP, AccessType.READ),
         Permission.of(DataTypes.STEPS, AccessType.READ),
     )
 
-    private fun store(): HealthDataStore = HealthDataService.getStore(context)
+    private fun store(): HealthDataStore = HealthDataService.getStore(context, scope)
 
     private fun installed(): Boolean = android.os.Build.VERSION.SDK_INT >= 29 && try {
         context.packageManager.getPackageInfo(SAMSUNG_HEALTH, 0)
@@ -49,7 +52,14 @@ class SamsungHealthPlugin : Plugin() {
     }
 
     private fun fail(call: PluginCall, e: Throwable) {
+        CrashLog.write(context, "Samsung Health", e)
         call.reject(e.message ?: e.javaClass.simpleName, e.javaClass.simpleName)
+    }
+
+    /** The last error the app recorded (a crash or a Samsung Health failure). { text } or { text: null } */
+    @PluginMethod
+    fun lastError(call: PluginCall) {
+        call.resolve(JSObject().put("text", CrashLog.read(context)))
     }
 
     /** { installed, granted } */

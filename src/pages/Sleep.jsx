@@ -5,7 +5,7 @@ import { BAND, hoursMinutes } from '../api/sleep'
 import { dayMonth, shortDate } from '../format'
 import Heatmap from '../components/Heatmap'
 import { Async, Button, Empty, Notice, Panel, PanelHead } from '../components/ui'
-import { APK_URL, NATIVE, connectHealth, connectSamsung, healthStatus, invalidateAfterSync, lastSyncedAt, openHealthSettings, samsungStatus, syncHealth } from '../native/health'
+import { APK_URL, NATIVE, connectHealth, connectSamsung, healthStatus, invalidateAfterSync, lastNativeError, lastSyncedAt, openHealthSettings, samsungStatus, syncHealth } from '../native/health'
 
 const SYNC_URL = `${(import.meta.env.VITE_API_URL || 'https://repcheck-api.onrender.com').replace(/\/$/, '')}/api/sync/health`
 const SOURCE = { HEALTH_CONNECT: 'Health Connect (Galaxy Watch)', APPLE_HEALTH: 'Apple Health' }
@@ -100,6 +100,17 @@ const IPHONE_STEPS = [
   'In the Automation tab, run "RepCheck sync" every day at 9:00 (last night\'s sleep) and at 23:00 (the day\'s steps). Choose Run Immediately.',
 ]
 
+function LastNativeError() {
+  const q = useQuery({ queryKey: ['native-error'], queryFn: lastNativeError, retry: false, gcTime: 0 })
+  if (!q.data) return null
+  return (
+    <details className="rounded-xl bg-chalk p-3 text-xs">
+      <summary className="cursor-pointer text-sm font-semibold">Last app error (send this to fix it)</summary>
+      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all text-mute">{q.data}</pre>
+    </details>
+  )
+}
+
 function SamsungScoreControl() {
   const status = useQuery({ queryKey: ['samsung-status'], queryFn: samsungStatus, retry: false, gcTime: 0 })
   const connect = useMutation({ mutationFn: connectSamsung, onSettled: () => status.refetch() })
@@ -146,6 +157,7 @@ function HealthConnectControls() {
               <Button variant="quiet" size="sm" onClick={() => openHealthSettings()}>Health Connect settings</Button>
             </div>
             <SamsungScoreControl />
+            <LastNativeError />
             {sync.isPending && step && <p className="text-sm text-mute" role="status">{step}</p>}
             {sync.isSuccess && <Notice tone="ok">Synced {sync.data.nights.length} {sync.data.nights.length === 1 ? 'night' : 'nights'} and {sync.data.stepsDays} days of steps.</Notice>}
             {sync.isSuccess && sync.data.sources && (
