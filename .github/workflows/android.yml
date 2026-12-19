@@ -46,6 +46,14 @@ jobs:
           VITE_API_URL: https://repcheck-api.onrender.com
       - name: Copy it into the Android project
         run: npx cap sync android
+      - name: Unlock Samsung's SDK (kept encrypted in the repo; the key is a repo secret)
+        env:
+          SAMSUNG_SDK_KEY: ${{ secrets.SAMSUNG_SDK_KEY }}
+        run: |
+          if [ -z "$SAMSUNG_SDK_KEY" ]; then echo "No SAMSUNG_SDK_KEY: building without Samsung Health"; exit 0; fi
+          mkdir -p android/app/libs
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/vendor/samsung-health-data-api-1.1.0.aar.enc \
+            -out android/app/libs/samsung-health-data-api-1.1.0.aar -pass env:SAMSUNG_SDK_KEY
       - name: Build the signed APK
         working-directory: android
         env:
