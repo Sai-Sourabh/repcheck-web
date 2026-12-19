@@ -40,7 +40,7 @@ android {
     }
     // Samsung Health: built only when Samsung's SDK file is in app/libs (it is not ours to publish).
     if (file('libs/samsung-health-data-api-1.1.0.aar').exists()) {
-        sourceSets { main { java.srcDirs += 'src/samsung/java' } }
+        sourceSets { main { java.srcDir('src/samsung/java'); kotlin.srcDir('src/samsung/java') } }
     }
     buildTypes {
         release {
