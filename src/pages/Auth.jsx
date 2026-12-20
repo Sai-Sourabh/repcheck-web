@@ -2,7 +2,7 @@ import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
-import { api, demoAsked, enterDemo } from '../api'
+import { api, enterDemo } from '../api'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
 
@@ -90,7 +90,7 @@ function useFreeSpace() {
 }
 
 function DemoEntry() {
-  const [asking, setAsking] = useState(demoAsked)
+  const [asking, setAsking] = useState(false)
   const [name, setName] = useState('')
   const input = useRef(null)
   useEffect(() => {
