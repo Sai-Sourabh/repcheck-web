@@ -1,5 +1,6 @@
 import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { api, demoAsked, enterDemo } from '../api'
 import { useAuth, usePrefs } from '../store'
@@ -92,18 +93,28 @@ function DemoEntry() {
   const [asking, setAsking] = useState(demoAsked)
   const [name, setName] = useState('')
   const input = useRef(null)
-  useEffect(() => { if (asking) input.current?.focus() }, [asking])
+  useEffect(() => {
+    if (!asking) return undefined
+    input.current?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') setAsking(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [asking])
   return (
     <section className="up-in text-center" style={{ animationDelay: '.4s' }}>
-      {asking ? (
-        <form className="auth-card auth-form mt-[18px] text-left" onSubmit={(e) => { e.preventDefault(); enterDemo(name) }}>
-          <label>Your name<input ref={input} required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="What should we call you?" maxLength={40} /></label>
-          <button className="auth-go" type="submit">Open the demo</button>
-        </form>
-      ) : (
-        <button type="button" onClick={() => setAsking(true)} className="auth-demo">Try the demo</button>
-      )}
+      <button type="button" onClick={() => setAsking(true)} className="auth-demo">Try the demo</button>
       <p className="auth-fine">Sample workouts, no account needed.</p>
+      {asking && createPortal(
+        <div className="auth-sheet" onClick={(e) => { if (e.target === e.currentTarget) setAsking(false) }}>
+          <form role="dialog" aria-modal="true" aria-label="Open the demo" className="auth-card auth-form auth-sheet-card text-left"
+            onSubmit={(e) => { e.preventDefault(); enterDemo(name) }}>
+            <label>Your name<input ref={input} required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="What should we call you?" maxLength={40} /></label>
+            <button className="auth-go" type="submit">Open the demo</button>
+          </form>
+        </div>,
+        // Outside the animated column (a transform there would trap a fixed overlay), still inside .auth for its colours.
+        document.querySelector('.auth') || document.body,
+      )}
     </section>
   )
 }
