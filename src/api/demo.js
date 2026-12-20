@@ -9,7 +9,7 @@ import {
 import { EXERCISES, buildDemoState } from './seed'
 import { normalizeFocus } from './splits'
 
-const KEY = 'repcheck-demo-v2'
+const KEY = 'repcheck-demo-v3'
 let state = null
 
 function load() {
@@ -19,8 +19,9 @@ function load() {
   } catch {
     state = null
   }
-  if (!state) {
-    state = buildDemoState()
+  // The sample data always runs up to today: a demo opened on a later day is rebuilt.
+  if (!state || state.builtOn !== today()) {
+    state = { ...buildDemoState(), builtOn: today() }
     save()
   }
   // Demo data saved before sleep existed gets the watch nights added.
@@ -38,7 +39,7 @@ function save() {
   }
 }
 export function resetDemo() {
-  state = buildDemoState()
+  state = { ...buildDemoState(), builtOn: today() }
   save()
 }
 

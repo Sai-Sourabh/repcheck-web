@@ -42,8 +42,11 @@ const PLAN = {
   ],
 }
 const WEEK = [[0, 'Push'], [1, 'Pull'], [3, 'Legs'], [5, 'Push'], [6, 'Pull']]
-const WEEKS = 14
-const MISSED_WEEK = 8 // one thin week mid-block, so the streak shows a freeze being used
+// A full year, so the year view and streaks are filled: 5 training days a week (over half of all days).
+const WEEKS = 53
+// The last 14 weeks are the current block; the weeks before it build up to it more slowly.
+const BLOCK = WEEKS - 14
+const MISSED_WEEK = BLOCK + 8 // one thin week mid-block, so the streak shows a freeze being used
 
 function rng(seed) {
   let s = seed
@@ -58,12 +61,20 @@ export function buildDemoState() {
   const lastSeen = {}
 
   const schedule = []
-  for (let week = 0; week < WEEKS; week++) {
+  for (let week = 0; week < WEEKS - 1; week++) {
     for (const [dayOffset, day] of WEEK) {
       const date = addDays(start, week * 7 + dayOffset)
-      if (date > now || (week === MISSED_WEEK && dayOffset > 0)) continue
+      if (week === MISSED_WEEK && dayOffset > 0) continue
       schedule.push({ week, day, date })
     }
+  }
+  // This week: a workout on every day so far, so from day two the week is over half done.
+  const thisWeek = WEEKS - 1
+  const daysSoFar = daysBetween(addDays(start, thisWeek * 7), now) + 1
+  const ROTATION = ['Push', 'Pull', 'Legs']
+  for (let i = 0; i < daysSoFar; i++) {
+    const date = addDays(start, thisWeek * 7 + i)
+    schedule.push({ week: thisWeek, day: ROTATION[i % 3], date })
   }
 
   schedule.forEach(({ week, day, date }, index) => {
@@ -72,8 +83,10 @@ export function buildDemoState() {
     const sets = []
     for (const [name, base, gain, setCount, reps, step, ending] of PLAN[day]) {
       // A soft patch in weeks 9-10 gives the history a few red arrows.
-      const slump = week === 9 || week === 10 ? 0.97 : 1
-      let weight = Math.round((base * (1 + gain * week) * slump) / step) * step
+      const rel = week - BLOCK
+      const slump = rel === 9 || rel === 10 ? 0.97 : 1
+      const growth = rel >= 0 ? 1 + gain * rel : 1 + gain * 0.6 * rel
+      let weight = Math.max(step, Math.round((base * growth * slump) / step) * step)
       let repAdjust = random() < 0.25 ? -1 : random() < 0.2 ? 1 : 0
       if (isLast && lastSeen[name]) {
         if (ending === 'flat') { weight = lastSeen[name].weight; repAdjust = lastSeen[name].repAdjust }
@@ -107,9 +120,9 @@ export function buildDemoState() {
 
   const cardio = []
   let c = 0
-  for (let d = addDays(start, 14); d <= now; d = addDays(d, 1)) {
-    const weekIndex = Math.floor(daysBetween(addDays(start, 14), d) / 7)
-    const lazyWeek = weekIndex === 3
+  for (let d = start; d <= now; d = addDays(d, 1)) {
+    const weekIndex = Math.floor(daysBetween(start, d) / 7)
+    const lazyWeek = weekIndex === BLOCK + 3
     cardio.push({
       id: 'demo-cardio-' + ++c, sessionDate: d, activityType: 'WALK', distanceKm: null, durationMinutes: null,
       steps: Math.round((lazyWeek ? 6500 : 9800) + random() * 3500), avgHeartRate: null,
@@ -125,7 +138,7 @@ export function buildDemoState() {
 
   // Nights as a watch would report them: mostly 6.5-8 h, a few short ones, scored like the backend.
   const sleep = []
-  for (let d = addDays(start, 14); d <= now; d = addDays(d, 1)) {
+  for (let d = start; d <= now; d = addDays(d, 1)) {
     const short = random() < 0.15
     const asleep = Math.round(short ? 300 + random() * 60 : 390 + random() * 90)
     const awake = Math.round(10 + random() * 40)
@@ -144,7 +157,7 @@ export function buildDemoState() {
   for (let week = 0; week < WEEKS; week++) {
     for (const offset of [0, 3]) {
       const date = addDays(start, week * 7 + offset)
-      if (date <= now) bodyWeight.push({ logDate: date, weightKg: Math.round((76 + week * 0.12 + (random() - 0.5) * 0.6) * 10) / 10 })
+      if (date <= now) bodyWeight.push({ logDate: date, weightKg: Math.round((76 + (week - BLOCK) * 0.12 + (random() - 0.5) * 0.6) * 10) / 10 })
     }
   }
 
