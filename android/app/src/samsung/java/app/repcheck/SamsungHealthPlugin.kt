@@ -154,7 +154,8 @@ class SamsungHealthPlugin : Plugin() {
                             }
                         }
                     }
-                    val asleep = record.getValue(DataType.SleepType.DURATION)?.toMinutes() ?: (light + deep + rem)
+                    // Samsung's "Actual sleep time" is light + deep + REM; DURATION only when a record has no stages.
+                    val asleep = if (light + deep + rem > 0) light + deep + rem else record.getValue(DataType.SleepType.DURATION)?.toMinutes() ?: 0L
                     val bed = sessions.minOfOrNull { it.startTime } ?: record.startTime
                     val wake = sessions.maxOfOrNull { it.endTime } ?: record.endTime
                     if (score != null) scores.put(JSObject().put("date", date.toString()).put("score", score))
