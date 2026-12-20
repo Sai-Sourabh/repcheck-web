@@ -7,7 +7,7 @@ import { api } from '../api'
 import { ago, num, shortDate } from '../format'
 import { today as todayIso } from '../api/math'
 import { useAuth, useDraft, usePrefs } from '../store'
-import TrainingWeeks from '../components/TrainingWeeks'
+import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
@@ -340,9 +340,10 @@ export default function Today() {
           <StepsToday />
         </section>
         <section className="min-w-0">
-          <SectionTitle>Training</SectionTitle>
+          <SectionTitle>Training year</SectionTitle>
           <Panel className="pt-4">
-            <Async query={heatmap}>{(data) => <TrainingWeeks days={data} />}</Async>
+            <p className="px-4 text-sm text-mute">One square per day. The stronger the blue, the more weight moved.</p>
+            <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
           </Panel>
           <SectionTitle>Sleep</SectionTitle>
           <SleepCard />
