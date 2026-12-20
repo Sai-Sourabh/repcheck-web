@@ -1,7 +1,7 @@
 import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { api } from '../api'
+import { api, enterDemo } from '../api'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
 
@@ -149,6 +149,10 @@ export default function Auth() {
               </button>
             </form>
             <p className="auth-fine">Green beats last time. Yellow holds. Red slips.</p>
+          </section>
+          <section className="up-in text-center" style={{ animationDelay: '.4s' }}>
+            <button type="button" onClick={enterDemo} className="auth-demo">Try the demo</button>
+            <p className="auth-fine">Sample workouts, no account needed.</p>
           </section>
         </div>
       </main>

@@ -1,7 +1,7 @@
 import Wordmark from './Wordmark'
 import { NavLink } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { DEMO } from '../api'
+import { DEMO, LIVE, leaveDemo } from '../api'
 import { resetDemo } from '../api/demo'
 import { useDraft } from '../store'
 import SettingsDrawer from './SettingsDrawer'
@@ -46,7 +46,10 @@ export default function Layout({ children }) {
       {DEMO && (
         <div className="flex items-center justify-between gap-3 bg-panel px-4 pt-[calc(env(safe-area-inset-top)+8px)] pb-2 text-sm text-mute">
           <span>Demo data, saved in this browser only.</span>
-          <button type="button" onClick={reset} className="shrink-0 font-semibold text-ink underline underline-offset-2">Reset demo</button>
+          <span className="flex shrink-0 gap-3">
+            <button type="button" onClick={reset} className="font-semibold text-ink underline underline-offset-2">Reset</button>
+            {LIVE && <button type="button" onClick={leaveDemo} className="font-semibold text-ink underline underline-offset-2">Create account</button>}
+          </span>
         </div>
       )}
 
