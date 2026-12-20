@@ -2,7 +2,7 @@ import { Suspense, useEffect } from 'react'
 import { lazyPage } from './lib/lazyPage'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { DEMO, api } from './api'
+import { DEMO, api, demoAsked } from './api'
 import { useAuth } from './store'
 import Layout from './components/Layout'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -28,7 +28,8 @@ function Safe({ children }) {
 export default function App() {
   const token = useAuth((s) => s.token)
   const setUser = useAuth((s) => s.setUser)
-  const signedIn = DEMO || !!token
+  // A shared /?demo link always opens the demo's name step, even for someone logged in.
+  const signedIn = DEMO || (!!token && !demoAsked())
   useApplyTheme()
 
   // Keeps the stored profile fresh (and loads the demo profile).
