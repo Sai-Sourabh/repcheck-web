@@ -95,11 +95,13 @@ it('names apps in plain words, never raw package ids', () => {
 
 describe('withSamsung', () => {
   const body = { source: 'HEALTH_CONNECT', steps: [{ date: '2026-12-19', count: 5000 }], sleep: [] }
-  it('uses Samsung Health steps and its sleep scores', () => {
-    const out = withSamsung(body, { steps: [{ date: '2026-12-19', count: 6240 }, { date: '2026-12-18', count: 0 }], sleepScores: [{ date: '2026-12-19', score: 74 }] })
+  it('uses Samsung Health steps and nights, and sends no samples to work sleep out from', () => {
+    const night = { date: '2026-12-20', score: 83, asleepMinutes: 389 }
+    const out = withSamsung({ ...body, sleep: [{ stage: 'deep' }] }, { steps: [{ date: '2026-12-19', count: 6240 }, { date: '2026-12-18', count: 0 }], nights: [night] })
     expect(out.steps).toEqual([{ date: '2026-12-19', count: 6240 }])
-    expect(out.sleepScores).toEqual([{ date: '2026-12-19', score: 74 }])
-    expect(out.watchNights).toEqual([])
+    expect(out.watchNights).toEqual([night])
+    expect(out.sleep).toEqual([])
+    expect(out.sleepScores).toBeUndefined()
   })
   it('keeps Health Connect steps when Samsung has none, and leaves the body alone without Samsung', () => {
     expect(withSamsung(body, { steps: [], sleepScores: [] }).steps).toEqual(body.steps)

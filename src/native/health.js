@@ -129,10 +129,11 @@ export function toSyncBody(sleepSamples, stepBuckets, stepSamples = []) {
  * Samsung Health's own numbers win over Health Connect's: its daily step totals, and its sleep
  * score for each night (keyed by the date the night ended).
  */
+/** With Samsung Health connected, sleep is only ever Samsung's own nights: nothing is worked out from samples. */
 export function withSamsung(body, samsung) {
   if (!samsung) return body
   const steps = (samsung.steps || []).filter((d) => d.count > 0)
-  return { ...body, steps: steps.length ? steps : body.steps, sleepScores: samsung.sleepScores || [], watchNights: samsung.nights || [] }
+  return { ...body, steps: steps.length ? steps : body.steps, sleep: [], watchNights: samsung.nights || [] }
 }
 
 /** { installed, granted }, or nulls when the app has no Samsung Health support. */
@@ -189,7 +190,12 @@ export async function syncHealth(onStep = () => {}) {
   let samsung = null
   if ((await samsungStatus()).granted) {
     onStep('Reading your sleep score and steps from Samsung Health…')
-    try { samsung = await within(SamsungHealth.read({ days }), 20, 'Samsung Health took too long.') } catch { samsung = null }
+    try {
+      samsung = await within(SamsungHealth.read({ days }), 20, 'Samsung Health took too long.')
+    } catch (e) {
+      throw new Error(`Couldn't read Samsung Health: ${e?.message || e}. Nothing was changed.`)
+    }
+    if (!Array.isArray(samsung?.nights)) throw new Error('Update RepCheck from the banner (or the APK link) to read sleep from Samsung Health. Nothing was changed.')
   }
   onStep('Sending to RepCheck…')
   const sources = todaySources(stepSamples.samples)
