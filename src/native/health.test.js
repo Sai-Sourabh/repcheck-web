@@ -99,6 +99,7 @@ describe('withSamsung', () => {
     const out = withSamsung(body, { steps: [{ date: '2026-12-19', count: 6240 }, { date: '2026-12-18', count: 0 }], sleepScores: [{ date: '2026-12-19', score: 74 }] })
     expect(out.steps).toEqual([{ date: '2026-12-19', count: 6240 }])
     expect(out.sleepScores).toEqual([{ date: '2026-12-19', score: 74 }])
+    expect(out.watchNights).toEqual([])
   })
   it('keeps Health Connect steps when Samsung has none, and leaves the body alone without Samsung', () => {
     expect(withSamsung(body, { steps: [], sleepScores: [] }).steps).toEqual(body.steps)

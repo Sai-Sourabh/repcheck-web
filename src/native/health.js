@@ -132,7 +132,7 @@ export function toSyncBody(sleepSamples, stepBuckets, stepSamples = []) {
 export function withSamsung(body, samsung) {
   if (!samsung) return body
   const steps = (samsung.steps || []).filter((d) => d.count > 0)
-  return { ...body, steps: steps.length ? steps : body.steps, sleepScores: samsung.sleepScores || [] }
+  return { ...body, steps: steps.length ? steps : body.steps, sleepScores: samsung.sleepScores || [], watchNights: samsung.nights || [] }
 }
 
 /** { installed, granted }, or nulls when the app has no Samsung Health support. */

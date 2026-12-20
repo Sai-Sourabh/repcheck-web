@@ -98,7 +98,7 @@ class SamsungHealthPlugin : Plugin() {
     }
 
     /**
-     * The last `days` days: { steps: [{ date, count }], sleepScores: [{ date, score }] }.
+     * The last `days` days: { steps: [{ date, count }], sleepScores: [{ date, score }], nights: [night as Samsung shows it] }.
      * A night's date is the local date it ended on, as RepCheck keys nights.
      */
     @PluginMethod
@@ -125,15 +125,52 @@ class SamsungHealthPlugin : Plugin() {
                     .setLocalTimeFilter(LocalTimeFilter.of(from.minusDays(1), to))
                     .setOrdering(Ordering.ASC)
                     .build()
-                val scores = JSArray()
-                for (night in health.readData(sleepRequest).dataList) {
-                    val score = night.getValue(DataType.SleepType.SLEEP_SCORE) ?: continue
-                    val offset = night.zoneOffset
-                    val end = night.endTime ?: continue
+                // One night per wake-up date: the longest sleep, so a nap never stands in for the night.
+                val nightsByDate = LinkedHashMap<LocalDate, com.samsung.android.sdk.health.data.data.HealthDataPoint>()
+                for (record in health.readData(sleepRequest).dataList) {
+                    val end = record.endTime ?: continue
+                    val offset = record.zoneOffset
                     val wakeDate = if (offset != null) end.atOffset(offset).toLocalDate() else end.atZone(zone).toLocalDate()
-                    scores.put(JSObject().put("date", wakeDate.toString()).put("score", score))
+                    val length = record.getValue(DataType.SleepType.DURATION)?.toMinutes() ?: 0L
+                    val current = nightsByDate[wakeDate]
+                    val currentLength = current?.getValue(DataType.SleepType.DURATION)?.toMinutes() ?: -1L
+                    if (length > currentLength) nightsByDate[wakeDate] = record
                 }
-                call.resolve(JSObject().put("steps", steps).put("sleepScores", scores))
+                val scores = JSArray()
+                val nights = JSArray()
+                for ((date, record) in nightsByDate) {
+                    val score = record.getValue(DataType.SleepType.SLEEP_SCORE)
+                    val sessions = record.getValue(DataType.SleepType.SESSIONS) ?: emptyList()
+                    var light = 0L; var deep = 0L; var rem = 0L; var awake = 0L
+                    for (session in sessions) {
+                        for (stage in session.stages ?: emptyList()) {
+                            val minutes = java.time.Duration.between(stage.startTime, stage.endTime).toMinutes()
+                            when (stage.stage) {
+                                DataType.SleepType.StageType.LIGHT -> light += minutes
+                                DataType.SleepType.StageType.DEEP -> deep += minutes
+                                DataType.SleepType.StageType.REM -> rem += minutes
+                                DataType.SleepType.StageType.AWAKE -> awake += minutes
+                                else -> {}
+                            }
+                        }
+                    }
+                    val asleep = record.getValue(DataType.SleepType.DURATION)?.toMinutes() ?: (light + deep + rem)
+                    val bed = sessions.minOfOrNull { it.startTime } ?: record.startTime
+                    val wake = sessions.maxOfOrNull { it.endTime } ?: record.endTime
+                    if (score != null) scores.put(JSObject().put("date", date.toString()).put("score", score))
+                    if (score == null || bed == null || wake == null) continue
+                    nights.put(JSObject()
+                        .put("date", date.toString())
+                        .put("bedTime", bed.toString())
+                        .put("wakeTime", wake.toString())
+                        .put("asleepMinutes", asleep)
+                        .put("awakeMinutes", awake)
+                        .put("lightMinutes", light)
+                        .put("deepMinutes", deep)
+                        .put("remMinutes", rem)
+                        .put("score", score))
+                }
+                call.resolve(JSObject().put("steps", steps).put("sleepScores", scores).put("nights", nights))
             } catch (e: Throwable) {
                 fail(call, e)
             }
