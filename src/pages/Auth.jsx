@@ -1,7 +1,7 @@
 import Wordmark from '../components/Wordmark'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { api, enterDemo } from '../api'
+import { api, demoAsked, enterDemo } from '../api'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
 
@@ -88,6 +88,26 @@ function useFreeSpace() {
   }, [])
 }
 
+function DemoEntry() {
+  const [asking, setAsking] = useState(demoAsked)
+  const [name, setName] = useState('')
+  const input = useRef(null)
+  useEffect(() => { if (asking) input.current?.focus() }, [asking])
+  return (
+    <section className="up-in text-center" style={{ animationDelay: '.4s' }}>
+      {asking ? (
+        <form className="auth-card auth-form mt-[18px] text-left" onSubmit={(e) => { e.preventDefault(); enterDemo(name) }}>
+          <label>Your name<input ref={input} required value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="What should we call you?" maxLength={40} /></label>
+          <button className="auth-go" type="submit">Open the demo</button>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)} className="auth-demo">Try the demo</button>
+      )}
+      <p className="auth-fine">Sample workouts, no account needed.</p>
+    </section>
+  )
+}
+
 export default function Auth() {
   const signIn = useAuth((s) => s.signIn)
   const colorMode = usePrefs((s) => s.colorMode)
@@ -150,10 +170,7 @@ export default function Auth() {
             </form>
             <p className="auth-fine">Green beats last time. Yellow holds. Red slips.</p>
           </section>
-          <section className="up-in text-center" style={{ animationDelay: '.4s' }}>
-            <button type="button" onClick={enterDemo} className="auth-demo">Try the demo</button>
-            <p className="auth-fine">Sample workouts, no account needed.</p>
-          </section>
+          <DemoEntry />
         </div>
       </main>
     </div>

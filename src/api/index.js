@@ -8,9 +8,9 @@ export const LIVE = !!import.meta.env.VITE_API_URL
 
 function demoChosen() {
   try {
-    // A link like /?demo opens the demo straight away (for sharing).
+    // A link like /?demo opens the login page at the demo's name step (for sharing).
     if (new URLSearchParams(window.location.search).has('demo')) {
-      localStorage.setItem(DEMO_KEY, '1')
+      sessionStorage.setItem('repcheck-demo-ask', '1')
       window.history.replaceState(null, '', window.location.pathname)
     }
     return localStorage.getItem(DEMO_KEY) === '1'
@@ -23,8 +23,19 @@ function demoChosen() {
 export const DEMO = !LIVE || demoChosen()
 
 /** The data layer is picked once at load, so switching reloads the page. */
-export function enterDemo() {
-  try { localStorage.setItem(DEMO_KEY, '1') } catch { /* private mode: the reload still shows the login */ }
+export const DEMO_NAME_KEY = 'repcheck-demo-name'
+
+/** Whether a shared /?demo link brought the visitor here: the login page opens at the name step. */
+export function demoAsked() {
+  try { return sessionStorage.getItem('repcheck-demo-ask') === '1' } catch { return false }
+}
+
+export function enterDemo(name) {
+  try {
+    localStorage.setItem(DEMO_KEY, '1')
+    if (name?.trim()) localStorage.setItem(DEMO_NAME_KEY, name.trim().slice(0, 40))
+    sessionStorage.removeItem('repcheck-demo-ask')
+  } catch { /* private mode: the reload still shows the login */ }
   window.location.assign('/')
 }
 

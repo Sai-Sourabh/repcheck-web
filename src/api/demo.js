@@ -262,7 +262,12 @@ const later = (fn) => new Promise((resolve, reject) => {
 export const demoApi = {
   register: () => later(() => ({ token: 'demo', user: load().user })),
   login: () => later(() => ({ token: 'demo', user: load().user })),
-  me: () => later(() => load().user),
+  me: () => later(() => {
+    const user = load().user
+    let name = null
+    try { name = localStorage.getItem('repcheck-demo-name') } catch { /* none stored */ }
+    return name ? { ...user, displayName: name } : user
+  }),
   updateProfile: (body) => later(() => {
     Object.assign(load().user, Object.fromEntries(Object.entries(body).filter(([, v]) => v != null && v !== '')))
     save()
