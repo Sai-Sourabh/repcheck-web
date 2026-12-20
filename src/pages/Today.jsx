@@ -308,9 +308,9 @@ export default function Today() {
           <p className="text-[13px] font-semibold text-mute">Up next</p>
           <p className="mt-0.5 text-2xl font-bold tracking-tight">Your next workout</p>
           <p className="mt-2 text-sm text-mute">Make a plan and this card will tell you what to train each day.</p>
-          <div className="mt-4 grid gap-2">
-            <Link to="/log"><Button size="lg" className="w-full">{draftActive ? 'Resume workout' : 'Start workout'}</Button></Link>
-            <Link to="/plans" className="py-1 text-center text-sm font-semibold text-mute hover:text-ink">Make a plan</Link>
+          <div className="mt-4 grid grid-cols-[3fr_2fr] gap-2">
+            <Link to="/plans"><Button className="h-11 w-full whitespace-nowrap !px-2">Make your plan</Button></Link>
+            <Link to="/log"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">{draftActive ? 'Resume' : 'Start workout'}</Button></Link>
           </div>
         </Panel>
       )}
