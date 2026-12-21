@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { kg, plural, setText, shortDate } from '../format'
+import { kg, num, plural, setText, shortDate } from '../format'
 import Blade from '../components/Blade'
-import WorkoutStats from '../components/WorkoutStats'
+import { liftedLike } from '../api/liftedLike'
+import { parseIso } from '../api/math'
 import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
 
 const PAGE = 15
+
+const duration = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`)
 
 function Detail({ id }) {
   const queryClient = useQueryClient()
@@ -66,35 +69,47 @@ export default function History() {
         <PageTitle>History</PageTitle>
         <p className="mt-2 text-mute">{total ? `${plural(total, 'workout')} logged. Tap one to see every set.` : 'Every workout you finish lands here.'}</p>
       </div>
-      <Panel>
-        {pages.isPending && <Loading />}
-        {pages.isError && <div className="p-4"><Notice tone="error">{pages.error.message}</Notice></div>}
-        {pages.isSuccess && items.length === 0 && (
-          <Empty title="Nothing logged yet" action={<Link to="/log"><Button>Log a workout</Button></Link>} />
-        )}
-        <ul>
-          {items.map((w) => (
-            <li key={w.id} className="border-b border-line last:border-0">
+      {pages.isPending && <Panel><Loading /></Panel>}
+      {pages.isError && <Panel className="p-4"><Notice tone="error">{pages.error.message}</Notice></Panel>}
+      {pages.isSuccess && items.length === 0 && (
+        <Panel><Empty title="Nothing logged yet" action={<Link to="/log"><Button>Log a workout</Button></Link>} /></Panel>
+      )}
+      <ul className="space-y-2">
+        {items.map((w) => {
+          const date = parseIso(w.sessionDate)
+          const best = items.length > 2 && w.totalVolumeKg === topVolume
+          return (
+            <li key={w.id} className="overflow-hidden rounded-[18px] bg-panel">
               <button type="button" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}
-                className="block w-full px-5 py-4 text-left transition-colors hover:bg-chalk/60 active:bg-chalk/60">
-                <span className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{w.name || 'Workout'}</span>
-                    <span className="mt-0.5 block truncate text-[13px] text-mute">{shortDate(w.sessionDate)}</span>
-                  </span>
-                  {/* green = lifts that went up, red = lifts that went down; PRs show inside the workout */}
-                  <span className="flex items-center gap-1.5">
-                    {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
-                    {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
-                  </span>
+                className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-chalk/60 active:bg-chalk/60">
+                <span className="w-12 shrink-0 rounded-xl bg-chalk py-1.5 text-center" aria-hidden="true">
+                  <span className="num block text-[20px] leading-6 font-bold">{date.getDate()}</span>
+                  <span className="block text-[11px] text-mute">{date.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
                 </span>
-                <WorkoutStats sets={w.setCount} volumeKg={w.totalVolumeKg} minutes={w.durationMinutes} best={items.length > 2 && w.totalVolumeKg === topVolume} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{w.name || 'Workout'}</span>
+                  <span className="sr-only">{shortDate(w.sessionDate)}. </span>
+                  <span className="num mt-0.5 block truncate text-[13px] text-mute">
+                    {plural(w.setCount, 'set')} · {num(w.totalVolumeKg, 0)} kg{w.durationMinutes ? ` · ${duration(w.durationMinutes)}` : ''}
+                  </span>
+                  {liftedLike(w.totalVolumeKg) && (
+                    <span className="mt-0.5 block truncate text-[12px] text-mute">
+                      {best && <span className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-up align-middle" aria-label="Most volume" />}
+                      {liftedLike(w.totalVolumeKg)}
+                    </span>
+                  )}
+                </span>
+                {/* green = lifts that went up, red = lifts that went down; PRs show inside the workout */}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
+                  {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}
+                </span>
               </button>
-              {open === w.id && <Detail id={w.id} />}
+              {open === w.id && <div className="border-t border-line"><Detail id={w.id} /></div>}
             </li>
-          ))}
-        </ul>
-      </Panel>
+          )
+        })}
+      </ul>
       {pages.hasNextPage && (
         <Button variant="quiet" onClick={() => pages.fetchNextPage()} disabled={pages.isFetchingNextPage}>
           {pages.isFetchingNextPage ? 'Loading' : 'Show older workouts'}
