@@ -6,6 +6,7 @@ import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
 import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, judgeTop, setScore, today, topSetOf } from '../api/math'
+import AutoregTag from '../components/AutoregTag'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
@@ -86,6 +87,13 @@ function liveDelta(previous, doneSets, before, best) {
   return { ...d, direction: judgeTop(lastTop, nowTop, null) }
 }
 
+/** Lighter top set than last time but more reps: the lifter adjusted to the day. */
+function wentLighterForMore(previous, doneSets) {
+  const nowTop = topSetOf(doneSets.map((s) => ({ weightKg: weightOf(s), reps: cleanOf(s) })))
+  const lastTop = topSetOf(previous.sets.map((s) => ({ weightKg: s.weightKg, reps: effectiveReps(s.reps, s.cleanReps) })))
+  return !!nowTop && !!lastTop && nowTop.weightKg > 0 && nowTop.weightKg < lastTop.weightKg && nowTop.reps > lastTop.reps
+}
+
 function ExerciseBlock({ entry, exercise, previous }) {
   const { updateSet, updateExercise, addSet, removeSet, removeExercise, startRest } = useDraft.getState()
   const restSeconds = usePrefs((s) => s.restSeconds)
@@ -98,6 +106,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
   const best = Math.max(0, ...doneSets.map((s) => scoreOf(counted(s))))
   const before = previous ? Math.max(0, ...previous.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
   const live = previous && best > 0 ? liveDelta(previous, doneSets, before, best) : null
+  const autoregulated = previous && best > 0 ? wentLighterForMore(previous, doneSets) : false
 
   // Today's target from last time (one more rep, or more weight once every set hits the top).
   const target = previous ? nextTarget(previous.sets, { targetReps: entry.targetReps }) : null
@@ -134,6 +143,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
               ? `Last time (${ago(previous.sessionDate)}): ${previous.sets.map(setText).join(', ')}`
               : `First time logging this. ${titleCase(exercise?.muscleGroup)}.`}
           </p>
+          {autoregulated && <div className="mt-1"><AutoregTag /></div>}
         </div>
         {live && <Delta direction={live.direction} pct={live.pct} />}
       </div>
