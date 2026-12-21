@@ -182,6 +182,7 @@ export const CATALOG = [
   ['Belt Squat', 'QUADS', 'GLUTES', 'PLATE_LOADED', G],
   ['V Squat', 'QUADS', 'GLUTES', 'PLATE_LOADED', G],
   ['Leg Extension', 'QUADS', '', 'PIN_LOADED', G],
+  ['Pin-Loaded Adductor Machine', 'QUADS', '', 'PIN_LOADED', G],
   ['Seated Leg Press', 'QUADS', 'GLUTES', 'PIN_LOADED', G],
   ['Bodyweight Squat', 'QUADS', 'GLUTES', 'BODYWEIGHT', G],
   ['Sissy Squat', 'QUADS', '', 'BODYWEIGHT', G],
