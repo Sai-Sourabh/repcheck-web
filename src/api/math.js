@@ -29,6 +29,50 @@ export function delta(previous, current) {
   return { pct, direction: pct > 0 ? 'UP' : 'DOWN' }
 }
 
+// ---- top-set judge: green / yellow / red, like for like (same rules as the backend's ProgressJudge)
+export const HIGH_REPS = 12
+export const LOW_REPS = 10
+export const BAND_LOW_REPS_PCT = 2.5
+export const BAND_MID_REPS_PCT = 4
+
+const grams = (kg) => Math.round(kg * 1000)
+const byReps = (before, now) => (now - before >= 1 ? 'UP' : now - before >= -1 ? 'SAME' : 'DOWN')
+
+/** The heaviest set with clean reps, most clean reps at that weight. sets: [{ weightKg, reps }] (reps already clean). */
+export function topSetOf(sets) {
+  let top = null
+  for (const s of sets) {
+    const w = Number(s.weightKg) || 0
+    const r = Number(s.reps) || 0
+    if (r <= 0) continue
+    if (!top || w > top.weightKg || (w === top.weightKg && r > top.reps)) top = { weightKg: w, reps: r }
+  }
+  return top
+}
+
+/**
+ * previous / current: { weightKg, reps } top sets. repsAtWeight: Map of grams -> clean reps the last time
+ * that weight was the top set. Returns 'NEW' | 'UP' | 'SAME' | 'DOWN'.
+ */
+export function judgeTop(previous, current, repsAtWeight) {
+  if (!previous) return 'NEW'
+  if (grams(previous.weightKg) === grams(current.weightKg)) return byReps(previous.reps, current.reps)
+  const earlier = repsAtWeight?.get(grams(current.weightKg))
+  if (earlier != null) return byReps(earlier, current.reps)
+  const heavier = current.weightKg > previous.weightKg
+  if (heavier && current.reps >= previous.reps) return 'UP'
+  if (!heavier && current.reps < previous.reps) return 'DOWN'
+  if (previous.reps > HIGH_REPS || current.reps > HIGH_REPS) return 'SAME'
+  const before = estimateOneRm(previous.weightKg, previous.reps)
+  const now = estimateOneRm(current.weightKg, current.reps)
+  if (before <= 0) return now > 0 ? 'UP' : 'SAME'
+  const pct = ((now - before) / before) * 100
+  const band = previous.reps <= LOW_REPS && current.reps <= LOW_REPS ? BAND_LOW_REPS_PCT : BAND_MID_REPS_PCT
+  if (Math.abs(pct) <= band) return 'SAME'
+  return pct > 0 ? 'UP' : 'DOWN'
+}
+export const weightKey = grams
+
 // ---- form check: only clean reps count toward 1RM, arrows and PRs
 export const CLEAN_THRESHOLD_PCT = 80
 

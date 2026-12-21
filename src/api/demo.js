@@ -4,7 +4,7 @@
 import {
   FATIGUE_MESSAGES, LANDMARKS, MUSCLES, SEED_DAYS, addDays, daysBetween, delta, effectiveReps, egoLift,
   estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, recommend, round2, setScore, today, tsbPercent,
-  weekStartOf,
+  weekStartOf, judgeTop, topSetOf, weightKey,
 } from './math'
 import { EXERCISES, buildDemoState } from './seed'
 import { normalizeFocus } from './splits'
@@ -56,6 +56,7 @@ const sessionVolume = (s) => round2(s.sets.reduce((sum, x) => sum + x.weightKg *
 /** exerciseId -> chain of per-session rows, oldest first. Same logic as HistoryService. */
 function histories() {
   const chains = new Map()
+  const repsAtWeightOf = new Map()
   for (const session of sortedSessions()) {
     const byExercise = new Map()
     for (const set of session.sets) {
@@ -84,8 +85,16 @@ function histories() {
       const metric = best.oneRm > 0 ? best.oneRm : best.score
       const previous = chain.at(-1)
       const bestEver = chain.reduce((m, r) => Math.max(m, r.metric), 0)
-      const d = delta(previous ? previous.metric : null, metric)
+      let d = delta(previous ? previous.metric : null, metric)
+      // Weighted lifts: the colour comes from the top set, like for like.
+      const top = topSetOf(sets.map((x) => ({ weightKg: x.weightKg, reps: effectiveReps(x.reps, x.cleanReps) })))
+      const atWeight = repsAtWeightOf.get(exerciseId) || new Map()
+      if (top && top.weightKg > 0 && d.direction !== 'NEW') {
+        d = { ...d, direction: previous?.top ? judgeTop(previous.top, top, atWeight) : 'NEW' }
+      }
+      if (top && top.weightKg > 0) { atWeight.set(weightKey(top.weightKg), top.reps); repsAtWeightOf.set(exerciseId, atWeight) }
       chain.push({
+        top: top && top.weightKg > 0 ? top : previous?.top || null,
         exerciseId, sessionId: session.id, sessionDate: session.sessionDate, metric, bestOneRm: best.oneRm,
         bestWeightKg: best.weightKg, bestReps: best.reps, totalVolumeKg: round2(volume), totalSets: sets.length,
         deltaPct: d.pct, deltaDirection: d.direction, pr: !!previous && metric > bestEver,

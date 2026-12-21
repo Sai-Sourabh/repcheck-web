@@ -5,7 +5,7 @@ import { api } from '../api'
 import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
 import { setLine, useFlag } from '../components/Flag'
-import { delta, effectiveReps, setScore, today } from '../api/math'
+import { delta, effectiveReps, judgeTop, setScore, today, topSetOf } from '../api/math'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
@@ -77,6 +77,15 @@ function StartScreen() {
 
 // ---------------------------------------------------------- active session
 
+/** Weighted lifts: like-for-like top set (judgeTop). Bodyweight: clean reps x hold, as before. */
+function liveDelta(previous, doneSets, before, best) {
+  const d = delta(before, best)
+  const nowTop = topSetOf(doneSets.map((s) => ({ weightKg: weightOf(s), reps: cleanOf(s) })))
+  const lastTop = topSetOf(previous.sets.map((s) => ({ weightKg: s.weightKg, reps: effectiveReps(s.reps, s.cleanReps) })))
+  if (!nowTop || nowTop.weightKg <= 0 || !lastTop || lastTop.weightKg <= 0) return d
+  return { ...d, direction: judgeTop(lastTop, nowTop, null) }
+}
+
 function ExerciseBlock({ entry, exercise, previous }) {
   const { updateSet, updateExercise, addSet, removeSet, removeExercise, startRest } = useDraft.getState()
   const restSeconds = usePrefs((s) => s.restSeconds)
@@ -85,9 +94,10 @@ function ExerciseBlock({ entry, exercise, previous }) {
   const counted = (set) => (showHold ? set : { ...set, holdSeconds: '' })
 
   // The live arrow only credits clean reps (and holds), same as the saved result will.
-  const best = Math.max(0, ...entry.sets.filter((s) => s.done && filled(s, bw)).map((s) => scoreOf(counted(s))))
+  const doneSets = entry.sets.filter((s) => s.done && filled(s, bw))
+  const best = Math.max(0, ...doneSets.map((s) => scoreOf(counted(s))))
   const before = previous ? Math.max(0, ...previous.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
-  const live = previous && best > 0 ? delta(before, best) : null
+  const live = previous && best > 0 ? liveDelta(previous, doneSets, before, best) : null
 
   // Today's target from last time (one more rep, or more weight once every set hits the top).
   const target = previous ? nextTarget(previous.sets, { targetReps: entry.targetReps }) : null
