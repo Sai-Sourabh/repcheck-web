@@ -6,6 +6,7 @@ import {
   estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, round2, setScore, today, tsbPercent,
   weekStartOf, judgeTop, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
 } from './math'
+import { partNote, partOf, shoulderNote } from './muscleParts'
 import { EXERCISES, buildDemoState } from './seed'
 import { normalizeFocus } from './splits'
 
@@ -130,6 +131,8 @@ function buildWeek(weekStart) {
   const totals = Object.fromEntries(MUSCLES.map((m) => [m, { sets: 0, volume: 0 }]))
   // Shoulders stay one muscle on screen; the delt heads are counted only to judge volume.
   const delts = { FRONT: 0, SIDE: 0, REAR: 0 }
+  const direct = {}
+  const parts = {}
   for (const session of load().sessions) {
     if (session.sessionDate < weekStart || session.sessionDate > weekEnd) continue
     for (const set of session.sets) {
@@ -138,6 +141,9 @@ function buildWeek(weekStart) {
       totals[exercise.muscleGroup].sets += 1
       totals[exercise.muscleGroup].volume += set.weightKg * set.reps
       if (exercise.muscleGroup === 'SHOULDERS') delts[deltHead(exercise.name)] += 1
+      direct[exercise.muscleGroup] = (direct[exercise.muscleGroup] || 0) + 1
+      const part = partOf(exercise.muscleGroup, exercise.name)
+      if (part) { parts[exercise.muscleGroup] = parts[exercise.muscleGroup] || {}; parts[exercise.muscleGroup][part] = (parts[exercise.muscleGroup][part] || 0) + 1 }
       for (const secondary of exercise.secondaryMuscles) {
         if (totals[secondary]) totals[secondary].sets += 0.5
         if (secondary === 'SHOULDERS') delts[deltHeadAsSecondary(exercise.category)] += 0.5
@@ -166,6 +172,7 @@ function buildWeek(weekStart) {
     return {
       muscleGroup: muscle, totalSets: totals[muscle].sets, totalVolumeKg: round2(totals[muscle].volume),
       recommendation: rec.action, reason: rec.reason, suggestedSets: rec.suggestedSets,
+      note: muscle === 'SHOULDERS' ? (totals[muscle].sets > 0 ? shoulderNote(delts) : null) : partNote(muscle, direct[muscle] || 0, parts[muscle]),
     }
   })
 }

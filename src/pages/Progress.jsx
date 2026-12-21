@@ -6,6 +6,8 @@ import {
   ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { api } from '../api'
+import { nextUp } from '../api/nextUp'
+import { plannedRest } from '../api/muscleParts'
 import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
 import { changeText, setLabel } from '../api/trend'
@@ -29,8 +31,24 @@ const PLAN = {
   DELOAD: { label: 'Deload', tone: 'bg-down-soft text-down', path: 'M6 10.5 1 3h10z' },
 }
 
-function PlanChip({ action }) {
-  const plan = PLAN[action]
+/** Mid-week: judge the week as it will end, counting the sets still planned. */
+function liveAction(m, projected) {
+  if (projected < m.mev) return 'INCREASE'
+  if (projected > m.mrv) return 'DELOAD'
+  return 'MAINTAIN'
+}
+
+/** Two to four words, when no part of the muscle needs a specific note. */
+function shortReason(m, sets) {
+  if (sets <= 0) return 'Not trained yet'
+  if (sets < m.mev) return 'Below the growth minimum'
+  if (sets > m.mrv) return 'More than you can recover from'
+  if (sets > m.mav) return 'Near your limit'
+  return 'In the growth range'
+}
+
+function PlanChip({ action, live = false }) {
+  const plan = live && action === 'MAINTAIN' ? { ...PLAN.MAINTAIN, label: 'On track', tone: 'bg-chalk text-ink', path: 'M4.5 9.6 1 6.1l1.2-1.2 2.3 2.3 5.3-5.4L11 3z' } : live && action === 'DELOAD' ? { ...PLAN.DELOAD, label: 'Too much' } : PLAN[action]
   return (
     <span className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-sm font-bold ${plan.tone}`}>
       <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true"><path d={plan.path} fill="currentColor" /></svg>
@@ -56,6 +74,10 @@ function Volume() {
   const thisWeek = weekStartOf(today())
   const [week, setWeek] = useState(thisWeek)
   const volume = useQuery({ queryKey: ['volume', week], queryFn: () => api.volume(week) })
+  const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
+  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
+  const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items }) : null
+  const rest = plannedRest(next, today())
 
   return (
     <Panel>
@@ -73,26 +95,38 @@ function Volume() {
             <p className="border-t border-line px-4 py-3 text-sm text-mute">
               <span className="font-semibold text-ink">{fmtSets(data.totalSets)} sets</span> and{' '}
               <span className="font-semibold text-ink">{kg(data.totalVolumeKg)}</span> so far.{' '}
-              {data.complete ? 'The plan below is for the week after.' : 'Week still in progress, so the plan can change as you log.'}
+              {data.complete ? 'The plan below is for the week after.' : 'Counting the workouts still planned this week.'}
             </p>
             <ul>
-              {data.muscles.map((m) => (
-                <li key={m.muscleGroup} className="border-t border-line px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-semibold">{titleCase(m.muscleGroup)}</span>
-                    <span className="flex items-center gap-2">
-                      <span className="num text-xl leading-none font-bold">{fmtSets(m.totalSets)}</span>
-                      <span className="text-sm text-mute">sets</span>
-                      <PlanChip action={m.recommendation} />
-                    </span>
-                  </div>
-                  <div className="mt-2"><VolumeBar muscle={m} /></div>
-                  <p className="mt-2 text-sm text-mute">
-                    {m.reason} Next week: <span className="font-semibold text-ink">{m.suggestedSets} sets</span>.
-                    {' '}Last week you did {fmtSets(m.previousWeekSets)}.
-                  </p>
-                </li>
-              ))}
+              {data.muscles.map((m) => {
+                const live = week === thisWeek && !data.complete
+                const planned = live ? rest[m.muscleGroup] : null
+                const projected = m.totalSets + (planned?.sets || 0)
+                const action = live ? liveAction(m, projected) : m.recommendation
+                return (
+                  <li key={m.muscleGroup} className="border-t border-line px-4 py-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold">{titleCase(m.muscleGroup)}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="num text-xl leading-none font-bold">{fmtSets(m.totalSets)}</span>
+                        <span className="text-sm text-mute">sets</span>
+                        <PlanChip action={action} live={live} />
+                      </span>
+                    </div>
+                    <div className="mt-2"><VolumeBar muscle={m} /></div>
+                    <p className="num mt-2 text-sm text-mute">
+                      {live ? (
+                        planned
+                          ? <>{planned.days.join(', ')} +{fmtSets(planned.sets)} planned · <span className="font-semibold text-ink">~{fmtSets(projected)}</span> this week · last week {fmtSets(m.previousWeekSets)}</>
+                          : <>Nothing more planned this week · last week {fmtSets(m.previousWeekSets)}</>
+                      ) : (
+                        <>Next week aim <span className="font-semibold text-ink">{m.suggestedSets}</span> · this week {fmtSets(m.totalSets)}</>
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink/80">{m.note || shortReason(m, live ? projected : m.totalSets)}</p>
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}
