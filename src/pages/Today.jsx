@@ -55,7 +55,7 @@ function UpNext({ next }) {
           </button>
         )}
       {why && <p className="mt-5 text-sm text-mute">{why}</p>}
-      <Link to="/log" className="press mt-4 rounded-full bg-plate-soft px-4 py-2 text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
+      <Link to="/log" className="press mt-[21px] rounded-full bg-plate-soft px-4 py-2 text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
     </Panel>
   )
 }
