@@ -8,6 +8,8 @@ export const LIVE = !!import.meta.env.VITE_API_URL
 
 function demoChosen() {
   try {
+    // The admin page always talks to the live server, even in a browser that opened the demo.
+    if (window.location.pathname.startsWith('/admin')) return false
     // A link like /?demo opens the login page at the demo's name step (for sharing).
     if (new URLSearchParams(window.location.search).has('demo')) {
       sessionStorage.setItem('repcheck-demo-ask', '1')
