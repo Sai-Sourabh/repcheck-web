@@ -89,6 +89,7 @@ function Stats({ token, onExpired }) {
     ['Active this week', data.activeLast7Days, `${data.activeLast30Days} in 30 days`],
     ['Workouts logged', data.totalWorkouts, `${data.workoutsLast7Days} this week`],
     ['Use watch sync', data.watchSyncUsers, 'have sleep or steps synced'],
+    ['Opened the demo', data.demoVisits ?? 0, `${data.demoVisitsLast7Days ?? 0} this week`],
   ]
   return (
     <div className="mt-6 space-y-4">
@@ -103,6 +104,24 @@ function Stats({ token, onExpired }) {
       </div>
       <Bars title="Sign-ups, last 30 days" days={data.signupsLast30Days} />
       <Bars title="Workouts logged, last 30 days" days={data.workoutsLast30Days} />
+      <Panel className="px-4 py-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-lg font-semibold">Opened the demo</h2>
+          <span className="num text-sm text-mute">{(data.demoVisits ?? 0).toLocaleString()} total</span>
+        </div>
+        {(data.recentDemoVisits || []).length === 0 ? (
+          <p className="mt-2 text-sm text-mute">Nobody yet.</p>
+        ) : (
+          <ul className="mt-2 max-h-80 overflow-y-auto text-sm">
+            {data.recentDemoVisits.map((v, i) => (
+              <li key={`${v.visitedAt}-${i}`} className="flex justify-between gap-3 border-t border-line py-2 first:border-t-0">
+                <span className="truncate">{v.name}</span>
+                <span className="num shrink-0 text-mute">{new Date(v.visitedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       <Panel className="px-4 py-4">
         <h2 className="text-lg font-semibold">Latest sign-ups</h2>
         <div className="mt-2 overflow-x-auto">
