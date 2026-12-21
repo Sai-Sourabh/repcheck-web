@@ -187,6 +187,67 @@ export function recommend(muscle, weeklySets, avgDeltaPct, tsbPct) {
   return rec('MAINTAIN', 'Productive volume, close to your ceiling. Push weight, not sets.', done)
 }
 
+// ---- V2 weekly volume rules (same as the backend's ProgressionRuleEngine.recommendV2)
+export const DROP_THRESHOLD_V2_PCT = -3
+export const RISING_THRESHOLD_V2_PCT = 1
+
+export function recommendV2([mev, mav, mrv], weeklySets, avgDeltaPct, tsbPct) {
+  const done = Math.round(weeklySets)
+  const step = Math.max(1, Math.min(2, Math.round(weeklySets * 0.1)))
+  const deload = Math.max(1, Math.round(weeklySets * 0.6))
+  const rec = (action, reason, suggestedSets) => ({ action, reason, suggestedSets })
+  if (weeklySets <= 0) return mev <= 0 ? rec('MAINTAIN', 'No direct sets needed this week.', 0) : rec('INCREASE', `No sets this week. Aim for at least ${mev}.`, mev)
+  if (tsbPct != null && tsbPct < OVERREACHING_PCT) return rec('DELOAD', 'Fatigue is well above your baseline. Cut volume for a week.', deload)
+  if (weeklySets > mrv) return rec('DELOAD', `Above the most you can recover from (${mrv} sets).`, mav)
+  if (weeklySets < mev) return rec('INCREASE', `Below the minimum that drives growth (${mev} sets).`, Math.min(mev, done + 2))
+  if (avgDeltaPct == null) return rec('MAINTAIN', 'Not enough history to compare yet. Repeat this week.', done)
+  if (avgDeltaPct < DROP_THRESHOLD_V2_PCT) {
+    if (weeklySets >= mav) return rec('DELOAD', 'Lifts dropped at high volume. Back off and recover.', deload)
+    return rec('MAINTAIN', 'Lifts dipped. Hold volume, rest longer between sets and sleep well.', done)
+  }
+  if (avgDeltaPct > RISING_THRESHOLD_V2_PCT) return rec('MAINTAIN', 'Lifts are rising on this volume. Keep it and push weight.', done)
+  if (weeklySets < mav) return rec('INCREASE', `Lifts have flattened and you have room to recover. Add ${step} ${step === 1 ? 'set' : 'sets'}.`, done + step)
+  return rec('MAINTAIN', 'Productive volume, close to your ceiling. Push weight, not sets.', done)
+}
+
+// Shoulders are shown as one muscle but judged per delt head (rules of thumb, sets a week).
+export const DELT_HEADS = ['FRONT', 'SIDE', 'REAR']
+export const DELT_LANDMARKS = { FRONT: [0, 12, 22], SIDE: [8, 20, 26], REAR: [6, 16, 24] }
+const DELT_LABEL = { FRONT: 'front delts', SIDE: 'side delts', REAR: 'rear delts' }
+
+export function deltHead(exerciseName) {
+  const n = (exerciseName || '').toLowerCase()
+  if (n.includes('rear') || n.includes('reverse') || n.includes('face pull')) return 'REAR'
+  if (n.includes('lateral') || n.includes('side raise') || n.includes('upright row') || n.includes('y raise')) return 'SIDE'
+  return 'FRONT'
+}
+export const deltHeadAsSecondary = (category) => (category === 'PULL' ? 'REAR' : 'FRONT')
+
+export function recommendShouldersV2(totalSets, setsByHead, avgDeltaPct, tsbPct) {
+  const total = Math.round(totalSets)
+  if (totalSets <= 0) return recommendV2(LANDMARKS.SHOULDERS, 0, avgDeltaPct, tsbPct)
+  let mavSum = 0, mrvSum = 0
+  for (const head of DELT_HEADS) {
+    const sets = setsByHead[head] || 0
+    const l = DELT_LANDMARKS[head]
+    mavSum += l[1]; mrvSum += l[2]
+    const r = recommendV2(l, sets, avgDeltaPct, tsbPct)
+    if (r.action === 'DELOAD') {
+      const why = tsbPct != null && tsbPct < OVERREACHING_PCT ? r.reason : `Your ${DELT_LABEL[head]} are getting more than they can recover from. Cut a few of those sets.`
+      return { action: 'DELOAD', reason: why, suggestedSets: Math.max(1, total + r.suggestedSets - Math.round(sets)) }
+    }
+  }
+  for (const head of DELT_HEADS) {
+    const sets = setsByHead[head] || 0
+    const mev = DELT_LANDMARKS[head][0]
+    if (sets < mev) {
+      const change = Math.max(1, Math.min(3, Math.ceil(mev - sets)))
+      return { action: 'INCREASE', reason: `Your ${DELT_LABEL[head]} get little direct work. Add ${change} ${change === 1 ? 'set' : 'sets'} for them.`, suggestedSets: total + change }
+    }
+  }
+  return recommendV2([0, mavSum, mrvSum], totalSets, avgDeltaPct, tsbPct)
+}
+
 // ---- dates as local YYYY-MM-DD strings; weeks run Monday to Sunday
 export function iso(date) {
   const y = date.getFullYear()

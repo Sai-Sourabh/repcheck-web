@@ -3,8 +3,8 @@
 // with no server. Switch to the real API by setting VITE_API_URL.
 import {
   FATIGUE_MESSAGES, LANDMARKS, MUSCLES, SEED_DAYS, addDays, daysBetween, delta, effectiveReps, egoLift,
-  estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, recommend, round2, setScore, today, tsbPercent,
-  weekStartOf, judgeTop, topSetOf, weightKey,
+  estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, round2, setScore, today, tsbPercent,
+  weekStartOf, judgeTop, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
 } from './math'
 import { EXERCISES, buildDemoState } from './seed'
 import { normalizeFocus } from './splits'
@@ -128,6 +128,8 @@ function buildWeek(weekStart) {
   const weekEnd = addDays(weekStart, 6)
   const exercises = exerciseMap()
   const totals = Object.fromEntries(MUSCLES.map((m) => [m, { sets: 0, volume: 0 }]))
+  // Shoulders stay one muscle on screen; the delt heads are counted only to judge volume.
+  const delts = { FRONT: 0, SIDE: 0, REAR: 0 }
   for (const session of load().sessions) {
     if (session.sessionDate < weekStart || session.sessionDate > weekEnd) continue
     for (const set of session.sets) {
@@ -135,7 +137,11 @@ function buildWeek(weekStart) {
       if (!exercise || !totals[exercise.muscleGroup]) continue
       totals[exercise.muscleGroup].sets += 1
       totals[exercise.muscleGroup].volume += set.weightKg * set.reps
-      for (const secondary of exercise.secondaryMuscles) if (totals[secondary]) totals[secondary].sets += 0.5
+      if (exercise.muscleGroup === 'SHOULDERS') delts[deltHead(exercise.name)] += 1
+      for (const secondary of exercise.secondaryMuscles) {
+        if (totals[secondary]) totals[secondary].sets += 0.5
+        if (secondary === 'SHOULDERS') delts[deltHeadAsSecondary(exercise.category)] += 0.5
+      }
     }
   }
   const deltas = {}
@@ -154,7 +160,9 @@ function buildWeek(weekStart) {
   const tsbPct = point && daysBetween(load_[0].date, day) + 1 >= SEED_DAYS ? tsbPercent(point.atl, point.ctl) : null
   return MUSCLES.map((muscle) => {
     const avg = deltas[muscle] ? deltas[muscle].sum / deltas[muscle].count : null
-    const rec = recommend(muscle, totals[muscle].sets, avg, tsbPct)
+    const rec = muscle === 'SHOULDERS'
+      ? recommendShouldersV2(totals[muscle].sets, delts, avg, tsbPct)
+      : recommendV2(LANDMARKS[muscle], totals[muscle].sets, avg, tsbPct)
     return {
       muscleGroup: muscle, totalSets: totals[muscle].sets, totalVolumeKg: round2(totals[muscle].volume),
       recommendation: rec.action, reason: rec.reason, suggestedSets: rec.suggestedSets,
