@@ -9,7 +9,7 @@ const rubber = (over, dim, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(o
  * Bottom sheet that rises from the bottom while the page sinks back.
  * Drag it down to close: it follows the finger 1:1 and keeps the release speed.
  */
-export default function SpringSheet({ open, onClose, label, children }) {
+export default function SpringSheet({ open, onClose, label, glass = false, children }) {
   const sheet = useRef(null), scrim = useRef(null)
   const state = useRef({ y: 0, h: 0, anim: null, drag: null })
   const page = () => document.getElementById('page-root')
@@ -79,7 +79,7 @@ export default function SpringSheet({ open, onClose, label, children }) {
       <div ref={scrim} className="absolute inset-0 bg-backdrop opacity-0" onClick={() => close()} />
       <section ref={sheet} role="dialog" aria-modal="true" aria-label={label}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        className="absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full max-w-[560px] touch-none overflow-y-auto rounded-t-[28px] bg-panel px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.5)]"
+        className={`absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full max-w-[560px] touch-none overflow-y-auto rounded-t-[28px] ${glass ? 'material border-t border-white/10' : 'bg-panel'} px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.5)]`}
         style={{ transform: 'translateY(100%)' }}>
         <div className="mx-auto mb-4 h-[5px] w-10 rounded-full bg-hint/60" />
         {children}

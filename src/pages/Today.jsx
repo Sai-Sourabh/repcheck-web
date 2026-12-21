@@ -11,6 +11,7 @@ import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
+import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
@@ -202,23 +203,38 @@ const BUDDY_LINE = {
 
 function StepsToday() {
   const week = useQuery({ queryKey: ['steps-week'], queryFn: () => api.stepsWeek() })
+  const [editing, setEditing] = useState(false)
   if (!week.data) return null
   const goal = Math.round(week.data.goal / 7 / 100) * 100
   const steps = week.data.days.find((d) => d.date === todayIso())?.steps || 0
   const pct = Math.min(1, steps / goal)
   const mood = buddyMood(steps, goal)
   return (
+    <>
     <Link to="/activity" className="press mt-3 flex items-center gap-4 rounded-[22px] bg-panel p-5">
       <StepBuddy steps={steps} goal={goal} />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold text-mute">Steps today</p>
-        <p className="num text-[34px] leading-tight font-bold">{num(steps, 0)}<span className="ml-1.5 text-base font-semibold tracking-normal text-mute">of {num(goal / 1000, 1)}k</span></p>
+        <p className="num text-[34px] leading-tight font-bold">
+          {num(steps, 0)}
+          <button
+            type="button"
+            aria-label={`Daily goal ${num(goal, 0)} steps. Change`}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(true) }}
+            className="press ml-1.5 inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 align-[5px] text-base font-semibold tracking-normal text-mute hover:text-ink"
+          >
+            of {num(goal / 1000, 1)}k
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M14 6l4 4" /></svg>
+          </button>
+        </p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-plate-soft">
           <div className={`h-full rounded-full ${mood === 'sitting' ? 'bg-up' : mood === 'walking' ? 'bg-same' : 'bg-down'}`} style={{ width: `${Math.max(3, pct * 100)}%`, transition: 'width 900ms cubic-bezier(.2,.8,.2,1)' }} />
         </div>
         <p className="mt-2 text-sm text-mute">{mood === 'sitting' ? BUDDY_LINE.sitting : `${num(goal - steps, 0)} to go. ${BUDDY_LINE[mood]}`}</p>
       </div>
     </Link>
+    {editing && <StepsGoalSheet goal={goal} onClose={() => setEditing(false)} />}
+    </>
   )
 }
 

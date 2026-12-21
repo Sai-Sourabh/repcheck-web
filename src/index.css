@@ -309,3 +309,7 @@ input[type="number"]::-webkit-inner-spin-button {
   .fig-ring, .fig-wipe, .fig-needs { animation: none; }
   .fig-scan { animation: none; opacity: 0; }
 }
+
+/* Steps goal wheel: no scrollbar, rows fade towards the edges. */
+.goal-wheel { scrollbar-width: none; mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.goal-wheel::-webkit-scrollbar { display: none; }
