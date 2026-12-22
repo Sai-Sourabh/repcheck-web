@@ -34,8 +34,8 @@ describe('nextUp: 5-day-or-fewer plans follow their order', () => {
     expect(r.day.name).toBe('Lower A')
   })
   it('wraps around to day 1', () => {
-    const r = nextUp({ plans: [UL4], sessions: [{ name: 'Lower B', sessionDate: TUE }], today: WED })
-    expect(r.day.name).toBe('Upper A')
+    const sessions = ['Upper A', 'Lower A', 'Upper B', 'Lower B'].map((name, i) => ({ name, sessionDate: `2026-12-0${4 + i}` }))
+    expect(nextUp({ plans: [UL4], sessions, today: WED }).day.name).toBe('Upper A')
   })
   it('starts at day 1 with no history', () => {
     expect(nextUp({ plans: [UL4], sessions: [], today: WED }).day.name).toBe('Upper A')

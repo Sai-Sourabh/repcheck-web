@@ -58,7 +58,7 @@ export function plannedRest(next, today) {
     const from = next.status === 'today' ? todayIdx : todayIdx + 1
     for (let i = from; i < Math.min(plan.days.length, 7); i++) days.push({ day: plan.days[next.schedule?.[i] ?? i], label: i === todayIdx ? 'Today' : SHORT[i] })
   } else {
-    for (let k = 0; k < next.week.left; k++) days.push({ day: plan.days[(next.dayIndex + k) % plan.days.length], label: k === 0 && next.status === 'today' ? 'Today' : 'Coming up' })
+    for (let k = 0; k < next.week.left; k++) days.push({ day: plan.days[next.upcoming?.[k] ?? (next.dayIndex + k) % plan.days.length], label: k === 0 && next.status === 'today' ? 'Today' : 'Coming up' })
   }
   const out = {}
   for (const { day, label } of days) {
