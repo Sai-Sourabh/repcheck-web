@@ -9,7 +9,9 @@ const LAYER = 'absolute inset-0 h-[284px] w-[150px]'
 
 function Side({ sex, side, tones }) {
   return ['upper', 'lower'].map((half) => (
-    <img key={half} src={SRC(`${sex}-${side}-${half}-${tones[half]}`)} alt="" draggable="false" className={`${LAYER} ${tones[half] === 'red' ? 'fig-needs' : ''}`} />
+    <img key={half} src={SRC(`${sex}-${side}-${half}-${tones[half]}`)} alt="" draggable="false"
+      onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} onLoad={(e) => { e.currentTarget.style.visibility = '' }}
+      className={`${LAYER} ${tones[half] === 'red' ? 'fig-needs' : ''}`} />
   ))
 }
 
@@ -22,14 +24,16 @@ const SAYS = { green: 'all sets done', red: 'behind', plain: 'in progress' }
  */
 export default function BodyFigure({ upperPct, lowerPct, tones }) {
   const sex = useFigure()
-  const [step, setStep] = useState(0) // even: front on top, odd: back on top
+  const [step, setStep] = useState(0) // even: front, odd: back
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
     const id = setInterval(() => setStep((n) => n + 1), HOLD_MS)
     return () => clearInterval(id)
   }, [])
   const showing = step % 2 === 0 ? 'front' : 'back'
-  const under = showing === 'front' ? 'back' : 'front'
+  // The new side is uncovered exactly where the old one is covered: their outlines differ, so the
+  // old side must never stay behind the new one. Both stay mounted, so nothing reloads or blinks.
+  const layer = (side) => (step === 0 ? (side === showing ? '' : 'fig-off') : side === showing ? 'fig-wipe' : 'fig-unwipe')
   return (
     <div className="relative h-[300px] w-[150px] shrink-0"
       role="img" aria-label={`${sex === 'female' ? 'Female' : 'Male'} figure, ${showing} view: upper body ${upperPct}% of sets, ${SAYS[tones.upper]}; lower body ${lowerPct}%, ${SAYS[tones.lower]}`}>
@@ -39,8 +43,9 @@ export default function BodyFigure({ upperPct, lowerPct, tones }) {
         <ellipse className="fig-ring" cx="75" cy="12" rx="52" ry="8" fill="none" stroke="var(--color-up)" strokeWidth="1.5" strokeDasharray="22 140" />
       </svg>
       <div aria-hidden="true" className="absolute top-0 left-0 h-[284px] w-[150px]">
-        {step > 0 && <div className="absolute inset-0"><Side sex={sex} side={under} tones={tones} /></div>}
-        <div key={step} className={`absolute inset-0 ${step > 0 ? 'fig-wipe' : ''}`}><Side sex={sex} side={showing} tones={tones} /></div>
+        {['front', 'back'].map((side) => (
+          <div key={side} className={`absolute inset-0 ${layer(side)}`}><Side sex={sex} side={side} tones={tones} /></div>
+        ))}
         <div key={`s${step}`} className="fig-scan pointer-events-none absolute inset-x-0 top-0 h-10 bg-[linear-gradient(transparent,rgb(245_245_247/0.16)_85%,rgb(245_245_247/0.9))]" />
       </div>
     </div>

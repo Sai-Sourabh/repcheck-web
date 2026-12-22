@@ -1,3 +1,7 @@
 {
+  "redirects": [
+    { "source": "/figures/(male|female)-(front|back)-upper.webp", "destination": "/figures/$1-$2-upper-green.webp", "permanent": false },
+    { "source": "/figures/(male|female)-(front|back)-lower.webp", "destination": "/figures/$1-$2-lower-red.webp", "permanent": false }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
