@@ -5,11 +5,10 @@ const SRC = (name) => `${import.meta.env.BASE_URL}figures/${name}.webp`
 const HOLD_MS = 5000
 
 function Side({ sex, side, legsBehind }) {
-  if (sex === 'female') return <img src={SRC(`female-${side}`)} alt="" draggable="false" className="absolute top-[-8px] left-[9px] h-[300px] w-[132px]" />
   return (
     <>
-      <img src={SRC(`male-${side}-upper`)} alt="" draggable="false" className="absolute inset-0 h-[284px] w-[150px]" />
-      <img src={SRC(`male-${side}-lower`)} alt="" draggable="false" className={`absolute inset-0 h-[284px] w-[150px] ${legsBehind ? 'fig-needs' : ''}`} />
+      <img src={SRC(`${sex}-${side}-upper`)} alt="" draggable="false" className="absolute inset-0 h-[284px] w-[150px]" />
+      <img src={SRC(`${sex}-${side}-lower`)} alt="" draggable="false" className={`absolute inset-0 h-[284px] w-[150px] ${legsBehind ? 'fig-needs' : ''}`} />
     </>
   )
 }
