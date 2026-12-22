@@ -32,7 +32,7 @@ export function useStartFromDay() {
               return {
                 weightKg: match?.weightKg > 0 ? String(match.weightKg) : '',
                 reps: String(e.targetReps), cleanReps: '',
-                holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : '', done: false,
+                holdSeconds: match?.holdSeconds ? String(match.holdSeconds) : e.holdSeconds ? String(e.holdSeconds) : '', done: false,
               }
             }),
           }

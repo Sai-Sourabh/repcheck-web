@@ -6,6 +6,7 @@ import { useColorMode } from './ThemePicker'
 import { Button, Field, Input, Notice, Panel, PanelHead } from './ui'
 import { FigureToggle } from './BodyFigure'
 import { GENDERS, useSaveGender } from '../lib/figure'
+import { useBuilder } from '../lib/useBuilder'
 
 export function Goals() {
   const queryClient = useQueryClient()
@@ -39,6 +40,29 @@ export function Goals() {
 }
 
 
+function Switch({ title, hint, checked, onChange, className = '' }) {
+  return (
+    <label className={`flex items-center justify-between gap-4 ${className}`}>
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="block text-sm text-mute">{hint}</span>
+      </span>
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)}
+        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-plate-soft transition-colors before:block before:h-5 before:w-5 before:translate-x-0.5 before:rounded-full before:bg-ink before:transition-transform checked:bg-up checked:before:translate-x-[22px] checked:before:bg-white" />
+    </label>
+  )
+}
+
+/** On until the first plan is saved; a tap here is remembered on this device. */
+export function BuilderPref() {
+  const { on, set, hasPlan } = useBuilder()
+  return (
+    <Panel className="p-4">
+      <Switch title="Build a workout" hint={`Pick muscles, get today's exercises.${hasPlan ? '' : ' Turns off when you save your first plan.'}`} checked={on} onChange={set} />
+    </Panel>
+  )
+}
+
 export function Appearance() {
   const mode = useColorMode()
   const setColorMode = usePrefs((s) => s.setColorMode)
@@ -53,14 +77,7 @@ export function Appearance() {
               className={`press h-10 rounded-lg px-6 font-semibold ${mode === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
           ))}
         </div>
-        <label className="mt-4 flex items-center justify-between gap-4">
-          <span>
-            <span className="block font-medium">Set flag</span>
-            <span className="block text-sm text-mute">"Clean good reps only." pops up when each set starts.</span>
-          </span>
-          <input type="checkbox" role="switch" checked={flags !== false} onChange={(e) => setFlags(e.target.checked)}
-            className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-plate-soft transition-colors before:block before:h-5 before:w-5 before:translate-x-0.5 before:rounded-full before:bg-ink before:transition-transform checked:bg-up checked:before:translate-x-[22px] checked:before:bg-white" />
-        </label>
+        <Switch className="mt-4" title="Set flag" hint={'"Clean good reps only." pops up when each set starts.'} checked={flags !== false} onChange={setFlags} />
       </div>
     </Panel>
   )

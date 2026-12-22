@@ -13,6 +13,7 @@ import PickSheet from '../components/PickSheet'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
+import { useBuilder } from '../lib/useBuilder'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, DateInput, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge, Select } from '../components/ui'
 
@@ -41,6 +42,7 @@ function useNow(active) {
 // ------------------------------------------------------------ start screen
 
 function StartScreen() {
+  const builder = useBuilder()
   const templates = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const { startFromDay, busy } = useStartFromDay()
   const start = useDraft((s) => s.start)
@@ -74,6 +76,7 @@ function StartScreen() {
           )}
         </Async>
       </Panel>
+      {builder.on && <Link to="/build" className="block sm:inline-block"><Button variant="quiet" size="lg" className="w-full sm:mr-3 sm:w-auto">Build a workout</Button></Link>}
       <Button variant="ink" size="lg" className="w-full sm:w-auto" onClick={() => { start({}); useFlag.getState().show(setLine('first')) }}>Start an empty workout</Button>
     </div>
   )

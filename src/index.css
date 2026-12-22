@@ -37,6 +37,9 @@
   --color-heat-3: #3b8cff;
   --color-heat-4: #8cc8ff;
   --color-material: rgb(30 30 31 / 0.72);
+  /* Build a workout: the lit muscles. */
+  --color-glow: #4da3ff;
+  --color-on-glow: #0b1a2b;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
@@ -75,6 +78,8 @@
   --color-heat-3: #2f72dc;
   --color-heat-4: #0d3f99;
   --color-material: rgb(255 255 255 / 0.72);
+  --color-glow: #2f72dc;
+  --color-on-glow: #ffffff;
 }
 :root { color-scheme: dark; }
 html, body { overflow-x: clip; }
@@ -295,6 +300,14 @@ input[type="number"]::-webkit-inner-spin-button {
 @keyframes saber-spin { to { transform: rotate(360deg); } }   /* positive angle = clockwise */
 @keyframes saber-hum { 0%, 100% { opacity: 1; } 47% { opacity: .9; } 50% { opacity: .78; } 53% { opacity: .95; } }
 @media (prefers-reduced-motion: reduce) { .start-ring::before, .start-ring::after { animation: none; } }
+
+/* Build a workout: the body dims so the lit muscles stand out. Only one side is ever on screen. */
+.glow-body { filter: grayscale(.8) brightness(.62); }
+:root[data-theme="light"] .glow-body { filter: grayscale(.8) brightness(.92); }
+.glow-part { transition: opacity .28s var(--ease-out); }
+.glow-turn { animation: glow-turn .26s var(--ease-out); }
+@keyframes glow-turn { from { transform: scaleX(.35) } to { transform: none } }
+@media (prefers-reduced-motion: reduce) { .glow-part { transition: none } .glow-turn { animation: none } }
 
 /* Progress: the turning body figure */
 .fig-wipe { animation: fig-wipe 1.1s cubic-bezier(.55,0,.25,1) both; }

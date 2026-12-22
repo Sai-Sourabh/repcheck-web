@@ -75,6 +75,10 @@ export const usePrefs = create(
       setFigure: (figureChoice) => set({ figureChoice }),
       bigThree: {}, // slot key -> exerciseId; a missing slot uses the default (bench, squat, pull-ups)
       setBigThree: (key, exerciseId) => set((s) => ({ bigThree: { ...s.bigThree, [key]: exerciseId || undefined } })),
+      gymKit: null, // equipment the gym has, asked once by Build a workout
+      setGymKit: (gymKit) => set({ gymKit }),
+      builder: null, // Build a workout: null is on until the first plan is saved, true/false is the lifter's choice
+      setBuilder: (builder) => set({ builder }),
       setFlags: (flags) => set({ flags }),
       setRestSeconds: (restSeconds) => set({ restSeconds }),
       setTheme: (theme) => set({ theme }),

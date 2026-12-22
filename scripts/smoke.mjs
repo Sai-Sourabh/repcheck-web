@@ -61,6 +61,17 @@ try {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
     await p.getByText(/Last time \d/).first().waitFor({ timeout: 10000 })
   })
+  await run('builds a workout from muscles', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
+    await p.getByRole('switch', { name: /Build a workout/ }).click(); await p.getByRole('button', { name: 'Close settings' }).click()
+    await p.getByRole('link', { name: 'Build a workout' }).click()
+    await p.getByRole('button', { name: 'Chest', exact: true }).click()
+    await p.locator('[data-glow=chest][data-on=true]').first().waitFor({ timeout: 3000 })
+    await p.getByRole('button', { name: 'Next', exact: true }).click(); await p.getByRole('button', { name: 'Build my workout' }).click()
+    await p.getByRole('button', { name: /^Swap / }).first().click(); await p.getByRole('option').nth(1).click()
+    await p.getByRole('listbox').waitFor({ state: 'detached', timeout: 5000 })
+    await p.getByRole('button', { name: 'Start workout' }).click(); await p.waitForURL('**/log', { timeout: 4000 })
+  })
   await run('picks a workout date and asks before discarding', phone, async (p) => {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
     await p.locator('button', { hasText: 'Workout date' }).click()

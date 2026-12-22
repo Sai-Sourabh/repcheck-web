@@ -19,6 +19,7 @@ import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
+import { useBuilder } from '../lib/useBuilder'
 
 const TONE = { UP: 'text-up', DOWN: 'text-down', SAME: 'text-same' }
 const ARROW = { UP: '▲', DOWN: '▼', SAME: '■' }
@@ -33,11 +34,14 @@ function SectionTitle({ children }) {
 
 // ------------------------------------------------------------ up next
 
-function UpNext({ next }) {
+const PILL = 'press rounded-full bg-plate-soft py-2 font-semibold whitespace-nowrap text-mute hover:text-ink'
+
+function UpNext({ next, builder }) {
   const navigate = useNavigate()
   const draftActive = useDraft((s) => s.active)
   const { startFromDay, busy } = useStartFromDay()
   const { plan, day, mode, status, when, missed, last } = next
+  const both = builder && !draftActive
   const label = status === 'rest' ? 'Rest day' : status === 'done' ? 'Done for today' : 'Up next'
   let why = null
   if (mode === 'calendar' && missed.length && status === 'today') why = `Missed this week: ${missed.join(', ')}. Your ${plan.days.length}-day plan sticks to the calendar.`
@@ -57,7 +61,10 @@ function UpNext({ next }) {
           </button>
         )}
       {why && <p className="mt-5 text-sm text-mute">{why}</p>}
-      <Link to="/log" className="press mt-[21px] rounded-full bg-plate-soft px-4 py-2 text-sm font-semibold text-mute hover:text-ink">Pick another workout</Link>
+      <div className="mt-[21px] flex flex-wrap justify-center gap-2">
+        <Link to="/log" className={`${PILL} ${both ? 'px-3 text-[13px]' : 'px-4 text-sm'}`}>Pick another workout</Link>
+        {both && <Link to="/build" className={`${PILL} px-3 text-[13px]`}>Build a workout</Link>}
+      </div>
     </Panel>
   )
 }
@@ -314,6 +321,7 @@ export default function Today() {
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(false)
   const bigThree = usePrefs((s) => s.bigThree)
+  const builder = useBuilder().on
   const first = user?.displayName?.split(' ')[0]
   // The big three only shows once all three lifts have been logged: no empty cards.
   const bigThreeReady = !!lifts.data && BIG_THREE.every((group) => liftFor(lifts.data, group, bigThree?.[group.key]))
@@ -324,14 +332,16 @@ export default function Today() {
       <PageTitle>{first ? `Hey ${first.charAt(0).toUpperCase()}${first.slice(1)}` : 'Today'}</PageTitle>
 
       <LegNudge />
-      {next ? <UpNext next={next} /> : (
+      {next ? <UpNext next={next} builder={builder} /> : (
         <Panel className="mt-5 p-5">
           <p className="text-[13px] font-semibold text-mute">Up next</p>
           <p className="mt-0.5 text-2xl font-bold tracking-tight">Your next workout</p>
-          <p className="mt-2 text-sm text-mute">Make a plan and this card will tell you what to train each day.</p>
+          <p className="mt-2 text-sm text-mute">Make a plan and this card will tell you what to train each day.{builder && !draftActive && ' Or build just today\'s workout.'}</p>
           <div className="mt-4 grid grid-cols-[3fr_2fr] gap-2">
             <Link to="/plans"><Button className="h-11 w-full whitespace-nowrap !px-2">Make your plan</Button></Link>
-            <Link to="/log"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">{draftActive ? 'Resume' : 'Start workout'}</Button></Link>
+            {builder && !draftActive
+              ? <Link to="/build"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">Build a workout</Button></Link>
+              : <Link to="/log"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">{draftActive ? 'Resume' : 'Start workout'}</Button></Link>}
           </div>
         </Panel>
       )}
