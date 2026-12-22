@@ -109,6 +109,8 @@ export function buildDemoState() {
         sets.push({
           exerciseId: id(name), weightKg: weight, restSeconds: 120, reps: done,
           cleanReps: lost ? Math.max(0, done - lost) : null,
+          // The sample plan does pulldowns with the wide bar, then the close MAG for the last set.
+          ...(name === 'Lat Pulldown' ? { grip: s === setCount - 1 ? 'MAG_CLOSE' : 'BAR_WIDE' } : {}),
         })
       }
     }

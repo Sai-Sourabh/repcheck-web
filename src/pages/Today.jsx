@@ -15,6 +15,7 @@ import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
 import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
+import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
@@ -63,8 +64,12 @@ function UpNext({ next }) {
 
 // ------------------------------------------------------------ big three
 
+/** Only sessions done the way the card shows (same grip, both sides or one). */
 function useLiftHistory(lift) {
-  return useQuery({ queryKey: ['history', lift?.exerciseId], queryFn: () => api.exerciseHistory(lift.exerciseId), enabled: !!lift })
+  return useQuery({
+    queryKey: ['history', lift?.exerciseId], queryFn: () => api.exerciseHistory(lift.exerciseId), enabled: !!lift,
+    select: (points) => points.filter((p) => variantKey(p) === variantKey(lift)),
+  })
 }
 
 function LiftCard({ group, lift, onOpen }) {

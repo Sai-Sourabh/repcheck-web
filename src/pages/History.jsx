@@ -6,6 +6,7 @@ import { kg, num, plural, setText, shortDate } from '../format'
 import Blade from '../components/Blade'
 import { liftedLike } from '../api/liftedLike'
 import { parseIso } from '../api/math'
+import { variantKey, variantLabel } from '../api/variants'
 import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
 
 const PAGE = 15
@@ -24,10 +25,10 @@ function Detail({ id }) {
           <>
             <ul className="space-y-3">
               {data.exercises.map((e) => (
-                <li key={e.exerciseId} className="flex items-start justify-between gap-3">
+                <li key={e.exerciseId + variantKey(e)} className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-semibold">{e.exerciseName}{e.pr && <PrBadge />}</span>
-                    <span className="block text-sm text-mute">{e.sets.map(setText).join(', ')}</span>
+                    <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
                     {e.bestOneRm > 0 && (
                       <span className="block text-sm text-mute">
                         Est. 1RM {kg(e.bestOneRm)}{e.formPct != null && e.formPct < 100 ? `, form held for ${Math.round(e.formPct)}% of reps` : ''}

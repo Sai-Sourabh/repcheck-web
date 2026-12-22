@@ -6,7 +6,9 @@ import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
 import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, judgeTop, setScore, today, topSetOf } from '../api/math'
+import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
 import AutoregTag from '../components/AutoregTag'
+import GripSheet from '../components/GripSheet'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
@@ -101,17 +103,41 @@ function ExerciseBlock({ entry, exercise, previous }) {
   const showHold = holdShown(entry, exercise)
   const counted = (set) => (showHold ? set : { ...set, holdSeconds: '' })
 
-  // The live arrow only credits clean reps (and holds), same as the saved result will.
-  const doneSets = entry.sets.filter((s) => s.done && filled(s, bw))
-  const best = Math.max(0, ...doneSets.map((s) => scoreOf(counted(s))))
-  const before = previous ? Math.max(0, ...previous.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
-  const live = previous && best > 0 ? liveDelta(previous, doneSets, before, best) : null
-  const autoregulated = previous && best > 0 ? wentLighterForMore(previous, doneSets) : false
-
-  // Today's target from last time (one more rep, or more weight once every set hits the top).
-  const target = previous ? nextTarget(previous.sets, { targetReps: entry.targetReps }) : null
+  // Every grip, and one side at a time, is its own lift: own last time, own target, own arrow.
+  const gripOptions = gripsFor(exercise)
+  const unilateral = isUnilateral(entry, exercise, previous)
+  const grips = gripsToday(entry, exercise, previous)
+  const showGrip = gripOptions.length > 0 && !unilateral
+  const [picking, setPicking] = useState(null)
+  const last = lastByVariant(previous)
+  const variants = entry.sets.map((_, i) => ({ grip: grips[i], unilateral }))
+  // Sets from before grips were logged guide the first session with a grip, but give no arrow.
+  const ungripped = [...last.values()].every((v) => !v.grip) ? last.get(variantKey({ unilateral })) : null
+  const lines = [...new Map(variants.map((v) => [variantKey(v), v]))].map(([key, v]) => {
+    const own = last.get(key)
+    const guide = own ? null : ungripped
+    const doneSets = entry.sets.filter((s, i) => variantKey(variants[i]) === key && s.done && filled(s, bw))
+    // The live arrow only credits clean reps (and holds), same as the saved result will.
+    const best = Math.max(0, ...doneSets.map((s) => scoreOf(counted(s))))
+    const before = own ? Math.max(0, ...own.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
+    return {
+      key, ...v, own, guide,
+      live: own && best > 0 ? liveDelta(own, doneSets, before, best) : null,
+      autoregulated: own && best > 0 ? wentLighterForMore(own, doneSets) : false,
+      // Today's target from last time (one more rep, or more weight once every set hits the top).
+      target: own || guide ? nextTarget((own || guide).sets, { targetReps: entry.targetReps }) : null,
+    }
+  })
+  const single = lines.length === 1 && !lines[0].grip ? lines[0] : null
+  const autoregulated = lines.some((l) => l.autoregulated)
+  const anyTarget = lines.some((l) => l.target)
   // Today's target for a set, shown as placeholders; ticking an empty set logs the target.
-  const aimFor = (i) => target?.sets[Math.min(i, target.sets.length - 1)]
+  const aimFor = (i) => {
+    const key = variantKey(variants[i])
+    const target = lines.find((l) => l.key === key)?.target
+    const nth = variants.slice(0, i).filter((v) => variantKey(v) === key).length
+    return target?.sets[Math.min(nth, target.sets.length - 1)]
+  }
   const withAim = (set, i) => {
     const aim = aimFor(i)
     if (!aim) return set
@@ -127,7 +153,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
     if (set.done) { updateSet(entry.exerciseId, index, { done: false }); return }
     const full = withAim(set, index)
     if (!filled(full, bw)) return
-    updateSet(entry.exerciseId, index, { weightKg: full.weightKg, reps: full.reps, holdSeconds: full.holdSeconds, done: true })
+    updateSet(entry.exerciseId, index, { weightKg: full.weightKg, reps: full.reps, holdSeconds: full.holdSeconds, grip: grips[index], done: true })
     if (!set.done) startRest(restSeconds)
   }
 
@@ -137,37 +163,62 @@ function ExerciseBlock({ entry, exercise, previous }) {
         <div className="min-w-0">
           <h2 className="text-[22px] leading-6 font-semibold">{exercise?.name || 'Exercise'}</h2>
           <p className="mt-1 text-sm text-mute">
-            {previous && target
+            {anyTarget || !lines.length
               ? null
+              : single?.own
+              ? `Last time (${ago(single.own.sessionDate)}): ${single.own.sets.map(setText).join(', ')}`
               : previous
-              ? `Last time (${ago(previous.sessionDate)}): ${previous.sets.map(setText).join(', ')}`
+              ? unilateral ? 'First time one side at a time.' : null
               : `First time logging this. ${titleCase(exercise?.muscleGroup)}.`}
           </p>
           {autoregulated && <div className="mt-1"><AutoregTag /></div>}
         </div>
-        {live && <Delta direction={live.direction} pct={live.pct} />}
+        {single?.live && <Delta direction={single.live.direction} pct={single.live.pct} />}
       </div>
 
-      {target && (
+      {(anyTarget || (previous && !single)) && (
         <div className="mx-4 mt-3 rounded-xl bg-chalk px-3 py-2.5">
-          <p className="num text-sm">Last time {target.last}</p>
+          {single ? <p className="num text-sm">Last time {single.target.last}{unilateral && ' a side'}</p> : (
+            <>
+              <p className="text-sm text-mute">Last time</p>
+              <ul>
+                {lines.map((l) => (
+                  <li key={l.key} className="num mt-1 flex min-h-6 items-center gap-2 text-sm">
+                    <span className="w-[5.4rem] shrink-0 font-semibold">{gripName(l.grip) || 'No grip'}</span>
+                    <span className="min-w-0 flex-1">{l.own ? l.target?.last || l.own.sets.map(setText).join(', ') : l.guide ? <>First time <span className="text-mute">(before grips: {l.target?.last})</span></> : 'First time'}</span>
+                    {l.live && <Delta direction={l.live.direction} pct={l.live.pct} />}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <p className="mt-2 rounded-lg bg-up-soft px-2.5 py-1.5 text-xs font-semibold text-up">By all means lift more if you can. Don't limit yourself, this is just a suggestion.</p>
         </div>
       )}
 
-      <div className={`mt-3 grid items-center gap-x-2 gap-y-2 px-4 pb-2 ${showHold ? 'grid-cols-[1.25rem_1fr_1fr_1fr_1fr_2.75rem_1.75rem] gap-x-1.5' : 'grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem]'}`}>
+      <div className={`mt-3 grid items-center gap-x-2 gap-y-2 px-4 pb-2 ${showGrip
+        ? showHold ? 'grid-cols-[0.8rem_2.8rem_minmax(0,1.35fr)_repeat(3,minmax(0,1fr))_2.2rem_1rem] !gap-x-1' : 'grid-cols-[0.8rem_2.9rem_minmax(0,1.3fr)_repeat(2,minmax(0,1fr))_2.6rem_1.25rem] !gap-x-1.5'
+        : showHold ? 'grid-cols-[1.25rem_1fr_1fr_1fr_1fr_2.75rem_1.75rem] gap-x-1.5' : 'grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem]'}`}>
         <span />
-        <span className="text-xs font-medium text-mute">{bw ? '+ Kg' : 'Kg'}</span>
-        <span className="text-xs font-medium text-mute">Reps</span>
+        {showGrip && <span className="text-xs font-medium text-mute">Grip</span>}
+        <span className="text-xs font-medium text-mute">{bw ? '+ Kg' : unilateral ? 'Kg / side' : 'Kg'}</span>
+        <span className="text-xs font-medium text-mute">{unilateral ? 'Reps / side' : 'Reps'}</span>
         {showHold && <span className="text-xs font-medium text-mute">Hold s</span>}
-        <span className="text-xs font-medium text-mute">Clean reps</span>
+        <span className="text-xs font-medium text-mute">{showGrip ? 'Clean' : 'Clean reps'}</span>
         <span className="text-xs font-medium text-mute">Done</span>
         <span />
         {entry.sets.map((set, index) => {
-          const tone = !set.done ? '' : formBroke(set, bw) ? 'border-same bg-same-soft' : 'border-up bg-up-soft'
+          const tone = `${!set.done ? '' : formBroke(set, bw) ? 'border-same bg-same-soft' : 'border-up bg-up-soft'} ${showGrip ? '!px-1.5 !text-[15px]' : ''}`
+          const [kind, width] = (gripName(grips[index]) || '').split(' ')
           return (
             <div key={index} className="contents">
               <span className="num text-lg font-bold text-mute">{index + 1}</span>
+              {showGrip && (
+                <button type="button" onClick={() => setPicking(index)} aria-label={`Set ${index + 1} grip: ${gripName(grips[index]) || 'not chosen'}. Tap to change.`}
+                  className="press grid h-11 place-content-center rounded-[10px] border border-line bg-chalk text-center text-[11px] leading-[14px] font-semibold">
+                  {width ? <><span>{kind}</span><span>{width}</span></> : <span className="text-mute">Grip</span>}
+                </button>
+              )}
               <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} placeholder={aimFor(index)?.weightKg > 0 ? String(aimFor(index).weightKg) : bw ? 'BW' : undefined}
                 aria-label={bw ? `Set ${index + 1} extra weight in kg, empty for bodyweight` : `Set ${index + 1} weight in kg`}
                 className={`!px-2 ${tone}`}
@@ -186,11 +237,11 @@ function ExerciseBlock({ entry, exercise, previous }) {
                 onChange={(e) => updateSet(entry.exerciseId, index, { cleanReps: e.target.value })} />
               <button type="button" onClick={() => toggle(index, set)} aria-pressed={set.done}
                 aria-label={`Mark set ${index + 1} ${set.done ? 'not done' : 'done'}`}
-                className={`press grid h-10 w-11 place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(withAim(set, index), bw) ? 'opacity-40' : ''}`}>
+                className={`press grid h-10 ${showGrip ? 'w-full' : 'w-11'} place-items-center rounded-md border ${set.done ? 'border-up bg-up text-on-up' : 'border-line text-mute'} ${!set.done && !filled(withAim(set, index), bw) ? 'opacity-40' : ''}`}>
                 <Icon name="check" />
               </button>
               <button type="button" onClick={() => removeSet(entry.exerciseId, index)} aria-label={`Remove set ${index + 1}`}
-                className="press grid h-10 w-7 place-items-center rounded-md text-mute hover:text-down">
+                className={`press grid h-10 ${showGrip ? 'w-full' : 'w-7'} place-items-center rounded-md text-mute hover:text-down`}>
                 <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -211,8 +262,17 @@ function ExerciseBlock({ entry, exercise, previous }) {
         <Button variant="quiet" size="sm" aria-pressed={showHold} onClick={() => updateExercise(entry.exerciseId, { hold: !showHold })}>
           {showHold ? 'No hold time' : 'Add hold time'}
         </Button>
+        {canUnilateral(exercise) && (
+          <Button variant={unilateral ? 'primary' : 'quiet'} size="sm" className="!gap-1.5" aria-pressed={unilateral} onClick={() => updateExercise(entry.exerciseId, { unilateral: !unilateral })}>
+            {unilateral && <Icon name="check" className="h-4 w-4" />}Unilateral
+          </Button>
+        )}
         <Button variant="danger" size="sm" onClick={() => removeExercise(entry.exerciseId)}>Remove exercise</Button>
       </div>
+      {picking != null && picking < entry.sets.length && (
+        <GripSheet setNumber={picking + 1} grips={gripOptions} value={grips[picking]} onClose={() => setPicking(null)}
+          onPick={(grip) => updateSet(entry.exerciseId, picking, { grip })} />
+      )}
     </Panel>
   )
 }
@@ -281,10 +341,13 @@ function ActiveWorkout({ onFinished }) {
     const exercise = byId.get(e.exerciseId)
     const bw = isBodyweight(exercise)
     const hold = holdShown(e, exercise)
-    return e.sets.filter((s) => s.done && filled(s, bw)).map((s) => ({ ...s, exerciseId: e.exerciseId, bw, hold }))
+    const unilateral = isUnilateral(e, exercise, previousById.get(e.exerciseId))
+    const grips = gripsToday(e, exercise, previousById.get(e.exerciseId))
+    return e.sets.map((s, i) => ({ ...s, exerciseId: e.exerciseId, bw, hold, unilateral, grip: grips[i], sides: sidesOf(unilateral, exercise?.equipment) }))
+      .filter((s) => s.done && filled(s, bw))
   })
   const sloppyReps = doneSets.reduce((sum, s) => sum + Number(s.reps) - cleanOf(s), 0)
-  const volume = doneSets.reduce((sum, s) => sum + weightOf(s) * Number(s.reps), 0)
+  const volume = doneSets.reduce((sum, s) => sum + weightOf(s) * Number(s.reps) * s.sides, 0)
 
   const finish = useMutation({
     mutationFn: () => api.createWorkout({
@@ -296,6 +359,7 @@ function ActiveWorkout({ onFinished }) {
         exerciseId: s.exerciseId, weightKg: weightOf(s), reps: Number(s.reps), restSeconds: null,
         cleanReps: formBroke(s, s.bw) ? cleanOf(s) : null,
         holdSeconds: s.hold && holdOf(s) > 0 ? holdOf(s) : null,
+        grip: s.grip, unilateral: s.unilateral,
       })),
     }),
     onSuccess: (workout) => {
@@ -394,7 +458,7 @@ function Summary({ workout, onDone }) {
         <div className="min-w-0">
           <PageTitle>Workout saved</PageTitle>
           <p className="mt-2 text-mute">
-            {kg(workout.totalVolumeKg)} lifted across {plural(workout.exercises.length, 'exercise')}
+            {kg(workout.totalVolumeKg)} lifted across {plural(new Set(workout.exercises.map((e) => e.exerciseId)).size, 'exercise')}
             {prs > 0 ? `, with ${plural(prs, 'personal record')}.` : '.'}
           </p>
         </div>
@@ -403,11 +467,11 @@ function Summary({ workout, onDone }) {
       <Panel>
         <ul>
           {workout.exercises.map((e, i) => (
-            <li key={e.exerciseId} className="reveal-row flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0"
+            <li key={e.exerciseId + variantKey(e)} className="reveal-row flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0"
               style={{ animationDelay: `${revealDelay(i)}ms` }}>
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{e.exerciseName}{e.pr && <PrBadge stamp />}</span>
-                <span className="block text-sm text-mute">{e.sets.map(setText).join(', ')}</span>
+                <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
                 {e.formPct != null && e.formPct < 100 && (
                   <span className="block text-sm font-medium text-same">Form held for {Math.round(e.formPct)}% of reps. Arrow counts clean reps only.</span>
                 )}

@@ -11,6 +11,7 @@ import { plannedRest } from '../api/muscleParts'
 import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
 import { changeText, setLabel } from '../api/trend'
+import { gripName, variantKey, variantLabel } from '../api/variants'
 import BodyBalance from '../components/BodyBalance'
 import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
 
@@ -153,6 +154,13 @@ function FormTrend({ points }) {
   )
 }
 
+/** Ways this lift was done, newest first; more than one shows a second picker. */
+function waysOf(points) {
+  const ways = [...new Map([...points].reverse().map((p) => [variantKey(p), p])).values()]
+  const gripped = ways.some((w) => gripName(w.grip))
+  return ways.map((w) => ({ key: variantKey(w), label: variantLabel(w) || (gripped ? 'No grip saved' : 'Both sides') }))
+}
+
 function Lifts() {
   const [params, setParams] = useSearchParams()
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
@@ -161,6 +169,10 @@ function Lifts() {
   const history = useQuery({ queryKey: ['history', selected], queryFn: () => api.exerciseHistory(selected), enabled: !!selected })
   const pick = (id) => setParams({ tab: 'lifts', exercise: id }, { replace: true })
   const lift = lifts.data?.find((l) => l.exerciseId === selected)
+  const [way, setWay] = useState({})
+  const ways = history.data ? waysOf(history.data) : []
+  const shown = ways.some((w) => w.key === way[selected]) ? way[selected] : variantKey(lift)
+  const latest = history.data?.findLast((p) => variantKey(p) === shown)
 
   return (
     <div className="space-y-4">
@@ -173,11 +185,17 @@ function Lifts() {
                 <Select aria-label="Exercise" value={selected} onChange={(e) => pick(e.target.value)} className="!w-auto max-w-full">
                   {data.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
                 </Select>
-                {lift && <Delta direction={lift.deltaDirection} />}
+                {ways.length > 1 && (
+                  <Select aria-label="Grip" value={shown} onChange={(e) => setWay({ ...way, [selected]: e.target.value })} className="!w-auto max-w-full">
+                    {ways.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
+                  </Select>
+                )}
+                {lift && <Delta direction={(latest || lift).deltaDirection} />}
               </div>
               {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning}</Notice></div>}
               <Async query={history}>
-                {(points) => {
+                {(all) => {
+                  const points = all.filter((p) => variantKey(p) === shown)
                   const bodyweight = !points.some((p) => p.bestWeightKg > 0)
                   const chart = points.map((p) => ({ ...p, value: bodyweight ? p.bestReps : p.bestWeightKg }))
                   return (
@@ -228,7 +246,7 @@ function Lifts() {
                 <li key={pr.exerciseId} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{pr.exerciseName}</span>
-                    <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}</span>
+                    <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}{variantLabel(pr) && `, ${variantLabel(pr)}`}</span>
                   </span>
                   <span className="num text-xl font-bold">{setLabel(pr)}</span>
                 </li>

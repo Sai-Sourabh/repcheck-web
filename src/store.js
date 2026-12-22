@@ -19,7 +19,7 @@ const emptyDraft = { active: false, startedAt: null, name: '', templateId: null,
 /**
  * The workout being logged right now. Persisted, so closing the tab or losing
  * signal in the gym does not lose the session.
- * exercises: [{ exerciseId, hold?, sets: [{ weightKg, reps, cleanReps, holdSeconds, done }] }]
+ * exercises: [{ exerciseId, hold?, unilateral?, sets: [{ weightKg, reps, cleanReps, holdSeconds, grip?, done }] }]
  * cleanReps is '' when every rep was clean.
  */
 export const useDraft = create(
@@ -40,7 +40,7 @@ export const useDraft = create(
           exercises: s.exercises.map((e) => {
             if (e.exerciseId !== exerciseId) return e
             const last = e.sets.at(-1)
-            return { ...e, sets: [...e.sets, { weightKg: last?.weightKg ?? '', reps: last?.reps ?? '', cleanReps: '', holdSeconds: last?.holdSeconds ?? '', done: false }] }
+            return { ...e, sets: [...e.sets, { weightKg: last?.weightKg ?? '', reps: last?.reps ?? '', cleanReps: '', holdSeconds: last?.holdSeconds ?? '', grip: last?.grip ?? null, done: false }] }
           }),
         })),
       removeSet: (exerciseId, index) =>
