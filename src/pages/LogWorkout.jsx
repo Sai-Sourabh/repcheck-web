@@ -8,12 +8,12 @@ import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, judgeTop, setScore, today, topSetOf } from '../api/math'
 import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
 import AutoregTag from '../components/AutoregTag'
-import GripSheet from '../components/GripSheet'
+import PickSheet from '../components/PickSheet'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
-import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge } from '../components/ui'
+import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge, Select } from '../components/ui'
 
 const REST_CHOICES = [60, 90, 120, 180, 240]
 // Bodyweight lifts: an empty weight means bodyweight, a number means extra plates.
@@ -270,7 +270,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
         <Button variant="danger" size="sm" onClick={() => removeExercise(entry.exerciseId)}>Remove exercise</Button>
       </div>
       {picking != null && picking < entry.sets.length && (
-        <GripSheet setNumber={picking + 1} grips={gripOptions} value={grips[picking]} onClose={() => setPicking(null)}
+        <PickSheet title={`Set ${picking + 1} grip`} options={gripOptions.map(([value, label]) => ({ value, label }))} value={grips[picking]} onClose={() => setPicking(null)}
           onPick={(grip) => updateSet(entry.exerciseId, picking, { grip })} />
       )}
     </Panel>
@@ -305,18 +305,18 @@ function RestBar() {
   if (!restEndsAt || left <= 0) return null
   return (
     <div className="rest-bar material fixed bottom-[calc(80px+max(12px,env(safe-area-inset-bottom)))] left-1/2 z-30 w-[min(560px,calc(100%-24px))] -translate-x-1/2 rounded-2xl text-ink shadow-[0_10px_40px_-10px_rgba(0,0,0,0.45)] ring-1 ring-line" role="timer" aria-label="Rest timer">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
         <span className="flex items-baseline gap-2">
           <span className="text-sm text-mute">Rest</span>
           <span className="num text-3xl leading-none font-bold">{clock(Math.ceil(left))}</span>
         </span>
-        <span className="flex items-center gap-2">
-          <select aria-label="Default rest length" value={restSeconds} onChange={(e) => { setRestSeconds(Number(e.target.value)); startRest(Number(e.target.value)) }}
-            className="h-9 rounded-md border border-line bg-transparent px-2 text-sm font-semibold text-ink">
-            {REST_CHOICES.map((s) => <option key={s} value={s} className="bg-panel text-ink">{clock(s)}</option>)}
-          </select>
-          <button type="button" className="press h-9 rounded-md border border-line px-3 text-sm font-semibold" onClick={() => useDraft.setState({ restEndsAt: restEndsAt + 30000 })}>+30s</button>
-          <button type="button" className="press h-9 rounded-md bg-solid px-3 text-sm font-semibold text-on-solid" onClick={() => { stopRest(); flagNextSet() }}>Skip rest</button>
+        <span className="flex items-center gap-1.5">
+          <Select title="Rest time" bare value={restSeconds} onChange={(e) => { setRestSeconds(Number(e.target.value)); startRest(Number(e.target.value)) }}
+            className="num h-9 !gap-1.5 rounded-md border border-line px-2 text-sm font-semibold">
+            {REST_CHOICES.map((s) => <option key={s} value={s}>{clock(s)}</option>)}
+          </Select>
+          <button type="button" className="press h-9 rounded-md border border-line px-2.5 text-sm font-semibold whitespace-nowrap" onClick={() => useDraft.setState({ restEndsAt: restEndsAt + 30000 })}>+30s</button>
+          <button type="button" className="press h-9 rounded-md bg-solid px-3 text-sm font-semibold whitespace-nowrap text-on-solid" aria-label="Skip rest" onClick={() => { stopRest(); flagNextSet() }}>Skip<span className="max-[379px]:hidden"> rest</span></button>
         </span>
       </div>
     </div>

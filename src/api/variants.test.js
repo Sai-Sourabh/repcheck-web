@@ -31,6 +31,10 @@ describe('one side at a time', () => {
     for (const name of ['Barbell Curl', 'Pull Up', 'Bulgarian Split Squat', 'Single Arm Cable Row', 'Goblet Squat', 'Pin-Loaded Adductor Machine', 'Hack Squat', 'Smith Machine Row', 'Cable Kickback', 'Cable Crunch'])
       expect(canUnilateral(ex(name)), name).toBe(false)
   })
+  it('covers custom machine, kettlebell and band exercises', () => {
+    for (const equipment of ['MACHINE', 'KETTLEBELL', 'BAND']) expect(canUnilateral({ name: 'My press', equipment })).toBe(true)
+    expect(canUnilateral({ name: 'My press', equipment: 'SMITH' })).toBe(false)
+  })
   it('stays on if last time was one side, until switched', () => {
     const curl = ex('Dumbbell Curl'), last = { sets: [{ unilateral: true }] }
     expect(isUnilateral({}, curl, last)).toBe(true)

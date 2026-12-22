@@ -182,11 +182,11 @@ function Lifts() {
           {(data) => (
             <>
               <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
-                <Select aria-label="Exercise" value={selected} onChange={(e) => pick(e.target.value)} className="!w-auto max-w-full">
+                <Select title="Exercise" value={selected} onChange={(e) => pick(e.target.value)} className="!w-auto max-w-full">
                   {data.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
                 </Select>
                 {ways.length > 1 && (
-                  <Select aria-label="Grip" value={shown} onChange={(e) => setWay({ ...way, [selected]: e.target.value })} className="!w-auto max-w-full">
+                  <Select title={ways.some((w) => /^(Bar|MAG)/.test(w.label)) ? 'Grip' : 'Sides'} value={shown} onChange={(e) => setWay({ ...way, [selected]: e.target.value })} className="!w-auto max-w-full">
                     {ways.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
                   </Select>
                 )}

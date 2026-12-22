@@ -151,7 +151,7 @@ function BigThreeEditor({ lifts, onClose }) {
         {BIG_THREE.map((group, i) => (
           <label key={group.key} className="grid gap-1.5">
             <span className="text-sm font-semibold text-mute">Lift {i + 1}</span>
-            <Select value={bigThree?.[group.key] || ''} onChange={(e) => setBigThree(group.key, e.target.value)}>
+            <Select title={group.title} value={bigThree?.[group.key] || ''} onChange={(e) => setBigThree(group.key, e.target.value)}>
               <option value="">{group.title} (default)</option>
               {sorted.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
             </Select>

@@ -63,12 +63,12 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
           <Field label="Name"><Input required autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Landmine press" /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Main muscle">
-              <Select value={draft.muscleGroup} onChange={(e) => setDraft({ ...draft, muscleGroup: e.target.value })}>
+              <Select title="Main muscle" value={draft.muscleGroup} onChange={(e) => setDraft({ ...draft, muscleGroup: e.target.value })}>
                 {MUSCLES.map((m) => <option key={m} value={m}>{titleCase(m)}</option>)}
               </Select>
             </Field>
             <Field label="Equipment">
-              <Select value={draft.equipment} onChange={(e) => setDraft({ ...draft, equipment: e.target.value })}>
+              <Select title="Equipment" value={draft.equipment} onChange={(e) => setDraft({ ...draft, equipment: e.target.value })}>
                 {EQUIPMENT.map((m) => <option key={m} value={m}>{equipmentLabel(m)}</option>)}
               </Select>
             </Field>

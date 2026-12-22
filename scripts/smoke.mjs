@@ -52,7 +52,9 @@ try {
   })
   await run('edits the big three', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: 'Edit', exact: true }).click()
-    await p.getByRole('dialog').locator('select').nth(1).selectOption({ index: 2 })
+    await p.getByRole('dialog').locator('[aria-haspopup=listbox]').nth(1).click()
+    await p.getByRole('option').nth(2).click()
+    await p.getByRole('listbox').waitFor({ state: 'detached', timeout: 5000 })
     await p.getByRole('button', { name: 'Done' }).click()
   })
   await run('shows a Beat this target on a plan workout', phone, async (p) => {

@@ -1,5 +1,7 @@
 import Blade from './Blade'
-import { useEffect, useRef, useState } from 'react'
+import PickSheet from './PickSheet'
+import { springSheetOpen } from './SpringSheet'
+import { Children, useEffect, useRef, useState } from 'react'
 import { num } from '../format'
 
 export function Panel({ className = '', children, ...rest }) {
@@ -56,11 +58,21 @@ export function Input(props) {
   return <input {...props} className={`${inputClass} ${props.className || ''}`} />
 }
 
-export function Select({ children, ...props }) {
+/** Takes <option> children like a select, but opens our own sheet instead of the phone's list. */
+export function Select({ title, value, onChange, children, className = '', bare = false }) {
+  const [open, setOpen] = useState(false)
+  const options = Children.toArray(children).map((o) => ({ value: o.props.value, label: o.props.children }))
+  const current = options.find((o) => String(o.value) === String(value ?? ''))
   return (
-    <select {...props} className={`${inputClass} ${props.className || ''}`}>
-      {children}
-    </select>
+    <>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(true)}
+        className={`press inline-flex items-center justify-between gap-2 text-left ${bare ? '' : inputClass} ${className}`}>
+        <span className="sr-only">{title}: </span>
+        <span className="min-w-0 truncate">{current?.label}</span>
+        <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-mute" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 4.250 6 8l4-3.750" /></svg>
+      </button>
+      {open && <PickSheet title={title} options={options} value={value} onClose={() => setOpen(false)} onPick={(v) => onChange({ target: { value: v } })} />}
+    </>
   )
 }
 
@@ -152,7 +164,7 @@ export function Segmented({ value, onChange, options, label }) {
 /** Bottom sheet on phones, centred dialog on larger screens. */
 export function Sheet({ title, onClose, children }) {
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const onKey = (e) => e.key === 'Escape' && !springSheetOpen() && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])

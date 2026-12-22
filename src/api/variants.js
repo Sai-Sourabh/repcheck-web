@@ -15,7 +15,7 @@ export function gripsFor(exercise) {
   return GRIPS.filter(([id]) => id.endsWith(width))
 }
 
-const SIDED = new Set(['DUMBBELL', 'CABLE', 'PIN_LOADED', 'PLATE_LOADED'])
+const SIDED = new Set(['DUMBBELL', 'KETTLEBELL', 'CABLE', 'BAND', 'PIN_LOADED', 'PLATE_LOADED', 'MACHINE'])
 // Already done one side at a time, so there is nothing to switch.
 const ALWAYS_ONE_SIDE = /single|one arm|one leg|concentration|split squat|lunge|step up|cross body|glute kickback|^cable kickback|cable hip abduction/i
 const NEEDS_BOTH_SIDES = /pullover|squeeze|squat|russian|woodchopper|pallof|crunch|pull through|adductor|hip abduction|assisted|\bdip\b|romanian|deadlift/i

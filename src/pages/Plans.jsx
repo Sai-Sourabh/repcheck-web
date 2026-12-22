@@ -108,7 +108,7 @@ function Editor({ initial, onClose }) {
       <Panel className="grid gap-3 p-4 sm:grid-cols-2">
         <Field label="Plan name"><Input required value={plan.name} onChange={(e) => setPlan({ ...plan, name: e.target.value })} placeholder="Push Pull Legs" /></Field>
         <Field label="Split">
-          <Select value={SPLIT_PRESETS.some((p) => p.id === plan.splitType) ? plan.splitType : 'Custom'} onChange={(e) => changeSplit(e.target.value)}>
+          <Select title="Split" value={SPLIT_PRESETS.some((p) => p.id === plan.splitType) ? plan.splitType : 'Custom'} onChange={(e) => changeSplit(e.target.value)}>
             {SPLIT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </Select>
         </Field>
