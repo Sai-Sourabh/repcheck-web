@@ -24,7 +24,7 @@ export default function SettingsDrawer() {
         <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
           <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-backdrop transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} />
           <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Settings" inert={!open}
-            className={`absolute inset-y-0 right-0 flex w-[min(92vw,420px)] flex-col gap-4 overflow-y-auto bg-chalk px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-2xl outline-none transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+            className={`absolute inset-y-0 right-0 flex w-[min(92vw,420px)] flex-col gap-4 overflow-y-auto bg-chalk px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+24px)] outline-none transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'translate-x-0 shadow-2xl' : 'translate-x-full'}`}>
             <div className="flex items-center justify-between">
               <h2 className="text-[26px] font-bold tracking-tight">Settings</h2>
               <button type="button" aria-label="Close settings" onClick={() => setOpen(false)}
