@@ -61,6 +61,15 @@ try {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
     await p.getByText(/Last time \d/).first().waitFor({ timeout: 10000 })
   })
+  await run('picks a workout date and asks before discarding', phone, async (p) => {
+    await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
+    await p.locator('button', { hasText: 'Workout date' }).click()
+    await p.getByRole('button', { name: 'Previous month' }).click(); await p.locator('[data-date$="-10"]').click()
+    await p.locator('button', { hasText: /Workout date: .*10 / }).waitFor({ timeout: 5000 })
+    await p.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 })
+    await p.getByRole('button', { name: 'Discard', exact: true }).click(); await p.getByRole('button', { name: 'Discard workout' }).click()
+    await p.getByRole('button', { name: 'Start an empty workout' }).waitFor({ timeout: 5000 })
+  })
   await run('switches dark and light mode from settings', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
     await p.getByRole('radio', { name: 'Light' }).click()

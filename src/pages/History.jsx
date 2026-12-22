@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../api'
 import { kg, num, plural, setText, shortDate } from '../format'
 import Blade from '../components/Blade'
+import { ask } from '../components/Confirm'
 import { liftedLike } from '../api/liftedLike'
 import { parseIso } from '../api/math'
 import { variantKey, variantLabel } from '../api/variants'
@@ -42,7 +43,7 @@ function Detail({ id }) {
             {data.notes && <p className="mt-3 text-sm text-mute">{data.notes}</p>}
             {remove.isError && <div className="mt-3"><Notice tone="error">{remove.error.message}</Notice></div>}
             <Button variant="danger" size="sm" className="mt-4" disabled={remove.isPending}
-              onClick={() => window.confirm('Delete this workout? Arrows and volume are recalculated without it.') && remove.mutate()}>
+              onClick={async () => { if (await ask({ title: 'Delete this workout?', message: 'Arrows and volume are recalculated without it.', action: 'Delete workout' })) remove.mutate() }}>
               Delete workout
             </Button>
           </>

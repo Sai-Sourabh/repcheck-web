@@ -6,7 +6,7 @@ import { parseIso, today } from '../api/math'
 import { dayMonth, num, shortDate } from '../format'
 import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
-import { Async, Button, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead } from '../components/ui'
+import { Async, Button, DateInput, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead } from '../components/ui'
 
 const numberOrNull = (v) => (v === '' || v == null ? null : Number(v))
 
@@ -87,7 +87,7 @@ function Steps() {
       </Async>
       <form className="flex flex-wrap items-end gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
         <Field label="Steps" className="w-32"><Input required type="number" inputMode="numeric" min="1" max="200000" value={steps} onChange={(e) => setSteps(e.target.value)} placeholder="8500" /></Field>
-        <Field label="Day"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} /></Field>
+        <Field label="Day"><DateInput title="Day" max={today()} value={date} onChange={setDate} /></Field>
         <Button type="submit" disabled={add.isPending}>Add steps</Button>
         {add.isError && <div className="w-full"><Notice tone="error">{add.error.message}</Notice></div>}
       </form>

@@ -7,6 +7,7 @@ import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDa
 import { STARTERS } from '../api/catalog'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import TickGrid from '../components/TickGrid'
+import { ask } from '../components/Confirm'
 import { Async, Button, Empty, Field, Icon, Input, Notice, PageTitle, Panel, Select } from '../components/ui'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -69,9 +70,9 @@ function Editor({ initial, onClose }) {
   const setDay = (index, patch) => setPlan({ ...plan, days: plan.days.map((d, i) => (i === index ? { ...d, ...patch } : d)) })
   const setExercise = (dayIndex, exIndex, patch) =>
     setDay(dayIndex, { exercises: plan.days[dayIndex].exercises.map((e, i) => (i === exIndex ? { ...e, ...patch } : e)) })
-  const changeSplit = (splitType) => {
+  const changeSplit = async (splitType) => {
     const untouched = plan.days.every((d) => d.exercises.length === 0)
-    if (!untouched && !window.confirm('Switch split? The days and exercises you added here will be replaced.')) return
+    if (!untouched && !(await ask({ title: 'Switch split?', message: 'The days and exercises you added here will be replaced.', action: 'Switch split' }))) return
     setPlan({ ...plan, splitType, days: presetDays(splitType) })
     setOpenDay(0)
   }
@@ -252,7 +253,7 @@ export default function Plans() {
                 </button>
                 <span className="flex shrink-0 gap-2">
                   <Button variant="quiet" size="sm" onClick={() => setEditing(JSON.parse(JSON.stringify(template)))}>Edit</Button>
-                  <Button variant="danger" size="sm" onClick={() => window.confirm(`Delete "${template.name}"? Logged workouts are kept.`) && remove.mutate(template.id)}>Delete</Button>
+                  <Button variant="danger" size="sm" onClick={async () => { if (await ask({ title: `Delete ${template.name}?`, message: 'Logged workouts are kept.', action: 'Delete plan' })) remove.mutate(template.id) }}>Delete</Button>
                 </span>
               </div>
               <div id={listId} className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!open}>

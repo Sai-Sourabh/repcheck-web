@@ -8,12 +8,13 @@ import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, judgeTop, setScore, today, topSetOf } from '../api/math'
 import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
 import AutoregTag from '../components/AutoregTag'
+import { ask } from '../components/Confirm'
 import PickSheet from '../components/PickSheet'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
-import { Async, Button, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge, Select } from '../components/ui'
+import { Async, Button, DateInput, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge, Select } from '../components/ui'
 
 const REST_CHOICES = [60, 90, 120, 180, 240]
 // Bodyweight lifts: an empty weight means bodyweight, a number means extra plates.
@@ -380,8 +381,8 @@ function ActiveWorkout({ onFinished }) {
     }
     finish.mutate()
   }
-  const discard = () => {
-    if (window.confirm('Discard this workout? Nothing will be saved.')) draft.discard()
+  const discard = async () => {
+    if (await ask({ title: 'Discard this workout?', message: 'Nothing will be saved.', action: 'Discard workout', cancel: 'Keep training' })) draft.discard()
   }
 
   return (
@@ -410,7 +411,7 @@ function ActiveWorkout({ onFinished }) {
       <Panel className="space-y-3 p-4">
         <label className="flex flex-wrap items-center gap-3 text-sm font-medium text-mute">
           Workout date
-          <Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} className="!w-auto" />
+          <DateInput title="Workout date" max={today()} value={date} onChange={setDate} className="!w-auto" />
         </label>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex flex-wrap gap-2">

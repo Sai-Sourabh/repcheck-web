@@ -1,4 +1,5 @@
 import Wordmark from './Wordmark'
+import { ask } from './Confirm'
 import { NavLink } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { DEMO, LIVE, leaveDemo } from '../api'
@@ -34,8 +35,8 @@ export default function Layout({ children }) {
   const draftActive = useDraft((s) => s.active)
   useHealthAutoSync()
 
-  const reset = () => {
-    if (!window.confirm('Reset the demo? This restores the sample data and removes anything you logged here.')) return
+  const reset = async () => {
+    if (!(await ask({ title: 'Reset the demo?', message: 'This restores the sample data and removes anything you logged here.', action: 'Reset' }))) return
     resetDemo()
     useDraft.getState().discard()
     queryClient.invalidateQueries()

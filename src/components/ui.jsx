@@ -1,8 +1,10 @@
 import Blade from './Blade'
+import DateSheet from './DateSheet'
 import PickSheet from './PickSheet'
 import { springSheetOpen } from './SpringSheet'
 import { Children, useEffect, useRef, useState } from 'react'
-import { num } from '../format'
+import { addDays, today } from '../api/math'
+import { dayMonth, num, shortDate } from '../format'
 
 export function Panel({ className = '', children, ...rest }) {
   return (
@@ -72,6 +74,23 @@ export function Select({ title, value, onChange, children, className = '', bare 
         <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-mute" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 4.250 6 8l4-3.750" /></svg>
       </button>
       {open && <PickSheet title={title} options={options} value={value} onClose={() => setOpen(false)} onPick={(v) => onChange({ target: { value: v } })} />}
+    </>
+  )
+}
+
+/** A date as a button that opens our calendar. Shows Today, Yesterday or the date. */
+export function DateInput({ title, value, max, onChange, className = '' }) {
+  const [open, setOpen] = useState(false)
+  const label = value === today() ? 'Today' : value === addDays(today(), -1) ? 'Yesterday' : value.slice(0, 4) === today().slice(0, 4) ? shortDate(value) : `${dayMonth(value)} ${value.slice(0, 4)}`
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+        className={`press inline-flex items-center justify-between gap-2.5 text-left whitespace-nowrap ${inputClass} ${className}`}>
+        <span className="sr-only">{title}: </span>
+        <span className="num">{label}</span>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-mute" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6.500h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.500a1 1 0 0 1 1-1ZM4 11h16M8.500 4v4M15.500 4v4" /></svg>
+      </button>
+      {open && <DateSheet title={title} value={value} max={max} onPick={onChange} onClose={() => setOpen(false)} />}
     </>
   )
 }

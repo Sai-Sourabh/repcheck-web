@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { DEMO, api, demoAsked } from './api'
 import { useAuth } from './store'
 import Layout from './components/Layout'
+import ConfirmHost from './components/Confirm'
 import GenderPrompt from './components/GenderPrompt'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useApplyTheme } from './components/ThemePicker'
@@ -63,6 +64,7 @@ export default function App() {
       </Routes>
       </Suspense>
       <GenderPrompt />
+      <ConfirmHost />
     </Layout>
   )
 }
