@@ -6,6 +6,7 @@ import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
 import { EQUIPMENT, equipmentLabel } from '../api/catalog'
 import { plural, titleCase } from '../format'
 import { Async, Button, Field, Icon, Input, Notice, Select, Sheet } from './ui'
+import { ROWS, ROW_INSIDE } from './rows'
 
 const CATEGORY = { CHEST: 'PUSH', SHOULDERS: 'PUSH', TRICEPS: 'PUSH', BACK: 'PULL', BICEPS: 'PULL', QUADS: 'LEGS', HAMSTRINGS: 'LEGS', GLUTES: 'LEGS', CALVES: 'LEGS', ABS: 'CORE' }
 const FOCUS = 'focus'
@@ -98,13 +99,13 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
           </div>
           <Async query={exercises}>
             {() => (
-              <ul>
+              <ul className={`p-4 ${ROWS}`}>
                 {visible.map((exercise) => {
                   const ticked = multi && selected.has(exercise.id)
                   return (
-                    <li key={exercise.id} className="border-b border-line last:border-0">
+                    <li key={exercise.id}>
                       <button type="button" onClick={() => (multi ? onToggle(exercise) : onPick(exercise))} aria-pressed={multi ? ticked : undefined}
-                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-chalk/60 ${ticked ? 'bg-plate-soft' : ''}`}>
+                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${ROW_INSIDE} ${ticked ? '!bg-plate-soft' : 'active:bg-field'}`}>
                         <span className="min-w-0">
                           <span className="block font-semibold">{exercise.name}</span>
                           <span className="block text-sm text-mute">{titleCase(exercise.muscleGroup)}, {equipmentLabel(exercise.equipment)}{exercise.custom ? ', yours' : ''}</span>
@@ -118,7 +119,7 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
                     </li>
                   )
                 })}
-                <li className="p-4">
+                <li className="pt-2">
                   {visible.length === 0 && <p className="mb-3 text-sm text-mute">No exercise matches that.</p>}
                   <Button variant="quiet" onClick={() => { setDraft({ ...draft, name: search }); setCreating(true) }}>Create your own exercise</Button>
                 </li>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { DEMO } from '../api'
 import Wordmark from '../components/Wordmark'
 import { Button, Input, Notice, Panel } from '../components/ui'
+import { ROWS, ROW_INSIDE } from '../components/rows'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const KEY = 'repcheck-admin-token'
@@ -112,9 +113,9 @@ function Stats({ token, onExpired }) {
         {(data.recentDemoVisits || []).length === 0 ? (
           <p className="mt-2 text-sm text-mute">Nobody yet.</p>
         ) : (
-          <ul className="mt-2 max-h-80 overflow-y-auto text-sm">
+          <ul className={`mt-3 max-h-80 overflow-y-auto rounded-[14px] text-sm ${ROWS}`}>
             {data.recentDemoVisits.map((v, i) => (
-              <li key={`${v.visitedAt}-${i}`} className="flex justify-between gap-3 border-t border-line py-2 first:border-t-0">
+              <li key={`${v.visitedAt}-${i}`} className={`flex justify-between gap-3 px-3.5 py-2.5 ${ROW_INSIDE}`}>
                 <span className="truncate">{v.name}</span>
                 <span className="num shrink-0 text-mute">{new Date(v.visitedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               </li>

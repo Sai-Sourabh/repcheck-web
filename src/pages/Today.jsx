@@ -9,6 +9,7 @@ import { today as todayIso } from '../api/math'
 import { useAuth, useDraft, usePrefs } from '../store'
 import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
+import { ROW, ROWS, ROW_INSIDE } from '../components/rows'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
 import StepsGoalSheet from '../components/StepsGoalSheet'
@@ -123,9 +124,9 @@ function LiftSheet({ group, lift, onClose }) {
           <p className="num mt-0.5 text-[44px] leading-[1.05] font-bold">{setLabel(latest)}</p>
           <p className={`mt-1 font-semibold ${TONE[dir] || 'text-mute'}`}>{previous ? `${ARROW[dir] || ''} ${changeText(latest, previous)}` : 'First time logged'}</p>
           <AreaTrend values={trendValues(points)} direction={dir} className="mt-5 mb-4 h-28" />
-          <ul className="rounded-[18px] bg-chalk">
+          <ul className={ROWS}>
             {rows.map(({ p, prev }) => (
-              <li key={p.sessionDate + p.bestReps} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+              <li key={p.sessionDate + p.bestReps} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 ${ROW_INSIDE}`}>
                 <span>{shortDate(p.sessionDate)}</span>
                 <span className="num text-mute">{setLabel(p)}</span>
                 <span className={`text-sm font-semibold ${prev ? TONE[p.deltaDirection] || 'text-mute' : 'text-mute'}`}>
@@ -174,7 +175,7 @@ function BigThreeEditor({ lifts, onClose }) {
 
 function Row({ to, label, value }) {
   return (
-    <Link to={to} className="relative grid grid-cols-[minmax(0,1fr)_auto_14px] items-center gap-3 px-[18px] py-[15px] hover:bg-plate-soft/60 [&+&]:before:absolute [&+&]:before:inset-x-0 [&+&]:before:top-0 [&+&]:before:left-[18px] [&+&]:before:h-px [&+&]:before:bg-line">
+    <Link to={to} className={`press grid grid-cols-[minmax(0,1fr)_auto_14px] items-center gap-3 px-[18px] py-[15px] hover:bg-plate-soft/60 ${ROW}`}>
       <span className="font-medium">{label}</span>
       <span className="num text-mute">{value}</span>
       {chev}
@@ -196,7 +197,7 @@ function ThisWeek({ next, streaks }) {
         </Panel>
       )}
       {streaks && (
-        <div className="mt-3 overflow-hidden rounded-[22px] bg-panel">
+        <div className={`mt-2 ${ROWS}`}>
           <Row to="/activity" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
           <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />
         </div>
@@ -223,7 +224,7 @@ function StepsToday() {
   const mood = buddyMood(steps, goal)
   return (
     <>
-    <Link to="/activity" className="press mt-3 flex items-center gap-4 rounded-[22px] bg-panel p-5">
+    <Link to="/activity" className="press mt-2 flex items-center gap-4 rounded-[22px] bg-panel p-5">
       <StepBuddy steps={steps} goal={goal} />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold text-mute">Steps today</p>

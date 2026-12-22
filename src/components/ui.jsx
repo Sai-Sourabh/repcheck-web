@@ -26,6 +26,16 @@ export function PanelHead({ title, hint, action }) {
   )
 }
 
+/** Title of a list whose rows are cards, so it sits on the page itself. */
+export function ListHead({ title, hint }) {
+  return (
+    <div className="pt-3 pb-1">
+      <h2 className="text-xl leading-6 font-bold">{title}</h2>
+      {hint && <p className="mt-1 text-sm text-mute">{hint}</p>}
+    </div>
+  )
+}
+
 const BUTTON = {
   primary: 'bg-plate text-on-plate hover:bg-plate-dark',
   quiet: 'bg-plate-soft text-ink hover:brightness-110',

@@ -13,7 +13,8 @@ import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../for
 import { changeText, setLabel } from '../api/trend'
 import { gripName, variantKey, variantLabel } from '../api/variants'
 import BodyBalance from '../components/BodyBalance'
-import { Async, Button, Delta, Empty, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
+import { ROW, ROWS } from '../components/rows'
+import { Async, Button, Delta, Empty, ListHead, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
 
 const TABS = [
   { value: 'volume', label: 'Volume' },
@@ -76,7 +77,7 @@ function Volume() {
 
   // The week in one card, then a card per muscle, spaced like History.
   return (
-    <div className="space-y-2">
+    <div className={ROWS}>
       <Panel>
         <PanelHead
           title={week === thisWeek ? 'This week' : `Week of ${dayMonth(week)}`}
@@ -97,14 +98,14 @@ function Volume() {
         </Async>
       </Panel>
       {volume.data && (
-        <ul className="space-y-2">
+        <ul className={ROWS}>
           {volume.data.muscles.map((m) => {
             const live = week === thisWeek && !volume.data.complete
             const planned = live ? rest[m.muscleGroup] : null
             const projected = m.totalSets + (planned?.sets || 0)
             const action = live ? liveAction(m, projected) : m.recommendation
             return (
-              <li key={m.muscleGroup} className="rounded-[22px] bg-panel px-4 py-3">
+              <li key={m.muscleGroup} className={`px-4 py-3 ${ROW}`}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-semibold">{titleCase(m.muscleGroup)}</span>
                   <span className="flex items-center gap-2">
@@ -176,10 +177,11 @@ function Lifts() {
   const ways = history.data ? waysOf(history.data) : []
   const shown = ways.some((w) => w.key === way[selected]) ? way[selected] : variantKey(lift)
   const latest = history.data?.findLast((p) => variantKey(p) === shown)
+  const sessions = (history.data || []).filter((p) => variantKey(p) === shown)
 
   return (
-    <div className="space-y-4">
-      <Panel>
+    <div className={ROWS}>
+      <Panel className="pb-4">
         <PanelHead title="Top set" hint="Your best set each session. Green means more weight or more reps than last time." />
         <Async query={lifts} empty={<Empty title="No lifts yet">Log a workout to start a curve.</Empty>}>
           {(data) => (
@@ -217,20 +219,6 @@ function Lifts() {
                       </ResponsiveContainer>
                     </div>
                     <FormTrend points={points} />
-                    <ul className="mt-2 border-t border-line">
-                      {points.map((p, i) => ({ p, before: points[i - 1] })).reverse().slice(0, 6).map(({ p, before }) => (
-                        <li key={p.sessionDate + p.bestOneRm} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 last:border-0">
-                          <span className="text-sm text-mute">{shortDate(p.sessionDate)}</span>
-                          <span className="flex items-center gap-3">
-                            <span className="num font-bold">
-                              {setLabel(p)}
-                              {p.formPct != null && p.formPct < 100 && <span className="ml-1 text-sm font-medium text-same">form {Math.round(p.formPct)}%</span>}
-                            </span>
-                            {before ? <Delta direction={p.deltaDirection} text={changeText(p, before).replace(' vs last time', '')} /> : <Delta direction="NEW" />}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
                   </>
                   )
                 }}
@@ -240,24 +228,39 @@ function Lifts() {
         </Async>
       </Panel>
 
-      <Panel>
-        <PanelHead title="Personal records" hint="Your best set ever on every lift." />
-        <Async query={prs} empty={<Empty title="No records yet" />}>
-          {(data) => (
-            <ul className="border-t border-line">
-              {data.map((pr) => (
-                <li key={pr.exerciseId} className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 last:border-0">
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{pr.exerciseName}</span>
-                    <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}{variantLabel(pr) && `, ${variantLabel(pr)}`}</span>
-                  </span>
-                  <span className="num text-xl font-bold">{setLabel(pr)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Async>
-      </Panel>
+      {sessions.length > 0 && (
+        <ul className={ROWS}>
+          {sessions.map((p, i) => ({ p, before: sessions[i - 1] })).reverse().slice(0, 6).map(({ p, before }) => (
+            <li key={p.sessionDate + p.bestOneRm} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 ${ROW}`}>
+              <span className="text-sm text-mute">{shortDate(p.sessionDate)}</span>
+              <span className="flex items-center gap-3">
+                <span className="num font-bold">
+                  {setLabel(p)}
+                  {p.formPct != null && p.formPct < 100 && <span className="ml-1 text-sm font-medium text-same">form {Math.round(p.formPct)}%</span>}
+                </span>
+                {before ? <Delta direction={p.deltaDirection} text={changeText(p, before).replace(' vs last time', '')} /> : <Delta direction="NEW" />}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ListHead title="Personal records" hint="Your best set ever on every lift." />
+      <Async query={prs} empty={<Panel><Empty title="No records yet" /></Panel>}>
+        {(data) => (
+          <ul className={ROWS}>
+            {data.map((pr) => (
+              <li key={pr.exerciseId} className={`flex items-center justify-between gap-3 px-4 py-3 ${ROW}`}>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{pr.exerciseName}</span>
+                  <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}{variantLabel(pr) && `, ${variantLabel(pr)}`}</span>
+                </span>
+                <span className="num text-xl font-bold">{setLabel(pr)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Async>
     </div>
   )
 }
@@ -267,18 +270,18 @@ function Lifts() {
 function Balance() {
   const balance = useQuery({ queryKey: ['balance'], queryFn: api.balance })
   return (
-    <Panel>
-      <PanelHead title="Muscle balance" hint="Sets per muscle over the last 4 weeks." />
-      <Async query={balance}>
-        {(data) => {
-          const chart = data.muscles.map((m) => ({ muscle: titleCase(m.muscleGroup), sets: m.sets }))
-          const ratio = data.pushPullRatio
-          const verdict = ratio == null ? 'Log some pulling work to see your push to pull ratio.'
-            : ratio > 1.3 ? 'Push heavy. Add rows or pulldowns to even it out.'
-            : ratio < 0.77 ? 'Pull heavy. Add some pressing to even it out.'
-            : 'Push and pull are well matched.'
-          return (
-            <>
+    <Async query={balance}>
+      {(data) => {
+        const chart = data.muscles.map((m) => ({ muscle: titleCase(m.muscleGroup), sets: m.sets }))
+        const ratio = data.pushPullRatio
+        const verdict = ratio == null ? 'Log some pulling work to see your push to pull ratio.'
+          : ratio > 1.3 ? 'Push heavy. Add rows or pulldowns to even it out.'
+          : ratio < 0.77 ? 'Pull heavy. Add some pressing to even it out.'
+          : 'Push and pull are well matched.'
+        return (
+          <div className={ROWS}>
+            <Panel>
+              <PanelHead title="Muscle balance" hint="Sets per muscle over the last 4 weeks." />
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart data={chart} outerRadius="72%">
@@ -289,22 +292,22 @@ function Balance() {
                   </RadarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="grid grid-cols-2 border-t border-line sm:grid-cols-4">
-                {[['Push', data.pushSets], ['Pull', data.pullSets], ['Legs', data.legSets], ['Core', data.coreSets]].map(([label, value]) => (
-                  <div key={label} className="border-line px-4 py-3 odd:border-r sm:border-r sm:last:border-r-0">
-                    <p className="text-sm text-mute">{label}</p>
-                    <p className="num text-3xl font-bold">{fmtSets(value)}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="border-t border-line px-4 py-3 text-sm text-mute">
-                {ratio != null && <span className="font-semibold text-ink">Push to pull {num(ratio, 2)} : 1. </span>}{verdict}
-              </p>
-            </>
-          )
-        }}
-      </Async>
-    </Panel>
+            </Panel>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[['Push', data.pushSets], ['Pull', data.pullSets], ['Legs', data.legSets], ['Core', data.coreSets]].map(([label, value]) => (
+                <div key={label} className={`px-4 py-3 ${ROW}`}>
+                  <p className="text-sm text-mute">{label}</p>
+                  <p className="num text-3xl font-bold">{fmtSets(value)}</p>
+                </div>
+              ))}
+            </div>
+            <p className={`px-4 py-3 text-sm text-mute ${ROW}`}>
+              {ratio != null && <span className="font-semibold text-ink">Push to pull {num(ratio, 2)} : 1. </span>}{verdict}
+            </p>
+          </div>
+        )
+      }}
+    </Async>
   )
 }
 

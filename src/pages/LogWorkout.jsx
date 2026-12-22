@@ -10,12 +10,13 @@ import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVari
 import AutoregTag from '../components/AutoregTag'
 import { ask } from '../components/Confirm'
 import PickSheet from '../components/PickSheet'
+import { ROW, ROWS } from '../components/rows'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
 import { useDraft, usePrefs } from '../store'
 import { useBuilder } from '../lib/useBuilder'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
-import { Async, Button, DateInput, Delta, Empty, Icon, Input, Notice, PageTitle, Panel, PanelHead, PrBadge, Select } from '../components/ui'
+import { Async, Button, DateInput, Delta, Empty, Icon, Input, ListHead, Notice, PageTitle, Panel, PrBadge, Select } from '../components/ui'
 
 const REST_CHOICES = [60, 90, 120, 180, 240]
 // Bodyweight lifts: an empty weight means bodyweight, a number means extra plates.
@@ -53,15 +54,15 @@ function StartScreen() {
         <PageTitle>Log a workout</PageTitle>
         <p className="mt-2 text-mute">Pick a day from one of your plans, or build the session as you go.</p>
       </div>
-      <Panel>
-        <PanelHead title="From a plan" />
-        <Async query={templates} empty={<Empty title="No plans yet" action={<Link to="/plans"><Button variant="quiet">Create a plan</Button></Link>}>A plan saves your split so each day starts pre-filled.</Empty>}>
+      <div className={ROWS}>
+        <ListHead title="From a plan" />
+        <Async query={templates} empty={<Panel><Empty title="No plans yet" action={<Link to="/plans"><Button variant="quiet">Create a plan</Button></Link>}>A plan saves your split so each day starts pre-filled.</Empty></Panel>}>
           {(data) => (
-            <ul className="border-t border-line">
+            <ul className={ROWS}>
               {data.flatMap((template) => template.days.map((day, index) => {
                 const key = `${template.id}-${index}`
                 return (
-                  <li key={key} className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0">
+                  <li key={key} className={`flex items-center justify-between gap-3 px-4 py-3 ${ROW}`}>
                     <span className="min-w-0">
                       <span className="block font-semibold">{day.name}</span>
                       <span className="block truncate text-sm text-mute">{template.name}: {day.exercises.map((e) => e.exerciseName).join(', ') || 'no exercises yet'}</span>
@@ -75,7 +76,7 @@ function StartScreen() {
             </ul>
           )}
         </Async>
-      </Panel>
+      </div>
       {builder.on && <Link to="/build" className="block sm:inline-block"><Button variant="quiet" size="lg" className="w-full sm:mr-3 sm:w-auto">Build a workout</Button></Link>}
       <Button variant="ink" size="lg" className="w-full sm:w-auto" onClick={() => { start({}); useFlag.getState().show(setLine('first')) }}>Start an empty workout</Button>
     </div>
@@ -470,25 +471,23 @@ function Summary({ workout, onDone }) {
         </div>
         {prs > 0 && <RecordSticker count={prs} />}
       </div>
-      <Panel>
-        <ul>
-          {workout.exercises.map((e, i) => (
-            <li key={e.exerciseId + variantKey(e)} className="reveal-row flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0"
-              style={{ animationDelay: `${revealDelay(i)}ms` }}>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{e.exerciseName}{e.pr && <PrBadge stamp />}</span>
-                <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
-                {e.formPct != null && e.formPct < 100 && (
-                  <span className="block text-sm font-medium text-same">Form held for {Math.round(e.formPct)}% of reps. Arrow counts clean reps only.</span>
-                )}
-              </span>
-              <span className="reveal-chip" style={{ animationDelay: `${revealDelay(i) + 140}ms` }}>
-                <Delta direction={e.deltaDirection} pct={e.deltaPct} size="lg" />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <ul className={ROWS}>
+        {workout.exercises.map((e, i) => (
+          <li key={e.exerciseId + variantKey(e)} className={`reveal-row flex items-center justify-between gap-3 px-4 py-3 ${ROW}`}
+            style={{ animationDelay: `${revealDelay(i)}ms` }}>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{e.exerciseName}{e.pr && <PrBadge stamp />}</span>
+              <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
+              {e.formPct != null && e.formPct < 100 && (
+                <span className="block text-sm font-medium text-same">Form held for {Math.round(e.formPct)}% of reps. Arrow counts clean reps only.</span>
+              )}
+            </span>
+            <span className="reveal-chip" style={{ animationDelay: `${revealDelay(i) + 140}ms` }}>
+              <Delta direction={e.deltaDirection} pct={e.deltaPct} size="lg" />
+            </span>
+          </li>
+        ))}
+      </ul>
       <div className="flex flex-wrap gap-2">
         <Link to="/"><Button size="lg">Back to today</Button></Link>
         <Button variant="quiet" size="lg" onClick={onDone}>Log another</Button>

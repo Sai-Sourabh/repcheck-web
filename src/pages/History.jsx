@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../api'
 import { kg, num, plural, setText, shortDate } from '../format'
 import Blade from '../components/Blade'
+import { ROW, ROWS } from '../components/rows'
 import { ask } from '../components/Confirm'
 import { liftedLike } from '../api/liftedLike'
 import { parseIso } from '../api/math'
@@ -76,12 +77,12 @@ export default function History() {
       {pages.isSuccess && items.length === 0 && (
         <Panel><Empty title="Nothing logged yet" action={<Link to="/log"><Button>Log a workout</Button></Link>} /></Panel>
       )}
-      <ul className="space-y-2">
+      <ul className={ROWS}>
         {items.map((w) => {
           const date = parseIso(w.sessionDate)
           const best = items.length > 2 && w.totalVolumeKg === topVolume
           return (
-            <li key={w.id} className="overflow-hidden rounded-[18px] bg-panel">
+            <li key={w.id} className={`overflow-hidden ${ROW}`}>
               <button type="button" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}
                 className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-chalk/60 active:bg-chalk/60">
                 <span className="w-12 shrink-0 rounded-xl bg-chalk py-1.5 text-center" aria-hidden="true">

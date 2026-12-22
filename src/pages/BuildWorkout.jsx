@@ -7,6 +7,7 @@ import { useStartFromDay } from '../api/startDay'
 import { useExercises } from '../components/ExercisePicker'
 import GlowFigure from '../components/GlowFigure'
 import PickSheet from '../components/PickSheet'
+import { ROW, ROWS } from '../components/rows'
 import { Async, Notice } from '../components/ui'
 import { useFigure } from '../lib/figure'
 import { plural } from '../format'
@@ -69,12 +70,12 @@ function Gym({ start, onSave }) {
       {KIT.map((group) => (
         <div key={group.title} role="group" aria-label={group.title}>
           <h2 className="mt-5 mb-2 text-sm font-semibold text-mute">{group.title}</h2>
-          <div className="overflow-hidden rounded-[18px] bg-panel">
+          <div className={ROWS}>
             {group.items.map(([id, label]) => {
               const on = kit.includes(id)
               return (
                 <button key={id} type="button" aria-pressed={on} onClick={() => setKit(on ? kit.filter((k) => k !== id) : [...kit, id])}
-                  className="flex h-14 w-full items-center justify-between gap-3 border-b border-line px-4 text-left text-[17px] font-medium transition-colors last:border-0 active:bg-field">
+                  className={`flex h-14 w-full items-center justify-between gap-3 px-4 text-left text-[17px] font-medium transition-colors active:bg-field ${ROW}`}>
                   {label}
                   <span className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] border-[1.5px] ${on ? 'border-glow bg-glow text-on-glow' : 'border-hint'}`}>{on && <Tick className="h-4 w-4" />}</span>
                 </button>
@@ -111,9 +112,9 @@ function Workout({ regions, kit, swaps, setSwaps, onGym, exercises }) {
         <p className="text-[15px] text-mute">{plural(day.length, 'exercise')}, about {buildMinutes(day.length)} minutes</p>
         <button type="button" onClick={onGym} className="press shrink-0 text-[15px] font-semibold text-mute underline underline-offset-4 hover:text-ink">Equipment</button>
       </div>
-      <ul className="mt-4 overflow-hidden rounded-[18px] bg-panel">
+      <ul className={`mt-4 ${ROWS}`}>
         {day.map((e) => (
-          <li key={e.slot} className="flex min-h-[74px] items-center justify-between gap-2 border-b border-line py-2.5 pr-2.5 pl-4 last:border-0">
+          <li key={e.slot} className={`flex min-h-[70px] items-center justify-between gap-2 py-2.5 pr-3 pl-4 ${ROW}`}>
             <span className="min-w-0">
               <span className="block leading-[21px] font-semibold">{e.name}</span>
               <span className="num mt-0.5 block text-sm text-mute">{targetText(e)}</span>

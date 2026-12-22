@@ -5,6 +5,7 @@ import { plural, titleCase } from '../format'
 import { MUSCLES } from '../api/math'
 import { CATEGORIES, SPLIT_PRESETS, defaultTarget, focusLabel, focusOf, presetDays, starterPicks } from '../api/splits'
 import { STARTERS } from '../api/catalog'
+import { ROWS, ROW_INSIDE } from '../components/rows'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import TickGrid from '../components/TickGrid'
 import { ask } from '../components/Confirm'
@@ -168,9 +169,9 @@ function Editor({ initial, onClose }) {
             {day.exercises.length > 0 && (
               <>
                 <h3 className="border-t border-line px-4 pt-3 font-semibold">Sets and reps</h3>
-                <ul className="mt-1">
+                <ul className={`mt-2 px-4 pb-4 ${ROWS}`}>
                   {day.exercises.map((exercise, exIndex) => (
-                    <li key={exercise.exerciseId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 last:border-0">
+                    <li key={exercise.exerciseId} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-3 ${ROW_INSIDE}`}>
                       <span className="min-w-0 flex-1 basis-40 truncate font-semibold">{names.get(exercise.exerciseId) || exercise.exerciseName || 'Exercise'}</span>
                       <span className="flex items-center gap-2 text-sm text-mute">
                         <Stepper label="sets" value={exercise.targetSets} min={1} max={10} onChange={(v) => setExercise(dayIndex, exIndex, { targetSets: v })} />
@@ -259,7 +260,7 @@ export default function Plans() {
               <div id={listId} className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!open}>
                 <ul className="min-h-0 overflow-hidden">
                   {template.days.map((day, index) => (
-                    <li key={index} className="border-t border-line px-4 py-3">
+                    <li key={index} className={`mx-4 mb-2 px-4 py-3 last:mb-4 ${ROW_INSIDE}`}>
                       <p className="font-semibold">{day.name}{focusOf(day).length > 0 && <span className="ml-2 text-sm font-normal text-mute">{focusLabel(focusOf(day))}</span>}</p>
                       <p className="mt-0.5 text-sm text-mute">
                         {day.exercises.length ? day.exercises.map((e) => `${e.exerciseName} ${e.targetSets}×${e.targetReps}`).join(', ') : 'No exercises yet.'}
