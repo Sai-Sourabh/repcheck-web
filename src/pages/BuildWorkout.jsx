@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { api } from '../api'
 import { ALL_KIT, KIT, REGIONS, buildDay, buildFocus, buildMinutes, buildName, targetText } from '../api/buildDay'
-import { equipmentLabel } from '../api/catalog'
 import { useStartFromDay } from '../api/startDay'
 import { useExercises } from '../components/ExercisePicker'
 import GlowFigure from '../components/GlowFigure'
@@ -23,9 +24,6 @@ function Next({ children, ...rest }) {
     </div>
   )
 }
-
-// The equipment, unless the name already says it.
-const kitOf = (e) => (e.name.toLowerCase().includes(equipmentLabel(e.equipment).toLowerCase()) ? null : equipmentLabel(e.equipment))
 
 const Title = ({ children }) => <h1 className="mt-2 text-[28px] leading-[34px] font-bold tracking-tight">{children}</h1>
 
@@ -95,7 +93,8 @@ function Workout({ regions, kit, swaps, setSwaps, onGym, exercises }) {
   const { startFromDay, busy } = useStartFromDay()
   const [swapping, setSwapping] = useState(null)
   const [error, setError] = useState(null)
-  const day = buildDay({ regions, kit, exercises, swaps })
+  const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
+  const day = buildDay({ regions, kit, exercises, swaps, lifts: lifts.data })
   const open = day.find((e) => e.slot === swapping)
   const name = buildName(regions)
   const start = async () => {
@@ -117,7 +116,7 @@ function Workout({ regions, kit, swaps, setSwaps, onGym, exercises }) {
           <li key={e.slot} className="flex min-h-[74px] items-center justify-between gap-2 border-b border-line py-2.5 pr-2.5 pl-4 last:border-0">
             <span className="min-w-0">
               <span className="block leading-[21px] font-semibold">{e.name}</span>
-              <span className="num mt-0.5 block text-sm text-mute">{[kitOf(e), targetText(e)].filter(Boolean).join(', ')}</span>
+              <span className="num mt-0.5 block text-sm text-mute">{targetText(e)}</span>
             </span>
             {e.options.length > 1 && (
               <button type="button" aria-label={`Swap ${e.name}`} onClick={() => setSwapping(e.slot)} className="press h-11 shrink-0 rounded-xl bg-plate-soft px-3.5 text-sm font-semibold">Swap</button>
@@ -128,9 +127,8 @@ function Workout({ regions, kit, swaps, setSwaps, onGym, exercises }) {
       {error && <div className="mt-4"><Notice tone="error">{error}</Notice></div>}
       <Next disabled={busy !== null || day.length === 0} onClick={start}>{busy ? 'Starting…' : 'Start workout'}</Next>
       {open && (
-        <PickSheet title={`Swap ${open.name}`} value={open.exerciseId} onClose={() => setSwapping(null)}
-          onPick={(id) => setSwaps({ ...swaps, [open.slot]: id })}
-          options={open.options.map((o) => ({ value: o.id, label: <><span className="block leading-[21px]">{o.name}</span>{kitOf(o) && <span className="block text-sm font-normal text-mute">{kitOf(o)}</span>}</> }))} />
+        <PickSheet title={`Swap ${open.name}`} value={open.name} onClose={() => setSwapping(null)}
+          onPick={(label) => setSwaps({ ...swaps, [open.slot]: label })} options={open.options.map((label) => ({ value: label, label }))} />
       )}
     </>
   )

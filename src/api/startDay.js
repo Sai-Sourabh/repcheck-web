@@ -24,6 +24,7 @@ export function useStartFromDay() {
           const target = nextTarget(before, { targetReps: e.targetReps })
           return {
             exerciseId: e.exerciseId,
+            label: e.name, // everyday name from Build a workout; plan days leave it out
             targetReps: e.targetReps,
             sets: Array.from({ length: e.targetSets }, (_, i) => {
               // With a target, sets start empty: the inputs show today's target as grey placeholders.

@@ -20,69 +20,89 @@ export const ALL_KIT = KIT.flatMap((group) => group.items.map(([id]) => id))
 export const MAX_EXERCISES = 6
 const MAX_FOR_ONE = 5
 
-// One slot is one movement; its exercises are in the order we'd pick them: machines, then the Smith,
-// then dumbbells, kettlebells and barbells, and bodyweight when nothing else is there.
-const SLOTS = {
+// One slot is one movement. Each choice is an everyday name and the library exercises it can mean: when the version
+// doesn't matter (vertical or horizontal, pin or plate) we log the one the lifter already does, else the first.
+// Heavy lifts go machine first, then the Smith, dumbbells and barbells. Small lifts start with the common version.
+export const SLOTS = {
   chest: [
-    ['Pin-Loaded Vertical Chest Press', 'Plate-Loaded Vertical Chest Press', 'Smith Machine Bench Press', 'Dumbbell Bench Press', 'Kettlebell Floor Press', 'Barbell Bench Press', 'Push Up'],
-    ['Pec Deck', 'Cable Fly', 'Dumbbell Fly'],
-    ['Pin-Loaded Incline Chest Press', 'Plate-Loaded Incline Chest Press', 'Smith Machine Incline Press', 'Incline Dumbbell Press', 'Incline Barbell Bench Press', 'Decline Push Up'],
+    [['Chest Press Machine', 'Pin-Loaded Vertical Chest Press', 'Plate-Loaded Vertical Chest Press', 'Pin-Loaded Horizontal Chest Press', 'Plate-Loaded Horizontal Chest Press'],
+      ['Smith Bench Press', 'Smith Machine Bench Press'], ['Dumbbell Bench Press'], ['Kettlebell Floor Press'], ['Barbell Bench Press'], ['Push Up']],
+    [['Pec Deck'], ['Cable Fly'], ['Dumbbell Fly']],
+    [['Incline Press Machine', 'Pin-Loaded Incline Chest Press', 'Plate-Loaded Incline Chest Press'], ['Incline Smith Press', 'Smith Machine Incline Press'],
+      ['Incline Dumbbell Press'], ['Incline Barbell Press', 'Incline Barbell Bench Press'], ['Decline Push Up']],
   ],
   back: [
-    ['Lat Pulldown', 'Plate-Loaded Lat Pulldown', 'Assisted Pull Up', 'Single Arm Dumbbell Row', 'Pull Up'],
-    ['Pin-Loaded Seated Row', 'Chest Supported Row', 'Seated Cable Row', 'Smith Machine Row', 'Chest Supported Dumbbell Row', 'Single Arm Kettlebell Row', 'Barbell Row', 'Inverted Row'],
-    ['Pin-Loaded Pullover', 'Straight Arm Pulldown'],
-    ['Smith Machine Shrug', 'Dumbbell Shrug', 'Barbell Shrug'],
+    [['Lat Pulldown', 'Lat Pulldown', 'Plate-Loaded Lat Pulldown'], ['Assisted Pull Up'], ['One Arm Dumbbell Row', 'Single Arm Dumbbell Row'], ['Pull Up']],
+    [['Row Machine', 'Pin-Loaded Seated Row', 'Plate-Loaded Low Row'], ['Cable Row', 'Seated Cable Row'], ['Chest Supported Row', 'Chest Supported Row', 'Chest Supported Dumbbell Row'],
+      ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row']],
+    [['Straight Arm Pulldown']],
+    [['Dumbbell Shrug'], ['Smith Shrug', 'Smith Machine Shrug'], ['Barbell Shrug']],
   ],
   legs: [
-    ['Seated Leg Press', 'Leg Press', 'Hack Squat', 'Smith Machine Squat', 'Goblet Squat', 'Kettlebell Goblet Squat', 'Back Squat', 'Bodyweight Squat'],
-    ['Seated Leg Curl', 'Lying Leg Curl', 'Plate-Loaded Leg Curl', 'Cable Pull Through', 'Smith Machine Romanian Deadlift', 'Dumbbell Romanian Deadlift', 'Kettlebell Deadlift', 'Romanian Deadlift', 'Glute Bridge'],
-    ['Plate-Loaded Hip Thrust', 'Glute Kickback Machine', 'Smith Machine Hip Thrust', 'Cable Kickback', 'Kettlebell Swing', 'Hip Thrust', 'Glute Bridge'],
-    ['Leg Extension', 'Smith Machine Split Squat', 'Bulgarian Split Squat', 'Barbell Lunge'],
-    ['Standing Calf Raise', 'Seated Calf Raise', 'Smith Machine Calf Raise', 'Single Leg Calf Raise'],
+    [['Leg Press', 'Leg Press', 'Seated Leg Press'], ['Hack Squat'], ['Smith Squat', 'Smith Machine Squat'], ['Goblet Squat', 'Goblet Squat', 'Kettlebell Goblet Squat'],
+      ['Barbell Squat', 'Back Squat'], ['Bodyweight Squat']],
+    [['Leg Curl', 'Seated Leg Curl', 'Lying Leg Curl', 'Plate-Loaded Leg Curl'], ['Smith Romanian Deadlift', 'Smith Machine Romanian Deadlift'], ['Dumbbell Romanian Deadlift'],
+      ['Kettlebell Deadlift'], ['Barbell Romanian Deadlift', 'Romanian Deadlift'], ['Glute Bridge']],
+    [['Hip Thrust Machine', 'Plate-Loaded Hip Thrust'], ['Smith Hip Thrust', 'Smith Machine Hip Thrust'], ['Glute Kickback Machine'], ['Cable Kickback'], ['Kettlebell Swing'],
+      ['Barbell Hip Thrust', 'Hip Thrust'], ['Glute Bridge']],
+    [['Leg Extension'], ['Smith Split Squat', 'Smith Machine Split Squat'], ['Dumbbell Lunge', 'Walking Lunge', 'Reverse Lunge'], ['Barbell Lunge']],
+    [['Calf Raise Machine', 'Standing Calf Raise', 'Seated Calf Raise', 'Leg Press Calf Raise'], ['Smith Calf Raise', 'Smith Machine Calf Raise'], ['Dumbbell Calf Raise', 'Single Leg Calf Raise']],
   ],
   arms: [
-    ['Pin-Loaded Biceps Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl', 'Cable Curl', 'Dumbbell Curl', 'Kettlebell Curl', 'Barbell Curl'],
-    ['Pin-Loaded Triceps Extension', 'Plate-Loaded Seated Dip', 'Triceps Pushdown', 'Smith Machine Close Grip Bench Press', 'Dumbbell Overhead Extension', 'Kettlebell Overhead Extension', 'Skull Crusher', 'Bench Dip'],
-    ['Rope Hammer Curl', 'Hammer Curl', 'Reverse Barbell Curl'],
-    ['Overhead Cable Extension', 'Dumbbell Skull Crusher', 'Close Grip Bench Press', 'Diamond Push Up'],
+    [['Cable Curl'], ['Barbell Curl', 'Barbell Curl', 'EZ Bar Curl'], ['Dumbbell Curl'], ['Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl'], ['Kettlebell Curl']],
+    [['Triceps Pushdown', 'Triceps Pushdown', 'Rope Pushdown'], ['Dip Machine', 'Pin-Loaded Seated Dip', 'Plate-Loaded Seated Dip'], ['Skull Crusher', 'Skull Crusher', 'EZ Bar Skull Crusher', 'Dumbbell Skull Crusher'],
+      ['Kettlebell Overhead Extension'], ['Bench Dip']],
+    [['Hammer Curl', 'Hammer Curl', 'Rope Hammer Curl']],
+    [['Overhead Triceps Extension', 'Overhead Cable Extension', 'Dumbbell Overhead Extension'], ['Close Grip Bench Press'], ['Diamond Push Up']],
   ],
   shoulders: [
-    ['Pin-Loaded Shoulder Press', 'Plate-Loaded Shoulder Press', 'Smith Machine Shoulder Press', 'Seated Dumbbell Press', 'Kettlebell Shoulder Press', 'Overhead Press', 'Pike Push Up'],
-    ['Pin-Loaded Lateral Raise', 'Plate-Loaded Lateral Raise', 'Cable Lateral Raise', 'Dumbbell Lateral Raise', 'Barbell Upright Row'],
-    ['Reverse Pec Deck', 'Face Pull', 'Rear Delt Dumbbell Fly'],
+    [['Shoulder Press Machine', 'Pin-Loaded Shoulder Press', 'Plate-Loaded Shoulder Press'], ['Smith Shoulder Press', 'Smith Machine Shoulder Press'],
+      ['Dumbbell Shoulder Press', 'Seated Dumbbell Press', 'Standing Dumbbell Press'], ['Kettlebell Shoulder Press'], ['Barbell Shoulder Press', 'Overhead Press', 'Seated Barbell Press'], ['Pike Push Up']],
+    [['Dumbbell Lateral Raise', 'Dumbbell Lateral Raise', 'Seated Dumbbell Lateral Raise'], ['Cable Lateral Raise'], ['Lateral Raise Machine', 'Pin-Loaded Lateral Raise', 'Plate-Loaded Lateral Raise'], ['Upright Row', 'Barbell Upright Row']],
+    [['Reverse Pec Deck'], ['Face Pull'], ['Rear Delt Fly', 'Rear Delt Dumbbell Fly']],
   ],
   abs: [
-    ['Ab Crunch Machine', 'Plate-Loaded Ab Crunch', 'Cable Crunch', 'Dead Bug'],
-    ['Hanging Leg Raise'],
-    ['Plank'],
+    [['Ab Crunch Machine', 'Ab Crunch Machine', 'Plate-Loaded Ab Crunch'], ['Cable Crunch'], ['Sit Up', 'Decline Sit Up']],
+    [['Hanging Leg Raise']],
+    [['Plank']],
   ],
 }
+// Only worth offering when there are no dumbbells for the same movement.
+const NO_DUMBBELLS = new Set(['Kettlebell Floor Press', 'Kettlebell Row', 'Kettlebell Shoulder Press', 'Kettlebell Curl', 'Kettlebell Overhead Extension', 'Kettlebell Deadlift'])
 
 // With room to spare, the second exercise goes to the regions with two big halves first.
 const SECOND = ['legs', 'arms', 'back', 'chest', 'shoulders', 'abs']
 
 /** A plank is held, everything else is counted. */
 export const PLANK_SECONDS = 30
-const targetOf = (exercise) => exercise.name === 'Plank'
-  ? { targetSets: 3, targetReps: 1, holdSeconds: PLANK_SECONDS } : defaultTarget(exercise)
+const SMALL = /curl|raise|fly|deck|face pull|upright|shrug|kickback|extension|pushdown|skull|crunch|sit up/i
+const targetOf = (exercise) => exercise.name === 'Plank' ? { targetSets: 3, targetReps: 1, holdSeconds: PLANK_SECONDS }
+  : SMALL.test(exercise.name) ? { targetSets: 3, targetReps: 12 } : defaultTarget(exercise)
 
 /** "3 × 8", or "3 × 30 s" for a hold. */
 export const targetText = (e) => `${e.targetSets} × ${e.holdSeconds ? `${e.holdSeconds} s` : e.targetReps}`
 
 /**
- * Today's exercises. exercises: the app's exercise list; swaps: slot id -> exercise id picked instead.
- * Returns [{ slot, exerciseId, name, equipment, muscleGroup, targetSets, targetReps, holdSeconds?, options }].
+ * Today's exercises, under their everyday names.
+ * exercises: the app's exercise list; swaps: slot id -> name picked instead; lifts: what the lifter has logged.
+ * Returns [{ slot, name, exerciseId, muscleGroup, targetSets, targetReps, holdSeconds?, options: [name] }].
  */
-export function buildDay({ regions, kit, exercises, swaps = {} }) {
+export function buildDay({ regions, kit, exercises, swaps = {}, lifts = [] }) {
   const picked = REGIONS.map((r) => r.key).filter((key) => regions.includes(key))
   const byName = new Map((exercises || []).filter((e) => !e.custom).map((e) => [e.name, e]))
+  const logged = (lifts || []).map((l) => l.exerciseId) // latest first
   const usable = (name) => {
     const e = byName.get(name)
     return e && (e.equipment === 'BODYWEIGHT' || kit.includes(e.equipment)) ? e : null
   }
+  const choice = ([label, ...means]) => {
+    if (NO_DUMBBELLS.has(label) && kit.includes('DUMBBELL')) return null
+    const found = (means.length ? means : [label]).map(usable).filter(Boolean)
+    const exercise = logged.map((id) => found.find((e) => e.id === id)).find(Boolean) || found[0]
+    return exercise ? { label, exercise } : null
+  }
   const slots = new Map(picked.map((key) => [key, SLOTS[key]
-    .map((names, i) => ({ slot: `${key}${i}`, region: key, order: i, options: names.map(usable).filter(Boolean) }))
+    .map((choices, i) => ({ slot: `${key}${i}`, region: key, order: i, options: choices.map(choice).filter(Boolean) }))
     .filter((s) => s.options.length)]))
 
   // One exercise per region, then a second each, and so on until the workout is full.
@@ -99,20 +119,17 @@ export function buildDay({ regions, kit, exercises, swaps = {} }) {
   // Swaps first, so a slot left alone never repeats something picked by hand elsewhere.
   const used = new Set()
   const wanted = new Map()
-  for (const s of chosen) {
-    const e = s.options.find((o) => o.id === swaps[s.slot] && !used.has(o.id))
-    if (e) { wanted.set(s.slot, e); used.add(e.id) }
+  const take = (s, fits) => {
+    const o = !wanted.has(s.slot) && s.options.find((x) => !used.has(x.exercise.id) && fits(x))
+    if (o) { wanted.set(s.slot, o); used.add(o.exercise.id) }
   }
-  for (const s of chosen) {
-    if (wanted.has(s.slot)) continue
-    const e = s.options.find((o) => !used.has(o.id))
-    if (e) { wanted.set(s.slot, e); used.add(e.id) }
-  }
+  for (const s of chosen) take(s, (o) => o.label === swaps[s.slot])
+  for (const s of chosen) take(s, () => true)
   return chosen.filter((s) => wanted.has(s.slot)).map((s) => {
-    const e = wanted.get(s.slot)
+    const { label, exercise } = wanted.get(s.slot)
     return {
-      slot: s.slot, exerciseId: e.id, name: e.name, equipment: e.equipment, muscleGroup: e.muscleGroup, ...targetOf(e),
-      options: s.options.filter((o) => o.id === e.id || !used.has(o.id)),
+      slot: s.slot, name: label, exerciseId: exercise.id, muscleGroup: exercise.muscleGroup, ...targetOf(exercise),
+      options: s.options.filter((o) => o.label === label || !used.has(o.exercise.id)).map((o) => o.label),
     }
   })
 }
@@ -121,8 +138,9 @@ const FOCUS = { chest: ['CHEST'], back: ['BACK'], legs: ['LEGS'], arms: ['BICEPS
 /** What Add exercise opens on while this workout is being logged. */
 export const buildFocus = (regions) => REGIONS.filter((r) => regions.includes(r.key)).flatMap((r) => FOCUS[r.key])
 
-/** "Chest, back and arms" */
+/** "Chest, back and arms"; four or more is "Upper body", or "Full body" with legs. */
 export function buildName(regions) {
+  if (regions.length > 3) return regions.includes('legs') ? 'Full body' : 'Upper body'
   const names = REGIONS.filter((r) => regions.includes(r.key)).map((r, i) => {
     const label = r.key === 'legs' ? 'Legs' : r.label
     return i ? label.toLowerCase() : label

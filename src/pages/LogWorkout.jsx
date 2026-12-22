@@ -167,7 +167,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
     <Panel>
       <div className="flex items-start justify-between gap-3 px-4 pt-4">
         <div className="min-w-0">
-          <h2 className="text-[22px] leading-6 font-semibold">{exercise?.name || 'Exercise'}</h2>
+          <h2 className="text-[22px] leading-6 font-semibold">{entry.label || exercise?.name || 'Exercise'}</h2>
           <p className="mt-1 text-sm text-mute">
             {anyTarget || !lines.length
               ? null
