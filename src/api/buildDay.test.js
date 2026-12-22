@@ -72,6 +72,38 @@ describe('buildDay', () => {
     expect(names(['chest', 'back', 'arms', 'shoulders'])).toEqual(['Chest Press Machine', 'Lat Pulldown', 'Row Machine', 'Cable Curl', 'Triceps Pushdown', 'Shoulder Press Machine'])
   })
 
+  describe('arms follow what they are trained with', () => {
+    const count = (regions, kit) => {
+      const day = buildDay({ regions, kit, exercises })
+      return ['BICEPS', 'TRICEPS'].map((m) => day.filter((e) => e.muscleGroup === m).length)
+    }
+    it('chest and arms: two triceps, one biceps', () => {
+      expect(names(['chest', 'arms'])).toEqual(['Chest Press Machine', 'Pec Deck', 'Incline Press Machine', 'Triceps Pushdown', 'Overhead Triceps Extension', 'Cable Curl'])
+      expect(count(['arms', 'chest'], ALL_KIT)).toEqual([1, 2])
+    })
+    it('back and arms: two biceps, one triceps', () => {
+      expect(names(['back', 'arms'])).toEqual(['Lat Pulldown', 'Row Machine', 'Straight Arm Pulldown', 'Cable Curl', 'Hammer Curl', 'Triceps Pushdown'])
+      expect(count(['back', 'arms'], ALL_KIT)).toEqual([2, 1])
+    })
+    it('the lead muscle never gets fewer, whatever the gym has', () => {
+      for (let k = 0; k < 2 ** ALL_KIT.length; k++) {
+        const kit = ALL_KIT.filter((_, i) => (k >> i) & 1)
+        const [bi, tri] = count(['chest', 'arms'], kit)
+        expect(tri, kit.join()).toBe(2)
+        expect(bi, kit.join()).toBeLessThan(2)
+        const [bi2, tri2] = count(['back', 'arms'], kit)
+        expect(tri2, kit.join()).toBe(1)
+        // no weights at all means no curls
+        if (kit.some((x) => x !== 'SMITH')) expect(bi2, kit.join()).toBeGreaterThanOrEqual(1)
+        if (['CABLE', 'DUMBBELL', 'BARBELL'].some((x) => kit.includes(x))) expect(bi2, kit.join()).toBe(2)
+      }
+    })
+    it('arms alone, or with chest and back, stay even', () => {
+      expect(count(['arms'], ALL_KIT)).toEqual([2, 2])
+      expect(count(['chest', 'back', 'arms'], ALL_KIT)).toEqual([1, 1])
+    })
+  })
+
   it('trains glutes on a legs day', () => expect(names(['legs'])).toContain('Hip Thrust Machine'))
 
   it('swaps within the same movement and never repeats an exercise', () => {

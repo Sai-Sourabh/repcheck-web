@@ -52,7 +52,7 @@ export const SLOTS = {
     [['Cable Curl'], ['Barbell Curl', 'Barbell Curl', 'EZ Bar Curl'], ['Dumbbell Curl'], ['Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl'], ['Kettlebell Curl']],
     [['Triceps Pushdown', 'Triceps Pushdown', 'Rope Pushdown'], ['Dip Machine', 'Pin-Loaded Seated Dip', 'Plate-Loaded Seated Dip'], ['Skull Crusher', 'Skull Crusher', 'EZ Bar Skull Crusher', 'Dumbbell Skull Crusher'],
       ['Kettlebell Overhead Extension'], ['Bench Dip']],
-    [['Hammer Curl', 'Hammer Curl', 'Rope Hammer Curl']],
+    [['Hammer Curl', 'Hammer Curl', 'Rope Hammer Curl'], ['Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl']],
     [['Overhead Triceps Extension', 'Overhead Cable Extension', 'Dumbbell Overhead Extension'], ['Close Grip Bench Press'], ['Diamond Push Up']],
   ],
   shoulders: [
@@ -69,6 +69,14 @@ export const SLOTS = {
 }
 // Only worth offering when there are no dumbbells for the same movement.
 const NO_DUMBBELLS = new Set(['Kettlebell Floor Press', 'Kettlebell Row', 'Kettlebell Shoulder Press', 'Kettlebell Curl', 'Kettlebell Overhead Extension', 'Kettlebell Deadlift'])
+
+// Arms follow what they are trained with: triceps lead after chest, biceps lead after back, two to one.
+// pick: which arm slots are allowed, in the order they are given out; show: the lead muscle comes first in the workout.
+const ARMS = { triceps: { pick: [0, 1, 3], show: [1, 3, 0] }, biceps: { pick: [0, 1, 2], show: [0, 2, 1] }, even: { pick: [0, 1, 2, 3], show: [0, 1, 2, 3] } }
+const armsPlan = (picked) => {
+  const chest = picked.includes('chest'), back = picked.includes('back')
+  return chest === back ? ARMS.even : chest ? ARMS.triceps : ARMS.biceps
+}
 
 // With room to spare, the second exercise goes to the regions with two big halves first.
 const SECOND = ['legs', 'arms', 'back', 'chest', 'shoulders', 'abs']
@@ -101,9 +109,18 @@ export function buildDay({ regions, kit, exercises, swaps = {}, lifts = [] }) {
     const exercise = logged.map((id) => found.find((e) => e.id === id)).find(Boolean) || found[0]
     return exercise ? { label, exercise } : null
   }
-  const slots = new Map(picked.map((key) => [key, SLOTS[key]
-    .map((choices, i) => ({ slot: `${key}${i}`, region: key, order: i, options: choices.map(choice).filter(Boolean) }))
-    .filter((s) => s.options.length)]))
+  const arms = armsPlan(picked)
+  const slotsOf = (key) => {
+    const taken = new Set() // a slot that could only repeat an earlier one is left out, so its place goes to something else
+    return (key === 'arms' ? arms.pick : SLOTS[key].map((_, i) => i))
+      .map((i) => ({ slot: `${key}${i}`, region: key, order: key === 'arms' ? arms.show.indexOf(i) : i, options: SLOTS[key][i].map(choice).filter(Boolean) }))
+      .filter((s) => {
+        const first = s.options.find((o) => !taken.has(o.exercise.id))
+        if (first) taken.add(first.exercise.id)
+        return first
+      })
+  }
+  const slots = new Map(picked.map((key) => [key, slotsOf(key)]))
 
   // One exercise per region, then a second each, and so on until the workout is full.
   const limit = picked.length === 1 ? MAX_FOR_ONE : MAX_EXERCISES
