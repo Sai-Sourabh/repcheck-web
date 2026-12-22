@@ -47,6 +47,15 @@
 .auth .d-soft { background: color-mix(in srgb, var(--down) 16%, var(--panel)); color: var(--down); }
 .auth .s-soft { background: color-mix(in srgb, var(--same) 16%, var(--panel)); color: var(--same); }
 
+.auth-app { margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); transition: background .4s, border-color .4s; }
+.auth-app img { flex: none; width: 46px; height: 46px; border-radius: 11px; }
+.auth-app > div { flex: 1; min-width: 0; }
+.auth-app strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.auth-app p { margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--mute); }
+.auth-app a { flex: none; display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .15s; }
+.auth-app a:active { transform: scale(.97); }
+.auth-app a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 .auth-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow); transition: background .4s, border-color .4s; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
 .auth-tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: background .2s, color .2s; }

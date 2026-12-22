@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { api, enterDemo } from '../api'
 import { GENDERS } from '../lib/figure'
+import { appOffer } from '../lib/getApp'
+import { APK_URL, NATIVE } from '../native/health'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
 
@@ -90,6 +92,28 @@ function useFreeSpace() {
   }, [])
 }
 
+/** Opened in a phone browser: offer the app itself, in the live row's place so the login stays where it was. */
+function GetApp() {
+  const offer = useMemo(() => appOffer({
+    native: NATIVE, ua: navigator.userAgent,
+    standalone: navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches,
+  }), [])
+  const [started, setStarted] = useState(false)
+  if (!offer) return <LiveRow />
+  const android = offer === 'android'
+  return (
+    <section className="auth-app up-in" style={{ animationDelay: '.2s' }} aria-label="Get the app">
+      <img src="/icon-192.png" alt="" width="46" height="46" />
+      <div>
+        <strong>{android ? 'Get the app' : 'Add it to your iPhone'}</strong>
+        <p aria-live="polite">{!android ? 'Tap Share, then Add to Home Screen.'
+          : started ? 'Open the file when it finishes. If Android asks, allow your browser to install it.' : 'Free, for Android'}</p>
+      </div>
+      {android && <a href={APK_URL} onClick={() => setStarted(true)}>Download</a>}
+    </section>
+  )
+}
+
 function DemoEntry() {
   const [asking, setAsking] = useState(false)
   const [name, setName] = useState('')
@@ -160,7 +184,7 @@ export default function Auth() {
             </button>
           </div>
           <h1 className="up-in" style={{ animationDelay: '.1s' }}>Your lifts, on the board.</h1>
-          <LiveRow />
+          <GetApp />
           <section className="auth-card up-in" style={{ animationDelay: '.3s' }}>
             <div className="auth-tabs" role="tablist" aria-label="Account">
               <button type="button" role="tab" aria-selected={!signup} onClick={() => chooseTab('login')}>Log in</button>
