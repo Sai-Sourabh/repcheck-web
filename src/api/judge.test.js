@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { judgeTop, topSetOf, weightKey } from './math'
+import { judgeTop, judgeTopV2, toppedOut, topSetOf, weightKey } from './math'
+import { nextTarget } from './progression'
 
 const j = (w0, r0, w1, r1, history) => judgeTop({ weightKg: w0, reps: r0 }, { weightKg: w1, reps: r1 }, history)
 
@@ -25,5 +26,43 @@ describe('judgeTop (same rules as ProgressJudge)', () => {
   })
   it('picks the heaviest set, most reps at it', () => {
     expect(topSetOf([{ weightKg: 35, reps: 12 }, { weightKg: 40, reps: 7 }, { weightKg: 40, reps: 6 }])).toEqual({ weightKg: 40, reps: 7 })
+  })
+})
+
+describe('judgeTopV2 (same rules as ProgressJudge.judgeV2)', () => {
+  const v2 = (w0, r0, w1, r1, topped, history) => judgeTopV2({ weightKg: w0, reps: r0 }, { weightKg: w1, reps: r1 }, history, topped)
+  it('never marks moving up after 12s as a slip from 6 reps', () => {
+    expect(v2(50, 12, 52.5, 6, true)).toBe('SAME')
+    expect(v2(50, 12, 52.5, 10, true)).toBe('SAME')
+    expect(v2(50, 12, 52.5, 11, true)).toBe('UP')
+    expect(v2(50, 13, 55, 12, true)).toBe('UP')
+    expect(v2(50, 12, 52.5, 5, true)).toBe('DOWN')
+    expect(v2(50, 12, 52.5, 6, false)).toBe('DOWN')
+    const history = new Map([[weightKey(52.5), 8]])
+    expect(v2(50, 12, 52.5, 6, true, history)).toBe('SAME')
+    expect(v2(50, 12, 52.5, 9, true, history)).toBe('UP')
+  })
+  it('uses a 5% band above 12 reps', () => {
+    expect(v2(50, 13, 55, 12, false)).toBe('UP')
+    expect(v2(50, 13, 52.5, 12, false)).toBe('SAME')
+    expect(v2(50, 13, 45, 15, false)).toBe('DOWN')
+  })
+  it('keeps the other rules', () => {
+    expect(v2(35, 10, 35, 11, false)).toBe('UP')
+    expect(v2(35, 12, 35, 11, true)).toBe('SAME')
+    expect(v2(80, 5, 85, 5, false)).toBe('UP')
+    expect(v2(40, 8, 35, 7, false)).toBe('DOWN')
+    expect(v2(40, 7, 35, 12, false)).toBe('SAME')
+    expect(v2(40, 7, 35, 10, false)).toBe('DOWN')
+    expect(v2(40, 7, 35, 12, false, new Map([[weightKey(35), 10]]))).toBe('UP')
+  })
+  it("never punishes hitting the app's own target", () => {
+    for (let w = 5; w <= 200; w += 2.5) {
+      for (let r = 6; r <= 20; r++) {
+        const last = [{ weightKg: w, reps: r }, { weightKg: w, reps: r }, { weightKg: w, reps: Math.max(6, r - 1) }]
+        const top = topSetOf(nextTarget(last).sets)
+        expect(judgeTopV2(topSetOf(last), top, null, toppedOut(last)), `${w} x ${r} -> ${top.weightKg} x ${top.reps}`).not.toBe('DOWN')
+      }
+    }
   })
 })

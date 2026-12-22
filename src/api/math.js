@@ -1,6 +1,8 @@
 // Same rules as the backend's domain package (OneRMCalculator, FatigueCalculator,
 // ProgressionRuleEngine). Used by demo mode and the 1RM calculator.
 
+import { HIGH, LOW } from './progression'
+
 export const round2 = (v) => Math.round(v * 100) / 100
 
 export function estimateOneRm(weightKg, reps) {
@@ -72,6 +74,37 @@ export function judgeTop(previous, current, repsAtWeight) {
   return pct > 0 ? 'UP' : 'DOWN'
 }
 export const weightKey = grams
+
+export const BAND_HIGH_REPS_PCT = 5
+
+/** Every set reached the top of the rep range (12 clean reps): time to add weight. sets: [{ reps }], reps already clean. */
+export function toppedOut(sets) {
+  const done = sets.filter((s) => Number(s.reps) > 0)
+  return done.length > 0 && done.every((s) => Number(s.reps) >= HIGH)
+}
+
+/**
+ * V2 of judgeTop, same as ProgressJudge.judgeV2: moving up in weight after 12s on every set is never a slip
+ * while 6 or more reps are clean, and above 12 reps only a change over 5% counts.
+ */
+export function judgeTopV2(previous, current, repsAtWeight, previousToppedOut) {
+  if (!previous) return 'NEW'
+  if (grams(previous.weightKg) === grams(current.weightKg)) return byReps(previous.reps, current.reps)
+  const before = estimateOneRm(previous.weightKg, previous.reps)
+  const now = estimateOneRm(current.weightKg, current.reps)
+  const earlier = repsAtWeight?.get(grams(current.weightKg))
+  const heavier = current.weightKg > previous.weightKg
+  if (previousToppedOut && heavier && current.reps >= LOW) return now > before || (earlier != null && current.reps > earlier) ? 'UP' : 'SAME'
+  if (earlier != null) return byReps(earlier, current.reps)
+  if (heavier && current.reps >= previous.reps) return 'UP'
+  if (!heavier && current.reps < previous.reps) return 'DOWN'
+  if (before <= 0) return now > 0 ? 'UP' : 'SAME'
+  const mostReps = Math.max(previous.reps, current.reps)
+  const band = mostReps > HIGH_REPS ? BAND_HIGH_REPS_PCT : mostReps > LOW_REPS ? BAND_MID_REPS_PCT : BAND_LOW_REPS_PCT
+  const pct = ((now - before) / before) * 100
+  if (Math.abs(pct) <= band) return 'SAME'
+  return pct > 0 ? 'UP' : 'DOWN'
+}
 
 // ---- form check: only clean reps count toward 1RM, arrows and PRs
 export const CLEAN_THRESHOLD_PCT = 80

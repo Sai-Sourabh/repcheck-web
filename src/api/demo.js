@@ -4,7 +4,7 @@
 import {
   FATIGUE_MESSAGES, LANDMARKS, MUSCLES, SEED_DAYS, addDays, daysBetween, delta, effectiveReps, egoLift,
   estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, round2, setScore, today, tsbPercent,
-  weekStartOf, judgeTop, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
+  weekStartOf, judgeTopV2, toppedOut, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
 } from './math'
 import { gripName, sidesOf, variantKey } from './variants'
 import { partNote, partOf, shoulderNote } from './muscleParts'
@@ -92,15 +92,17 @@ function histories() {
       const bestEver = chain.reduce((m, r) => Math.max(m, r.metric), 0)
       let d = delta(previous ? previous.metric : null, metric)
       // Weighted lifts: the colour comes from the top set, like for like.
-      const top = topSetOf(sets.map((x) => ({ weightKg: x.weightKg, reps: effectiveReps(x.reps, x.cleanReps) })))
+      const cleanSets = sets.map((x) => ({ weightKg: x.weightKg, reps: effectiveReps(x.reps, x.cleanReps) }))
+      const top = topSetOf(cleanSets)
       const atWeight = repsAtWeightOf.get(key) || new Map()
       if (top && top.weightKg > 0 && d.direction !== 'NEW') {
-        d = { ...d, direction: previous?.top ? judgeTop(previous.top, top, atWeight) : 'NEW' }
+        d = { ...d, direction: previous?.top ? judgeTopV2(previous.top, top, atWeight, previous.toppedOut) : 'NEW' }
       }
       if (top && top.weightKg > 0) { atWeight.set(weightKey(top.weightKg), top.reps); repsAtWeightOf.set(key, atWeight) }
       rows.push({
         grip: sets[0].grip || null, unilateral: !!sets[0].unilateral,
         top: top && top.weightKg > 0 ? top : previous?.top || null,
+        toppedOut: top && top.weightKg > 0 ? toppedOut(cleanSets) : !!previous?.toppedOut,
         exerciseId, sessionId: session.id, sessionDate: session.sessionDate, metric, bestOneRm: best.oneRm,
         bestWeightKg: best.weightKg, bestReps: best.reps, totalVolumeKg: round2(volume), totalSets: sets.length,
         deltaPct: d.pct, deltaDirection: d.direction, pr: !!previous && metric > bestEver,
@@ -404,6 +406,7 @@ export const demoApi = {
         variants: [...new Map(rows.map((r) => [variantKey(r), r])).values()].map((r) => ({
           grip: r.grip, unilateral: r.unilateral, sessionDate: r.sessionDate,
           sets: setsOf(r).filter((s) => variantKey(s) === variantKey(r)),
+          topSets: [...new Map(rows.filter((x) => x.top && variantKey(x) === variantKey(r)).map((x) => [x.top.weightKg, x.top])).values()],
         })),
       }
     })
@@ -426,7 +429,7 @@ export const demoApi = {
       }
     }).sort((a, b) => b.sessionDate.localeCompare(a.sessionDate) || a.exerciseName.localeCompare(b.exerciseName))
   }),
-  exerciseHistory: (id) => later(() => (histories().get(id) || []).map(({ metric, sessionId, exerciseId, totalSets, topWeightKg, totalReps, cleanReps, ...row }) => row)),
+  exerciseHistory: (id) => later(() => (histories().get(id) || []).map(({ metric, sessionId, exerciseId, totalSets, topWeightKg, totalReps, cleanReps, top, toppedOut, ...row }) => row)),
   volume: (date) => later(() => {
     const weekStart = weekStartOf(date || today())
     const previous = Object.fromEntries(buildWeek(addDays(weekStart, -7)).map((m) => [m.muscleGroup, m]))
