@@ -62,9 +62,7 @@ try {
     await p.getByText(/Last time \d/).first().waitFor({ timeout: 10000 })
   })
   await run('builds a workout from muscles', phone, async (p) => {
-    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
-    await p.getByRole('switch', { name: /Build a workout/ }).click(); await p.getByRole('button', { name: 'Close settings' }).click()
-    await p.getByRole('link', { name: 'Build a workout' }).click()
+    await p.goto(BASE); await p.getByRole('link', { name: 'Build a workout' }).click() // on in the demo, though it has a plan
     await p.getByRole('button', { name: 'Chest', exact: true }).click()
     await p.locator('[data-glow=chest][data-on=true]').first().waitFor({ timeout: 3000 })
     await p.getByRole('button', { name: 'Next', exact: true }).click(); await p.getByRole('button', { name: 'Build my workout' }).click()
