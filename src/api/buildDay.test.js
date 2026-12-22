@@ -67,9 +67,9 @@ describe('buildDay', () => {
   })
 
   it('spreads six exercises over the muscles picked', () => {
-    expect(names(['chest', 'back', 'legs'])).toEqual(['Chest Press Machine', 'Pec Deck', 'Lat Pulldown', 'Row Machine', 'Leg Press', 'Leg Curl'])
+    expect(names(['chest', 'legs', 'shoulders'])).toEqual(['Chest Press Machine', 'Pec Deck', 'Leg Press', 'Leg Curl', 'Shoulder Press Machine', 'Dumbbell Lateral Raise'])
     expect(names(keys)).toHaveLength(6)
-    expect(names(['chest', 'back', 'arms', 'shoulders'])).toEqual(['Chest Press Machine', 'Lat Pulldown', 'Row Machine', 'Cable Curl', 'Triceps Pushdown', 'Shoulder Press Machine'])
+    expect(names(['chest', 'back', 'arms', 'shoulders'])).toEqual(['Chest Press Machine', 'Upper Back Row', 'Lat Pulldown', 'Cable Curl', 'Triceps Pushdown', 'Shoulder Press Machine'])
   })
 
   describe('arms follow what they are trained with', () => {
@@ -81,26 +81,52 @@ describe('buildDay', () => {
       expect(names(['chest', 'arms'])).toEqual(['Chest Press Machine', 'Pec Deck', 'Incline Press Machine', 'Triceps Pushdown', 'Overhead Triceps Extension', 'Cable Curl'])
       expect(count(['arms', 'chest'], ALL_KIT)).toEqual([1, 2])
     })
-    it('back and arms: two biceps, one triceps', () => {
-      expect(names(['back', 'arms'])).toEqual(['Lat Pulldown', 'Row Machine', 'Straight Arm Pulldown', 'Cable Curl', 'Hammer Curl', 'Triceps Pushdown'])
-      expect(count(['back', 'arms'], ALL_KIT)).toEqual([2, 1])
+    it('back and arms: four for the back, two curls, no triceps', () => {
+      expect(names(['back', 'arms'])).toEqual(['Upper Back Row', 'T-Bar Row', 'Lat Pulldown', 'Back Extension', 'Cable Curl', 'Hammer Curl'])
     })
-    it('the lead muscle never gets fewer, whatever the gym has', () => {
+    it('holds whatever the gym has', () => {
       for (let k = 0; k < 2 ** ALL_KIT.length; k++) {
         const kit = ALL_KIT.filter((_, i) => (k >> i) & 1)
         const [bi, tri] = count(['chest', 'arms'], kit)
         expect(tri, kit.join()).toBe(2)
         expect(bi, kit.join()).toBeLessThan(2)
         const [bi2, tri2] = count(['back', 'arms'], kit)
-        expect(tri2, kit.join()).toBe(1)
-        // no weights at all means no curls
-        if (kit.some((x) => x !== 'SMITH')) expect(bi2, kit.join()).toBeGreaterThanOrEqual(1)
+        expect(tri2, kit.join()).toBe(0)
         if (['CABLE', 'DUMBBELL', 'BARBELL'].some((x) => kit.includes(x))) expect(bi2, kit.join()).toBe(2)
       }
     })
     it('arms alone, or with chest and back, stay even', () => {
       expect(count(['arms'], ALL_KIT)).toEqual([2, 2])
-      expect(count(['chest', 'back', 'arms'], ALL_KIT)).toEqual([1, 1])
+      expect(count(['chest', 'back', 'arms', 'shoulders'], ALL_KIT)).toEqual([1, 1])
+    })
+  })
+
+  describe('back is always four exercises', () => {
+    const FOUR = ['Upper Back Row', 'T-Bar Row', 'Lat Pulldown', 'Back Extension']
+    const backOf = (regions, kit) => buildDay({ regions, kit, exercises }).filter((e) => e.slot.startsWith('back'))
+    it('two rows, a vertical pull and the lower back', () => {
+      expect(names(['back'])).toEqual(FOUR)
+      expect(names(['back', 'chest'])).toEqual(['Chest Press Machine', 'Pec Deck', ...FOUR])
+      expect(names(['back', 'legs'])).toEqual([...FOUR, 'Leg Press', 'Leg Curl'])
+    })
+    it('for up to three muscles, whatever the gym has', () => {
+      for (let r = 1; r < 2 ** keys.length; r++) {
+        const regions = keys.filter((_, i) => (r >> i) & 1)
+        if (!regions.includes('back') || regions.length > 3) continue
+        for (let k = 0; k < 2 ** ALL_KIT.length; k++) {
+          const kit = ALL_KIT.filter((_, i) => (k >> i) & 1), back = backOf(regions, kit)
+          expect(back.map((e) => e.slot), `${regions} ${kit}`).toEqual(['back0', 'back1', 'back2', 'back3'])
+          expect(['Lat Pulldown', 'Assisted Pull Up', 'Pull Up']).toContain(back[2].name)
+          expect(back[3].name).toBe('Back Extension')
+        }
+      }
+    })
+    it('shares the six places out with four muscles or more, a pull and a row first', () =>
+      expect(backOf(['chest', 'back', 'legs', 'shoulders'], ALL_KIT).map((e) => e.name)).toContain('Lat Pulldown'))
+    it('offers a third pull up only when there is nothing to row', () => {
+      expect(buildDay({ regions: ['back'], kit: ALL_KIT, exercises })[1].options).not.toContain('Neutral Grip Pull Up')
+      expect(names(['back'], [])).toEqual(['Inverted Row', 'Neutral Grip Pull Up', 'Pull Up', 'Back Extension'])
+      expect(names(['back', 'arms'], [])).toEqual(['Inverted Row', 'Neutral Grip Pull Up', 'Pull Up', 'Back Extension', 'Chin Up'])
     })
   })
 

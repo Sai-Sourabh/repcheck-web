@@ -31,12 +31,15 @@ export const SLOTS = {
     [['Incline Press Machine', 'Pin-Loaded Incline Chest Press', 'Plate-Loaded Incline Chest Press'], ['Incline Smith Press', 'Smith Machine Incline Press'],
       ['Incline Dumbbell Press'], ['Incline Barbell Press', 'Incline Barbell Bench Press'], ['Decline Push Up']],
   ],
+  // Two rows, a vertical pull and the lower back.
   back: [
-    [['Lat Pulldown', 'Lat Pulldown', 'Plate-Loaded Lat Pulldown'], ['Assisted Pull Up'], ['One Arm Dumbbell Row', 'Single Arm Dumbbell Row'], ['Pull Up']],
-    [['Row Machine', 'Pin-Loaded Seated Row', 'Plate-Loaded Low Row'], ['Cable Row', 'Seated Cable Row'], ['Chest Supported Row', 'Chest Supported Row', 'Chest Supported Dumbbell Row'],
-      ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row']],
-    [['Straight Arm Pulldown']],
-    [['Dumbbell Shrug'], ['Smith Shrug', 'Smith Machine Shrug'], ['Barbell Shrug']],
+    [['Upper Back Row', 'Chest Supported Row', 'Pin-Loaded Seated Row', 'Plate-Loaded High Row', 'Wide Grip Cable Row'], ['Cable Row', 'Seated Cable Row'],
+      ['Chest Supported Dumbbell Row'], ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row']],
+    [['T-Bar Row', 'T-Bar Row', 'Chest Supported T-Bar Row'], ['Row Machine', 'Pin-Loaded Seated Row', 'Plate-Loaded Low Row'], ['Cable Row', 'Seated Cable Row'],
+      ['One Arm Dumbbell Row', 'Single Arm Dumbbell Row'], ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row'],
+      ['Neutral Grip Pull Up']],
+    [['Lat Pulldown', 'Lat Pulldown', 'Plate-Loaded Lat Pulldown'], ['Assisted Pull Up'], ['Pull Up']],
+    [['Back Extension']],
   ],
   legs: [
     [['Leg Press', 'Leg Press', 'Seated Leg Press'], ['Hack Squat'], ['Smith Squat', 'Smith Machine Squat'], ['Goblet Squat', 'Goblet Squat', 'Kettlebell Goblet Squat'],
@@ -49,7 +52,7 @@ export const SLOTS = {
     [['Calf Raise Machine', 'Standing Calf Raise', 'Seated Calf Raise', 'Leg Press Calf Raise'], ['Smith Calf Raise', 'Smith Machine Calf Raise'], ['Dumbbell Calf Raise', 'Single Leg Calf Raise']],
   ],
   arms: [
-    [['Cable Curl'], ['Barbell Curl', 'Barbell Curl', 'EZ Bar Curl'], ['Dumbbell Curl'], ['Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl'], ['Kettlebell Curl']],
+    [['Cable Curl'], ['Barbell Curl', 'Barbell Curl', 'EZ Bar Curl'], ['Dumbbell Curl'], ['Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl'], ['Kettlebell Curl'], ['Chin Up']],
     [['Triceps Pushdown', 'Triceps Pushdown', 'Rope Pushdown'], ['Dip Machine', 'Pin-Loaded Seated Dip', 'Plate-Loaded Seated Dip'], ['Skull Crusher', 'Skull Crusher', 'EZ Bar Skull Crusher', 'Dumbbell Skull Crusher'],
       ['Kettlebell Overhead Extension'], ['Bench Dip']],
     [['Hammer Curl', 'Hammer Curl', 'Rope Hammer Curl'], ['Preacher Curl', 'EZ Bar Preacher Curl', 'Dumbbell Preacher Curl', 'Machine Preacher Curl', 'Plate-Loaded Preacher Curl']],
@@ -70,12 +73,25 @@ export const SLOTS = {
 // Only worth offering when there are no dumbbells for the same movement.
 const NO_DUMBBELLS = new Set(['Kettlebell Floor Press', 'Kettlebell Row', 'Kettlebell Shoulder Press', 'Kettlebell Curl', 'Kettlebell Overhead Extension', 'Kettlebell Deadlift'])
 
-// Arms follow what they are trained with: triceps lead after chest, biceps lead after back, two to one.
-// pick: which arm slots are allowed, in the order they are given out; show: the lead muscle comes first in the workout.
-const ARMS = { triceps: { pick: [0, 1, 3], show: [1, 3, 0] }, biceps: { pick: [0, 1, 2], show: [0, 2, 1] }, even: { pick: [0, 1, 2, 3], show: [0, 1, 2, 3] } }
-const armsPlan = (picked) => {
+// Offered only when the gym leaves nothing else for that movement.
+const LAST_RESORT = new Set(['Neutral Grip Pull Up', 'Chin Up'])
+
+// A back day is always these four, unless so many muscles are picked that six exercises can't hold them.
+const BACK_EXERCISES = 4
+
+// Which slots a muscle uses. pick: the order they are given out; show: the order in the workout.
+// Arms follow what they are trained with: after chest two triceps and a curl, after back curls only (push and pull stay apart).
+const ORDER = {
+  back: { pick: [2, 0, 1, 3], show: [0, 1, 2, 3] },
+  afterChest: { pick: [0, 1, 3], show: [1, 3, 0] },
+  afterBack: { pick: [0, 2], show: [0, 2] },
+}
+const orderOf = (key, picked) => {
   const chest = picked.includes('chest'), back = picked.includes('back')
-  return chest === back ? ARMS.even : chest ? ARMS.triceps : ARMS.biceps
+  if (key === 'back') return ORDER.back
+  if (key === 'arms' && chest !== back) return chest ? ORDER.afterChest : ORDER.afterBack
+  const all = SLOTS[key].map((_, i) => i)
+  return { pick: all, show: all }
 }
 
 // With room to spare, the second exercise goes to the regions with two big halves first.
@@ -109,22 +125,23 @@ export function buildDay({ regions, kit, exercises, swaps = {}, lifts = [] }) {
     const exercise = logged.map((id) => found.find((e) => e.id === id)).find(Boolean) || found[0]
     return exercise ? { label, exercise } : null
   }
-  const arms = armsPlan(picked)
   const slotsOf = (key) => {
+    const { pick, show } = orderOf(key, picked)
     const taken = new Set() // a slot that could only repeat an earlier one is left out, so its place goes to something else
-    return (key === 'arms' ? arms.pick : SLOTS[key].map((_, i) => i))
-      .map((i) => ({ slot: `${key}${i}`, region: key, order: key === 'arms' ? arms.show.indexOf(i) : i, options: SLOTS[key][i].map(choice).filter(Boolean) }))
-      .filter((s) => {
-        const first = s.options.find((o) => !taken.has(o.exercise.id))
-        if (first) taken.add(first.exercise.id)
-        return first
-      })
+    return pick.map((i) => {
+      const all = SLOTS[key][i].map(choice).filter(Boolean)
+      const usual = all.filter((o) => !LAST_RESORT.has(o.label))
+      const options = usual.some((o) => !taken.has(o.exercise.id)) ? usual : all
+      const first = options.find((o) => !taken.has(o.exercise.id))
+      if (first) taken.add(first.exercise.id)
+      return first && { slot: `${key}${i}`, region: key, order: show.indexOf(i), options }
+    }).filter(Boolean)
   }
   const slots = new Map(picked.map((key) => [key, slotsOf(key)]))
 
-  // One exercise per region, then a second each, and so on until the workout is full.
+  // Back takes its four first. Then one exercise per region, a second each, and so on until the workout is full.
   const limit = picked.length === 1 ? MAX_FOR_ONE : MAX_EXERCISES
-  const chosen = []
+  const chosen = picked.includes('back') && BACK_EXERCISES + picked.length - 1 <= MAX_EXERCISES ? slots.get('back').splice(0, BACK_EXERCISES) : []
   for (let round = 0; chosen.length < limit && round < MAX_FOR_ONE; round++) {
     for (const key of round === 0 ? picked : SECOND.filter((k) => picked.includes(k))) {
       const slot = slots.get(key)[round]
