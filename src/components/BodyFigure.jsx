@@ -4,20 +4,22 @@ import { usePrefs } from '../store'
 const SRC = (name) => `${import.meta.env.BASE_URL}figures/${name}.webp`
 const HOLD_MS = 5000
 
-function Side({ sex, side, legsBehind }) {
-  return (
-    <>
-      <img src={SRC(`${sex}-${side}-upper`)} alt="" draggable="false" className="absolute inset-0 h-[284px] w-[150px]" />
-      <img src={SRC(`${sex}-${side}-lower`)} alt="" draggable="false" className={`absolute inset-0 h-[284px] w-[150px] ${legsBehind ? 'fig-needs' : ''}`} />
-    </>
-  )
+const LAYER = 'absolute inset-0 h-[284px] w-[150px]'
+
+function Side({ sex, side, tones }) {
+  return ['upper', 'lower'].map((half) => (
+    <img key={half} src={SRC(`${sex}-${side}-${half}-${tones[half]}`)} alt="" draggable="false" className={`${LAYER} ${tones[half] === 'red' ? 'fig-needs' : ''}`} />
+  ))
 }
+
+const SAYS = { green: 'all sets done', red: 'behind', plain: 'in progress' }
 
 /**
  * The athlete on a platform. Every 5 seconds a scan line sweeps top to bottom and
- * reveals the other side (front, then back). Legs pulse when they need work.
+ * reveals the other side (front, then back). Each half is its natural colour, green when its
+ * sets for the week are done, or red and pulsing when it is behind the other half.
  */
-export default function BodyFigure({ upperPct, lowerPct, legsBehind }) {
+export default function BodyFigure({ upperPct, lowerPct, tones }) {
   const sex = usePrefs((s) => s.figure || 'male')
   const [step, setStep] = useState(0) // even: front on top, odd: back on top
   useEffect(() => {
@@ -29,15 +31,15 @@ export default function BodyFigure({ upperPct, lowerPct, legsBehind }) {
   const under = showing === 'front' ? 'back' : 'front'
   return (
     <div className="relative h-[300px] w-[150px] shrink-0"
-      role="img" aria-label={`${sex === 'female' ? 'Female' : 'Male'} figure, ${showing} view: upper body ${upperPct}% of sets, lower body ${lowerPct}%${legsBehind ? ', legs need work' : ''}`}>
-      <div aria-hidden="true" className="absolute inset-x-[-10px] top-2.5 bottom-5 rounded-full bg-[radial-gradient(closest-side,rgb(76_208_125/0.2),transparent)]" />
+      role="img" aria-label={`${sex === 'female' ? 'Female' : 'Male'} figure, ${showing} view: upper body ${upperPct}% of sets, ${SAYS[tones.upper]}; lower body ${lowerPct}%, ${SAYS[tones.lower]}`}>
+      <div aria-hidden="true" className={`absolute inset-x-[-10px] top-2.5 bottom-5 rounded-full ${tones.upper === 'green' && tones.lower === 'green' ? 'bg-[radial-gradient(closest-side,rgb(76_208_125/0.22),transparent)]' : 'bg-[radial-gradient(closest-side,rgb(150_150_160/0.14),transparent)]'}`} />
       <svg aria-hidden="true" width="150" height="24" viewBox="0 0 150 24" className="absolute bottom-0 left-0">
         <ellipse cx="75" cy="12" rx="52" ry="8" fill="none" stroke="var(--color-line)" strokeWidth="1.5" />
         <ellipse className="fig-ring" cx="75" cy="12" rx="52" ry="8" fill="none" stroke="var(--color-up)" strokeWidth="1.5" strokeDasharray="22 140" />
       </svg>
       <div aria-hidden="true" className="absolute top-0 left-0 h-[284px] w-[150px]">
-        {step > 0 && <div className="absolute inset-0"><Side sex={sex} side={under} legsBehind={legsBehind} /></div>}
-        <div key={step} className={`absolute inset-0 ${step > 0 ? 'fig-wipe' : ''}`}><Side sex={sex} side={showing} legsBehind={legsBehind} /></div>
+        {step > 0 && <div className="absolute inset-0"><Side sex={sex} side={under} tones={tones} /></div>}
+        <div key={step} className={`absolute inset-0 ${step > 0 ? 'fig-wipe' : ''}`}><Side sex={sex} side={showing} tones={tones} /></div>
         <div key={`s${step}`} className="fig-scan pointer-events-none absolute inset-x-0 top-0 h-10 bg-[linear-gradient(transparent,rgb(245_245_247/0.16)_85%,rgb(245_245_247/0.9))]" />
       </div>
     </div>

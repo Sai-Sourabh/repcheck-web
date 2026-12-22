@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLegDay, legDaysIn, legNudge, upperLower, weekday } from './legBalance'
+import { bodyTones, isLegDay, legDaysIn, legNudge, setsIn, upperLower, weekday, weeklyTarget } from './legBalance'
 
 const block = (muscleGroup, n) => ({ muscleGroup, sets: Array.from({ length: n }, () => ({})) })
 
@@ -33,5 +33,37 @@ describe('legBalance', () => {
     expect(legNudge({ legDays: 1, goal: 2, date: '2026-12-17' })).toBe(false)
     expect(legNudge({ legDays: 1, goal: 2, date: '2026-12-18' })).toBe(true) // Fri
     expect(legNudge({ legDays: 2, goal: 2, date: '2026-12-20' })).toBe(false)
+  })
+})
+
+describe('body figure colours', () => {
+  const target = { upper: 40, lower: 20 }
+  const none = { upper: 0, lower: 0 }
+  const tones = (thisWeek, lastWeek, date = '2026-12-22') => bodyTones({ thisWeek, lastWeek, target, date })
+  it('stays natural while the week is in progress', () => {
+    expect(tones({ upper: 10, lower: 0 }, { upper: 40, lower: 20 })).toEqual({ upper: 'plain', lower: 'plain' })
+  })
+  it('turns green once all of a half’s sets are in', () => {
+    expect(tones({ upper: 40, lower: 15 }, { upper: 40, lower: 20 })).toEqual({ upper: 'green', lower: 'plain' })
+    expect(tones({ upper: 41, lower: 20 }, none)).toEqual({ upper: 'green', lower: 'green' })
+  })
+  it('turns the neglected half red, either way round', () => {
+    expect(tones({ upper: 12, lower: 0 }, { upper: 38, lower: 4 }).lower).toBe('red')
+    expect(tones({ upper: 2, lower: 10 }, { upper: 4, lower: 20 }).upper).toBe('red')
+  })
+  it('does not judge a fresh start before Thursday', () => {
+    expect(tones({ upper: 20, lower: 0 }, none, '2026-12-22').lower).toBe('plain')
+    expect(tones({ upper: 20, lower: 0 }, none, '2026-12-24').lower).toBe('red')
+  })
+  it('takes the target from the plan, else from the growth minimums', () => {
+    const plan = { days: [{ exercises: [{ muscleGroup: 'CHEST', targetSets: 4 }, { muscleGroup: 'QUADS', targetSets: 3 }] }] }
+    expect(weeklyTarget(plan, [])).toEqual({ upper: 4, lower: 3 })
+    expect(weeklyTarget(null, [{ muscleGroup: 'BACK', mev: 10 }, { muscleGroup: 'CALVES', mev: 8 }])).toEqual({ upper: 10, lower: 8 })
+    const noLegs = { days: [{ exercises: [{ muscleGroup: 'CHEST', targetSets: 4 }] }] }
+    expect(weeklyTarget(noLegs, [{ muscleGroup: 'CALVES', mev: 8 }])).toEqual({ upper: 4, lower: 8 })
+  })
+  it('counts logged sets per half inside the week only', () => {
+    const w = (sessionDate, muscleGroup, n) => ({ sessionDate, exercises: [{ muscleGroup, sets: Array(n).fill({}) }] })
+    expect(setsIn([w('2026-12-21', 'CHEST', 5), w('2026-12-22', 'GLUTES', 3), w('2026-12-20', 'BACK', 9)], '2026-12-21')).toEqual({ upper: 5, lower: 3 })
   })
 })

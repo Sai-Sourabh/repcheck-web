@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { today } from '../api/math'
-import { upperLower } from '../api/legBalance'
+import { bodyTones, upperLower, weeklyTarget } from '../api/legBalance'
+import { activePlan } from '../api/nextUp'
 import { useLegWeek } from '../lib/useLegWeek'
 import { Panel, PanelHead } from './ui'
 import BodyFigure, { FigureToggle } from './BodyFigure'
@@ -19,31 +20,48 @@ function LegWeek({ label, done, goal, current }) {
   )
 }
 
+const TEXT = { green: 'text-up', red: 'text-down', plain: 'text-ink' }
+const BAR = { green: 'bg-up', red: 'bg-down', plain: 'bg-mute' }
+
+function Half({ label, pct, done, target, tone }) {
+  return (
+    <div>
+      <p className={`num text-[32px] leading-none font-bold ${TEXT[tone]}`}>{pct}%</p>
+      <p className="mt-1 text-sm text-mute">{label}</p>
+      <p className="num text-sm text-mute">{done} of {target} sets this week</p>
+    </div>
+  )
+}
+
 /** Upper vs lower body over two weeks, as a turning figure, plus leg days against the weekly goal. */
 export default function BodyBalance() {
   const volume = useQuery({ queryKey: ['volume', today()], queryFn: () => api.volume(today()) })
   const split = upperLower(volume.data)
   const legs = useLegWeek()
-  const legsBehind = (split.total > 0 && split.lowerPct < 30) || (legs.ready && legs.thisWeek < legs.goal && legs.lastWeek < legs.goal)
+  const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
+  const target = weeklyTarget(activePlan(plans.data || [], legs.sessions), volume.data?.muscles)
+  const ready = legs.ready && plans.isSuccess && volume.isSuccess
+  const done = legs.sets.thisWeek
+  const tones = ready ? bodyTones({ ...legs.sets, target, date: legs.date }) : { upper: 'plain', lower: 'plain' }
   return (
     <>
       <Panel>
-        <PanelHead title="Upper vs lower" hint="Last 2 weeks, by sets" />
+        <PanelHead title="Upper vs lower" hint="Share of sets, last 2 weeks" />
         <div className="space-y-3 px-4 pb-4">
           <FigureToggle />
           <div className="flex items-center gap-4">
-            <BodyFigure upperPct={split.upperPct} lowerPct={split.lowerPct} legsBehind={legsBehind} />
+            <BodyFigure upperPct={split.upperPct} lowerPct={split.lowerPct} tones={tones} />
             {split.total > 0 ? (
               <div className="space-y-3.5">
-                <div><p className="num text-[32px] leading-none font-bold text-up">{split.upperPct}%</p><p className="mt-1 text-sm text-mute">Upper body · {split.upperSets} sets</p></div>
-                <div><p className="num text-[32px] leading-none font-bold text-down">{split.lowerPct}%</p><p className="mt-1 text-sm text-mute">Lower body · {split.lowerSets} sets</p></div>
+                <Half label="Upper body" pct={split.upperPct} done={done.upper} target={target.upper} tone={tones.upper} />
+                <Half label="Lower body" pct={split.lowerPct} done={done.lower} target={target.lower} tone={tones.lower} />
               </div>
             ) : <p className="text-sm text-mute">Log a workout to see your split.</p>}
           </div>
           {split.total > 0 && (
             <div className="flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
-              <span className="bg-up" style={{ width: `${split.upperPct}%` }} />
-              <span className="bg-down" style={{ width: `${split.lowerPct}%` }} />
+              <span className={BAR[tones.upper]} style={{ width: `${split.upperPct}%` }} />
+              <span className={`${BAR[tones.lower]} ${tones.lower === 'plain' && tones.upper === 'plain' ? 'opacity-50' : ''}`} style={{ width: `${split.lowerPct}%` }} />
             </div>
           )}
         </div>

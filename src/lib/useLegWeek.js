@@ -1,10 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { today } from '../api/math'
-import { legDaysIn, thisAndLastWeek } from '../api/legBalance'
+import { legDaysIn, setsIn, thisAndLastWeek } from '../api/legBalance'
 import { usePrefs } from '../store'
 
-/** Leg days this week and last week, plus the weekly goal. */
+/** Leg days this week and last week, plus the weekly goal and the sets each half of the body got. */
 export function useLegWeek() {
   const goal = usePrefs((s) => s.legDaysGoal ?? 2)
   const date = today()
@@ -18,5 +18,7 @@ export function useLegWeek() {
     ready, goal, date,
     thisWeek: legDaysIn(workouts, thisWeek),
     lastWeek: legDaysIn(workouts, lastWeek),
+    sets: { thisWeek: setsIn(workouts, thisWeek), lastWeek: setsIn(workouts, lastWeek) },
+    sessions: recent.data?.items || [],
   }
 }

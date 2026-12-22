@@ -56,3 +56,50 @@ export const thisAndLastWeek = (date) => {
   const thisWeek = weekStartOf(date)
   return { thisWeek, lastWeek: addDays(thisWeek, -7) }
 }
+
+// ---- colour of each half of the body figure
+
+/** A half is behind when it got under this share of the work the other half got, each against its own target. */
+export const EVEN_ENOUGH = 0.6
+
+const emptyHalves = () => ({ upper: 0, lower: 0 })
+const halfOf = (muscle) => (LOWER.has(muscle) ? 'lower' : 'upper')
+
+/** Sets a week each half should get: what the plan holds, or the growth minimums for a half the plan leaves out. */
+export function weeklyTarget(plan, muscles) {
+  const target = emptyHalves()
+  for (const day of (plan?.days || []).slice(0, 7)) {
+    for (const e of day.exercises || []) if (e.muscleGroup) target[halfOf(e.muscleGroup)] += e.targetSets || 3
+  }
+  const minimum = emptyHalves()
+  for (const m of muscles || []) minimum[halfOf(m.muscleGroup)] += m.mev || 0
+  return { upper: target.upper || minimum.upper, lower: target.lower || minimum.lower }
+}
+
+/** Logged sets per half in the week starting weekStart. */
+export function setsIn(workouts, weekStart) {
+  const end = addDays(weekStart, 6)
+  const sets = emptyHalves()
+  for (const w of workouts || []) {
+    if (!w || w.sessionDate < weekStart || w.sessionDate > end) continue
+    for (const block of w.exercises || []) sets[halfOf(block.muscleGroup)] += block.sets?.length || 0
+  }
+  return sets
+}
+
+/**
+ * Tone of each half: 'green' once all its sets for the week are in, 'red' when it is clearly behind the
+ * other half over last week and this week, else 'plain' (the figure's natural muscle colour).
+ */
+export function bodyTones({ thisWeek, lastWeek, target, date }) {
+  // Nothing logged last week: give the new week until Thursday before calling anything uneven.
+  const judge = lastWeek.upper + lastWeek.lower > 0 || weekday(date) >= 4
+  const share = (half) => (target[half] > 0 ? (thisWeek[half] + lastWeek[half]) / target[half] : null)
+  const tone = (half, other) => {
+    if (target[half] > 0 && thisWeek[half] >= target[half]) return 'green'
+    const mine = share(half), theirs = share(other)
+    if (judge && mine !== null && theirs > 0 && mine < theirs * EVEN_ENOUGH) return 'red'
+    return 'plain'
+  }
+  return { upper: tone('upper', 'lower'), lower: tone('lower', 'upper') }
+}
