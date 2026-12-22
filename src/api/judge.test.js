@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { judgeTop, judgeTopV2, toppedOut, topSetOf, weightKey } from './math'
+import { judgeTop, judgeTopV2, judgeTopV3, toppedOut, topSetOf, weightKey } from './math'
 import { nextTarget } from './progression'
 
 const j = (w0, r0, w1, r1, history) => judgeTop({ weightKg: w0, reps: r0 }, { weightKg: w1, reps: r1 }, history)
@@ -58,11 +58,27 @@ describe('judgeTopV2 (same rules as ProgressJudge.judgeV2)', () => {
   })
   it("never punishes hitting the app's own target", () => {
     for (let w = 5; w <= 200; w += 2.5) {
-      for (let r = 6; r <= 20; r++) {
-        const last = [{ weightKg: w, reps: r }, { weightKg: w, reps: r }, { weightKg: w, reps: Math.max(6, r - 1) }]
+      for (let r = 1; r <= 20; r++) {
+        const last = [{ weightKg: w, reps: r }, { weightKg: w, reps: r }, { weightKg: w, reps: Math.max(1, r - 1) }]
         const top = topSetOf(nextTarget(last).sets)
-        expect(judgeTopV2(topSetOf(last), top, null, toppedOut(last)), `${w} x ${r} -> ${top.weightKg} x ${top.reps}`).not.toBe('DOWN')
+        expect(judgeTopV3(topSetOf(last), top, null, toppedOut(last)), `${w} x ${r} -> ${top.weightKg} x ${top.reps}`).not.toBe('DOWN')
       }
     }
+  })
+})
+
+describe('judgeTopV3 (same rules as ProgressJudge.judgeV3)', () => {
+  const v3 = (w0, r0, w1, r1, history) => judgeTopV3({ weightKg: w0, reps: r0 }, { weightKg: w1, reps: r1 }, history, false)
+  it('lowering one step from under 6 reps is a hold at worst', () => {
+    expect(v3(20, 5, 17.5, 6)).toBe('SAME')
+    expect(v3(10, 5, 8, 6)).toBe('SAME')
+    expect(v3(20, 5, 17.5, 6, new Map([[weightKey(17.5), 9]]))).toBe('SAME')
+    expect(v3(50, 5, 47.5, 9)).toBe('UP')
+  })
+  it('but not more than one step, fewer than 6 reps, or from 6 and up', () => {
+    expect(v3(20, 5, 15, 6)).toBe('DOWN')
+    expect(v3(20, 5, 17.5, 5)).toBe('DOWN')
+    expect(v3(20, 8, 17.5, 8)).toBe('DOWN')
+    expect(v3(20, 5, 20, 3)).toBe('DOWN')
   })
 })

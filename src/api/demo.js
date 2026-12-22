@@ -4,7 +4,7 @@
 import {
   FATIGUE_MESSAGES, LANDMARKS, MUSCLES, SEED_DAYS, addDays, daysBetween, delta, effectiveReps, egoLift,
   estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, round2, setScore, today, tsbPercent,
-  weekStartOf, judgeTopV2, toppedOut, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
+  weekStartOf, judgeTopV3, toppedOut, topSetOf, weightKey, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
 } from './math'
 import { gripName, sidesOf, variantKey } from './variants'
 import { partNote, partOf, shoulderNote } from './muscleParts'
@@ -96,7 +96,7 @@ function histories() {
       const top = topSetOf(cleanSets)
       const atWeight = repsAtWeightOf.get(key) || new Map()
       if (top && top.weightKg > 0 && d.direction !== 'NEW') {
-        d = { ...d, direction: previous?.top ? judgeTopV2(previous.top, top, atWeight, previous.toppedOut) : 'NEW' }
+        d = { ...d, direction: previous?.top ? judgeTopV3(previous.top, top, atWeight, previous.toppedOut) : 'NEW' }
       }
       if (top && top.weightKg > 0) { atWeight.set(weightKey(top.weightKg), top.reps); repsAtWeightOf.set(key, atWeight) }
       rows.push({

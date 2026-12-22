@@ -5,7 +5,7 @@ import { api } from '../api'
 import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
 import { setLine, useFlag } from '../components/Flag'
-import { delta, effectiveReps, judgeTopV2, setScore, today, toppedOut, topSetOf, weightKey } from '../api/math'
+import { delta, effectiveReps, judgeTopV3, setScore, today, toppedOut, topSetOf, weightKey } from '../api/math'
 import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
 import AutoregTag from '../components/AutoregTag'
 import { ask } from '../components/Confirm'
@@ -81,7 +81,7 @@ function StartScreen() {
 
 // ---------------------------------------------------------- active session
 
-/** Weighted lifts: like-for-like top set (judgeTopV2). Bodyweight: clean reps x hold, as before. */
+/** Weighted lifts: like-for-like top set (judgeTopV3). Bodyweight: clean reps x hold, as before. */
 function liveDelta(previous, doneSets, before, best) {
   const d = delta(before, best)
   const nowTop = topSetOf(doneSets.map((s) => ({ weightKg: weightOf(s), reps: cleanOf(s) })))
@@ -89,7 +89,7 @@ function liveDelta(previous, doneSets, before, best) {
   const lastTop = topSetOf(lastSets)
   if (!nowTop || nowTop.weightKg <= 0 || !lastTop || lastTop.weightKg <= 0) return d
   const repsAtWeight = new Map((previous.topSets || []).map((t) => [weightKey(t.weightKg), t.reps]))
-  return { ...d, direction: judgeTopV2(lastTop, nowTop, repsAtWeight, toppedOut(lastSets)) }
+  return { ...d, direction: judgeTopV3(lastTop, nowTop, repsAtWeight, toppedOut(lastSets)) }
 }
 
 /** Lighter top set than last time but more reps: the lifter adjusted to the day. */

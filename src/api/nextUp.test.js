@@ -84,3 +84,71 @@ describe('a workout that is not a plan day', () => {
     expect(r.day.name).toBe('Lower A')
   })
 })
+
+describe('swapping days in a 6-day plan', () => {
+  const NAMES = ['Chest & Triceps', 'Back & Biceps', 'Shoulders & Quads', 'Chest & Triceps', 'Back & Biceps', 'Shoulders & Hamstrings']
+  const SAI6 = plan(NAMES)
+  const on = (i) => `2026-12-${21 + i}` // Mon 21 Dec 2026 = 0
+  const ask = (sessions, i) => nextUp({ plans: [SAI6], sessions, today: on(i) })
+  const did = (...names) => names.map((name, i) => name && { name, sessionDate: on(i) }).filter(Boolean)
+
+  it('shoulders on Monday puts chest on Wednesday', () => {
+    const r = ask(did('Shoulders & Quads', 'Back & Biceps'), 1)
+    expect(r.status).toBe('done')
+    expect(r.when).toBe('Tomorrow')
+    expect(r.day.name).toBe('Chest & Triceps')
+    expect(ask(did('Shoulders & Quads', 'Back & Biceps'), 2)).toMatchObject({ status: 'today', missed: [], day: { name: 'Chest & Triceps' } })
+  })
+  it('then never the same workout two days running, and the week still adds up', () => {
+    const week = ['Shoulders & Quads', 'Back & Biceps']
+    while (week.length < 6) week.push(ask(did(...week), week.length).day.name)
+    expect(week).toEqual(['Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings'])
+  })
+  it('a skipped day moves nothing', () => {
+    expect(ask(did('Chest & Triceps', null), 2)).toMatchObject({ missed: ['Back & Biceps'], day: { name: 'Shoulders & Quads' } })
+    expect(ask(did(null, null, null), 3)).toMatchObject({ day: { name: 'Chest & Triceps' } })
+  })
+  it('making up a missed day leaves the rest of the week alone', () => {
+    const r = ask(did(null, 'Chest & Triceps'), 2)
+    expect(r.day.name).toBe('Shoulders & Quads')
+    expect(r.missed).toEqual(['Back & Biceps'])
+  })
+  it('next week starts from the plan again', () => {
+    const all = did('Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings')
+    expect(ask(all, 6)).toMatchObject({ status: 'rest', when: 'Tomorrow', dayIndex: 0 })
+    expect(nextUp({ plans: [SAI6], sessions: all, today: '2026-12-28' })).toMatchObject({ status: 'today', dayIndex: 0, missed: [] })
+  })
+  it('a plan with the same workout back to back keeps it', () => {
+    const p = plan(['Legs', 'Legs', 'Chest', 'Back', 'Arms', 'Core'])
+    expect(nextUp({ plans: [p], sessions: did('Legs'), today: on(0) }).day.name).toBe('Legs')
+  })
+  it('whatever is swapped, every plan day is done once when no day is skipped', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const count = (list) => [...list].sort().join('|')
+    for (let run = 0; run < 3000; run++) {
+      const week = []
+      for (let i = 0; i < 6; i++) {
+        const left = [...NAMES]
+        for (const w of week) left.splice(left.indexOf(w), 1)
+        const r = ask(did(...week), i)
+        expect(left).toContain(r.day.name)
+        expect(r.missed).toEqual([])
+        expect(r.day).toBe(SAI6.days[r.dayIndex])
+        week.push(random() < 0.4 ? left[Math.floor(random() * left.length)] : r.day.name)
+      }
+      expect(count(week)).toBe(count(NAMES))
+    }
+  })
+  it('with skips and free workouts too, it always answers with a plan day', () => {
+    let seed = 11
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let run = 0; run < 3000; run++) {
+      const week = Array.from({ length: 7 }, () => (random() < 0.3 ? null : random() < 0.15 ? 'Workout' : NAMES[Math.floor(random() * 6)]))
+      const i = Math.floor(random() * 7)
+      const r = ask(did(...week.slice(0, i + (random() < 0.5 ? 1 : 0))), i)
+      expect(r.day).toBe(SAI6.days[r.dayIndex])
+      expect([...r.schedule].sort()).toEqual([0, 1, 2, 3, 4, 5])
+    }
+  })
+})

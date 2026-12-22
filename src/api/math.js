@@ -1,7 +1,7 @@
 // Same rules as the backend's domain package (OneRMCalculator, FatigueCalculator,
 // ProgressionRuleEngine). Used by demo mode and the 1RM calculator.
 
-import { HIGH, LOW } from './progression'
+import { HIGH, LOW, weightStep } from './progression'
 
 export const round2 = (v) => Math.round(v * 100) / 100
 
@@ -104,6 +104,16 @@ export function judgeTopV2(previous, current, repsAtWeight, previousToppedOut) {
   const pct = ((now - before) / before) * 100
   if (Math.abs(pct) <= band) return 'SAME'
   return pct > 0 ? 'UP' : 'DOWN'
+}
+
+/** V3: under 6 reps the app says drop one step and aim for 6. Doing that is a hold at worst, never a slip. Same as judgeV3. */
+export function judgeTopV3(previous, current, repsAtWeight, previousToppedOut) {
+  const direction = judgeTopV2(previous, current, repsAtWeight, previousToppedOut)
+  return direction === 'DOWN' && loweredAsAdvised(previous, current) ? 'SAME' : direction
+}
+function loweredAsAdvised(previous, current) {
+  const drop = grams(previous.weightKg) - grams(current.weightKg)
+  return previous.reps < LOW && current.reps >= LOW && drop > 0 && drop <= grams(weightStep(previous.weightKg))
 }
 
 // ---- form check: only clean reps count toward 1RM, arrows and PRs
