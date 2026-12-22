@@ -74,55 +74,58 @@ function Volume() {
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items, total: recent.data.total }) : null
   const rest = plannedRest(next, today())
 
+  // The week in one card, then a card per muscle, spaced like History.
   return (
-    <Panel>
-      <PanelHead
-        title={week === thisWeek ? 'This week' : `Week of ${dayMonth(week)}`}
-        hint="Hard sets per muscle. Green band is the productive range, amber is near your limit, red is more than you can recover from."
-      />
-      <div className="flex items-center gap-2 px-4 pb-3">
-        <Button variant="quiet" size="sm" onClick={() => setWeek(addDays(week, -7))}>Earlier week</Button>
-        <Button variant="quiet" size="sm" disabled={week >= thisWeek} onClick={() => setWeek(addDays(week, 7))}>Later week</Button>
-      </div>
-      <Async query={volume}>
-        {(data) => (
-          <>
+    <div className="space-y-2">
+      <Panel>
+        <PanelHead
+          title={week === thisWeek ? 'This week' : `Week of ${dayMonth(week)}`}
+          hint="Hard sets per muscle. Green band is the productive range, amber is near your limit, red is more than you can recover from."
+        />
+        <div className="flex items-center gap-2 px-4 pb-3">
+          <Button variant="quiet" size="sm" onClick={() => setWeek(addDays(week, -7))}>Earlier week</Button>
+          <Button variant="quiet" size="sm" disabled={week >= thisWeek} onClick={() => setWeek(addDays(week, 7))}>Later week</Button>
+        </div>
+        <Async query={volume}>
+          {(data) => (
             <p className="border-t border-line px-4 py-3 text-sm text-mute">
               <span className="font-semibold text-ink">{fmtSets(data.totalSets)} sets</span> and{' '}
               <span className="font-semibold text-ink">{kg(data.totalVolumeKg)}</span> so far.{' '}
               {data.complete ? 'Targets below are for the week after.' : 'Includes what your plan still has this week.'}
             </p>
-            <ul>
-              {data.muscles.map((m) => {
-                const live = week === thisWeek && !data.complete
-                const planned = live ? rest[m.muscleGroup] : null
-                const projected = m.totalSets + (planned?.sets || 0)
-                const action = live ? liveAction(m, projected) : m.recommendation
-                return (
-                  <li key={m.muscleGroup} className="border-t border-line px-4 py-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-semibold">{titleCase(m.muscleGroup)}</span>
-                      <span className="flex items-center gap-2">
-                        <span className="num text-xl leading-none font-bold">{fmtSets(m.totalSets)}</span>
-                        <span className="text-sm text-mute">sets</span>
-                        <PlanChip action={action} live={live} />
-                      </span>
-                    </div>
-                    <div className="mt-2"><VolumeBar muscle={m} /></div>
-                    <p className="num mt-2 text-sm text-mute">
-                      {live
-                        ? <>{planned ? `${planned.days.join(', ')} +${fmtSets(planned.sets)} planned · last week` : 'Last week'} {fmtSets(m.previousWeekSets)}</>
-                        : <>Next week <span className="font-semibold text-ink">{m.suggestedSets}</span> · last week {fmtSets(m.previousWeekSets)}</>}
-                    </p>
-                    {needsMore(m.note) && <p className="mt-0.5 text-sm text-ink/80">{needsMore(m.note)}</p>}
-                  </li>
-                )
-              })}
-            </ul>
-          </>
-        )}
-      </Async>
-    </Panel>
+          )}
+        </Async>
+      </Panel>
+      {volume.data && (
+        <ul className="space-y-2">
+          {volume.data.muscles.map((m) => {
+            const live = week === thisWeek && !volume.data.complete
+            const planned = live ? rest[m.muscleGroup] : null
+            const projected = m.totalSets + (planned?.sets || 0)
+            const action = live ? liveAction(m, projected) : m.recommendation
+            return (
+              <li key={m.muscleGroup} className="rounded-[22px] bg-panel px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-semibold">{titleCase(m.muscleGroup)}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="num text-xl leading-none font-bold">{fmtSets(m.totalSets)}</span>
+                    <span className="text-sm text-mute">sets</span>
+                    <PlanChip action={action} live={live} />
+                  </span>
+                </div>
+                <div className="mt-2"><VolumeBar muscle={m} /></div>
+                <p className="num mt-2 text-sm text-mute">
+                  {live
+                    ? <>{planned ? `${planned.days.join(', ')} +${fmtSets(planned.sets)} planned · last week` : 'Last week'} {fmtSets(m.previousWeekSets)}</>
+                    : <>Next week <span className="font-semibold text-ink">{m.suggestedSets}</span> · last week {fmtSets(m.previousWeekSets)}</>}
+                </p>
+                {needsMore(m.note) && <p className="mt-0.5 text-sm text-ink/80">{needsMore(m.note)}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 
