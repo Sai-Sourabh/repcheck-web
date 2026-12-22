@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usePrefs } from '../store'
+import { useFigure } from '../lib/figure'
 
 const SRC = (name) => `${import.meta.env.BASE_URL}figures/${name}.webp`
 const HOLD_MS = 5000
@@ -20,7 +21,7 @@ const SAYS = { green: 'all sets done', red: 'behind', plain: 'in progress' }
  * sets for the week are done, or red and pulsing when it is behind the other half.
  */
 export default function BodyFigure({ upperPct, lowerPct, tones }) {
-  const sex = usePrefs((s) => s.figure || 'male')
+  const sex = useFigure()
   const [step, setStep] = useState(0) // even: front on top, odd: back on top
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -47,7 +48,7 @@ export default function BodyFigure({ upperPct, lowerPct, tones }) {
 }
 
 export function FigureToggle() {
-  const sex = usePrefs((s) => s.figure || 'male')
+  const sex = useFigure()
   const setFigure = usePrefs((s) => s.setFigure)
   return (
     <div role="radiogroup" aria-label="Body figure" className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-chalk p-0.5">

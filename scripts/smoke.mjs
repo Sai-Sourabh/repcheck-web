@@ -67,7 +67,11 @@ try {
   await run('shows the upper vs lower figure on Progress', phone, async (p) => {
     await p.goto(BASE + '/progress'); await p.getByRole('tab', { name: 'Upper/Lower' }).click()
     await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
+    await p.getByRole('img', { name: /^Male figure/ }).waitFor({ timeout: 10000 })
+    await p.getByRole('button', { name: 'Open settings' }).click()
     await p.getByRole('radio', { name: 'Female' }).click()
+    await p.getByRole('button', { name: 'Close settings' }).click()
+    await p.getByRole('img', { name: /^Female figure/ }).waitFor({ timeout: 10000 })
   })
   await browser.close()
 } finally {

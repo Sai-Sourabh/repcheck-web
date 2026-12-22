@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { api, enterDemo } from '../api'
+import { GENDERS } from '../lib/figure'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
 
@@ -125,7 +126,7 @@ export default function Auth() {
   const setColorMode = usePrefs((s) => s.setColorMode)
   const mode = colorMode ?? systemMode()
   const [tab, setTab] = useState('login')
-  const [form, setForm] = useState({ email: '', password: '', displayName: '' })
+  const [form, setForm] = useState({ email: '', password: '', displayName: '', gender: '' })
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   const signup = tab === 'register'
   useFreeSpace()
@@ -174,6 +175,14 @@ export default function Auth() {
                 <input required type="password" minLength={signup ? 8 : undefined} value={form.password} onChange={set('password')}
                   autoComplete={signup ? 'new-password' : 'current-password'} placeholder="Password" />
               </label>
+              {signup && (
+                <fieldset className="auth-seg">
+                  <legend>Gender</legend>
+                  {GENDERS.map(([id, label]) => (
+                    <label key={id}><input type="radio" name="gender" required value={id} checked={form.gender === id} onChange={set('gender')} /><span>{label}</span></label>
+                  ))}
+                </fieldset>
+              )}
               {submit.isError && <p className="auth-error" role="alert">{submit.error.message}</p>}
               <button className="auth-go" type="submit" disabled={submit.isPending}>
                 {submit.isPending ? (signup ? 'Creating account…' : 'Logging in…') : (signup ? 'Create account' : 'Log in')}

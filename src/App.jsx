@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { DEMO, api, demoAsked } from './api'
 import { useAuth } from './store'
 import Layout from './components/Layout'
+import GenderPrompt from './components/GenderPrompt'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useApplyTheme } from './components/ThemePicker'
 import Auth from './pages/Auth'
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      <GenderPrompt />
     </Layout>
   )
 }

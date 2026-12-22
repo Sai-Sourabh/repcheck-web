@@ -5,7 +5,7 @@ import { bodyTones, upperLower, weeklyTarget } from '../api/legBalance'
 import { activePlan } from '../api/nextUp'
 import { useLegWeek } from '../lib/useLegWeek'
 import { Panel, PanelHead } from './ui'
-import BodyFigure, { FigureToggle } from './BodyFigure'
+import BodyFigure from './BodyFigure'
 
 function LegWeek({ label, done, goal, current }) {
   const met = done >= goal
@@ -48,7 +48,6 @@ export default function BodyBalance() {
       <Panel>
         <PanelHead title="Upper vs lower" hint="Share of sets, last 2 weeks" />
         <div className="space-y-3 px-4 pb-4">
-          <FigureToggle />
           <div className="flex items-center gap-4">
             <BodyFigure upperPct={split.upperPct} lowerPct={split.lowerPct} tones={tones} />
             {split.total > 0 ? (

@@ -5,6 +5,7 @@ import { useAuth, usePrefs } from '../store'
 import { useColorMode } from './ThemePicker'
 import { Button, Field, Input, Notice, Panel, PanelHead } from './ui'
 import { FigureToggle } from './BodyFigure'
+import { GENDERS, useSaveGender } from '../lib/figure'
 
 export function Goals() {
   const queryClient = useQueryClient()
@@ -67,10 +68,30 @@ export function Appearance() {
 
 
 export function FigurePref() {
+  const gender = useAuth((s) => s.user?.gender)
+  const save = useSaveGender()
+  const shown = save.isPending ? save.variables : gender
   return (
     <Panel>
       <PanelHead title="Body figure" hint="Shown on Progress." />
-      <div className="px-4 pb-4"><FigureToggle /></div>
+      <div className="space-y-4 px-4 pb-4">
+        {!DEMO && (
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-mute">Gender</p>
+            <div role="radiogroup" aria-label="Gender" className="grid grid-cols-[1fr_1fr_1.35fr] gap-1 rounded-xl bg-chalk p-1">
+              {GENDERS.map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={shown === id} disabled={save.isPending} onClick={() => save.mutate(id)}
+                  className={`press h-10 whitespace-nowrap rounded-lg px-1 text-sm font-semibold ${shown === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
+              ))}
+            </div>
+            {save.isError && <div className="mt-2"><Notice tone="error">{save.error.message}</Notice></div>}
+          </div>
+        )}
+        <div>
+          {!DEMO && <p className="mb-1.5 text-sm font-medium text-mute">Figure</p>}
+          <FigureToggle />
+        </div>
+      </div>
     </Panel>
   )
 }
