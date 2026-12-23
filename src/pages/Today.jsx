@@ -94,6 +94,13 @@ function NoPlan({ builder, first }) {
 
 // ------------------------------------------------------------ big three
 
+/** The last six top sets, which come with the lift. The newest one also knows its verdict in full. */
+function recentPoints(lift) {
+  const points = (lift?.recent || []).map((r) => ({ sessionDate: r.sessionDate, bestWeightKg: r.weightKg, bestReps: r.reps, deltaDirection: r.deltaDirection }))
+  if (!points.length) return lift ? [lift] : []
+  return [...points.slice(0, -1), { ...points.at(-1), deltaPct: lift.deltaPct, sessionsSinceBest: lift.sessionsSinceBest }]
+}
+
 /** Only sessions done the way the card shows (same grip, both sides or one). */
 function useLiftHistory(lift) {
   return useQuery({
@@ -104,7 +111,6 @@ function useLiftHistory(lift) {
 }
 
 function LiftCard({ group, lift, onOpen }) {
-  const history = useLiftHistory(lift)
   if (!lift) {
     return (
       <div className="flex snap-start flex-col rounded-[22px] bg-panel p-[18px]">
@@ -114,21 +120,17 @@ function LiftCard({ group, lift, onOpen }) {
       </div>
     )
   }
-  const points = (history.data || []).slice(-10)
+  const points = recentPoints(lift)
   const latest = points.at(-1), previous = points.at(-2)
-  const dir = latest?.deltaDirection
+  const dir = latest.deltaDirection
   return (
     <button type="button" onClick={onOpen} className="press flex snap-start flex-col rounded-[22px] bg-panel p-[18px] pb-3 text-left">
       <span className="text-[15px] font-semibold text-mute">{group.title}</span>
-      {latest ? (
-        <>
-          <span className="num mt-0.5 text-[30px] leading-tight font-bold">{setLabel(latest)}</span>
-          <span className={`text-sm font-semibold ${TONE[dir] || 'text-mute'}`}>
-            {ARROW[dir]}{dir === 'HOLD' ? standing(latest) : changeLabel(latest, previous)}
-          </span>
-          <AreaTrend values={heights(points.map(topSet))} direction={dir} className="mt-3 h-16" />
-        </>
-      ) : <span className="mt-2 text-mute">Loading…</span>}
+      <span className="num mt-0.5 text-[30px] leading-tight font-bold">{setLabel(latest)}</span>
+      <span className={`text-sm font-semibold ${TONE[dir] || 'text-mute'}`}>
+        {ARROW[dir]}{dir === 'HOLD' ? standing(latest) : changeLabel(latest, previous)}
+      </span>
+      <AreaTrend values={heights(points.map(topSet))} direction={dir} className="mt-3 h-16" />
     </button>
   )
 }
@@ -136,7 +138,7 @@ function LiftCard({ group, lift, onOpen }) {
 function LiftSheet({ group, lift, onClose }) {
   const history = useLiftHistory(lift)
   // The line is these sessions and no others: the rows under it, newest first.
-  const all = history.data || [], points = all.slice(-RECENT)
+  const all = history.data || recentPoints(lift), points = all.slice(-RECENT)
   const latest = points.at(-1), previous = points.at(-2)
   const dir = latest?.deltaDirection
   const rows = points.map((p, i) => ({ p, prev: all[all.length - points.length + i - 1] })).reverse()
@@ -154,7 +156,7 @@ function LiftSheet({ group, lift, onClose }) {
                 <span>{shortDate(p.sessionDate)}</span>
                 <span className="num text-mute">{setLabel(p)}</span>
                 <span className={`text-sm font-semibold ${prev ? TONE[p.deltaDirection] || 'text-mute' : 'text-mute'}`}>
-                  {prev ? changeLabel(p, prev).replace('Same as last time', 'Same') : 'First'}
+                  {prev ? changeLabel(p, prev).replace('Same as last time', 'Same') : history.data ? 'First' : ''}
                 </span>
               </li>
             ))}

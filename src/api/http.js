@@ -63,6 +63,38 @@ const query = (params) => {
   return entries.length ? '?' + new URLSearchParams(entries).toString() : ''
 }
 
+// Opening the app needs up to a dozen answers. Those asked for in the same moment go to the server as one request
+// (GET /api/home): on a small server the queue costs more than the answers do.
+const MOMENT_MS = 10
+let asked = [], timer = null, homeWorks = true
+
+/** part: its name in /api/home. path: its own address, for when it is the only one asked for. ids: for "previous". */
+const together = (part, path, ids) => new Promise((resolve, reject) => {
+  asked.push({ part, path, ids, resolve, reject })
+  timer ??= setTimeout(askTogether, MOMENT_MS)
+})
+
+async function askTogether() {
+  const batch = asked
+  asked = []; timer = null
+  const alone = (one) => get(one.path).then(one.resolve, one.reject)
+  // Two questions about last time's sets can't share a request: the first goes along, the other on its own.
+  const first = new Map()
+  for (const one of batch) if (!first.has(one.part)) first.set(one.part, one)
+  const joins = (one) => first.get(one.part).path === one.path
+  if (!homeWorks || first.size < 2) { batch.forEach(alone); return }
+  const ids = first.get('previous')?.ids
+  try {
+    const home = await get('/api/home' + query({ parts: [...first.keys()].join(','), exerciseIds: ids?.join(',') }))
+    for (const one of batch) if (joins(one) && home[one.part] !== undefined) one.resolve(home[one.part]); else alone(one)
+  } catch (error) {
+    // No signal or signed out: one by one would end the same way. Otherwise one bad part must not take the rest down.
+    if (error.status === 0 || error.status === 401 || WAKE_STATUSES.has(error.status)) { batch.forEach((one) => one.reject(error)); return }
+    if (error.status === 404) homeWorks = false // a server from before this existed
+    batch.forEach(alone)
+  }
+}
+
 export const httpApi = {
   register: (body) => request('POST', '/api/auth/register', body),
   login: (body) => request('POST', '/api/auth/login', body),
@@ -76,41 +108,41 @@ export const httpApi = {
   confirmSignup: (body) => request('POST', '/api/auth/signup/confirm', body),
   forgotPassword: (email) => request('POST', '/api/auth/password/forgot', { email }),
   resetPassword: (body) => request('POST', '/api/auth/password/reset', body),
-  me: () => get('/api/users/me'),
+  me: () => together('me', '/api/users/me'),
   updateProfile: (body) => request('PATCH', '/api/users/me', body),
 
-  listExercises: () => get('/api/exercises'),
+  listExercises: () => together('exercises', '/api/exercises'),
   createExercise: (body) => request('POST', '/api/exercises', body),
   deleteExercise: (id) => request('DELETE', `/api/exercises/${id}`),
 
-  listTemplates: () => get('/api/templates'),
+  listTemplates: () => together('templates', '/api/templates'),
   createTemplate: (body) => request('POST', '/api/templates', body),
   updateTemplate: (id, body) => request('PUT', `/api/templates/${id}`, body),
   deleteTemplate: (id) => request('DELETE', `/api/templates/${id}`),
 
   createWorkout: (body) => request('POST', '/api/workouts', body),
-  listWorkouts: (page = 0, size = 20) => get('/api/workouts' + query({ page, size })),
+  listWorkouts: (page = 0, size = 20) => (page === 0 && size === 60 ? together('recent', '/api/workouts?page=0&size=60') : get('/api/workouts' + query({ page, size }))),
   getWorkout: (id) => get(`/api/workouts/${id}`),
   deleteWorkout: (id) => request('DELETE', `/api/workouts/${id}`),
-  previous: (exerciseIds) => (exerciseIds.length ? get('/api/workouts/previous' + query({ exerciseIds: exerciseIds.join(',') })) : Promise.resolve([])),
+  previous: (exerciseIds) => (exerciseIds.length ? together('previous', '/api/workouts/previous' + query({ exerciseIds: exerciseIds.join(',') }), exerciseIds) : Promise.resolve([])),
 
-  lifts: () => get('/api/analytics/lifts'),
+  lifts: () => together('lifts', '/api/analytics/lifts'),
   exerciseHistory: (id) => get(`/api/analytics/exercises/${id}/history`),
   volume: (date) => get('/api/analytics/volume' + query({ date })),
   fatigue: (days = 90) => get('/api/analytics/fatigue' + query({ days })),
-  heatmap: (days = 365) => get('/api/analytics/heatmap' + query({ days })),
+  heatmap: (days = 365) => (days === 371 ? together('heatmap', '/api/analytics/heatmap?days=371') : get('/api/analytics/heatmap' + query({ days }))),
   balance: () => get('/api/analytics/balance'),
   prs: () => get('/api/analytics/prs'),
 
-  streaks: () => get('/api/streaks'),
+  streaks: () => together('streaks', '/api/streaks'),
   logCardio: (body) => request('POST', '/api/cardio', body),
   listCardio: (days = 30) => get('/api/cardio' + query({ days })),
   deleteCardio: (id) => request('DELETE', `/api/cardio/${id}`),
-  stepsWeek: (date) => get('/api/cardio/steps' + query({ date })),
+  stepsWeek: (date) => (date ? get('/api/cardio/steps' + query({ date })) : together('steps', '/api/cardio/steps')),
   logBodyWeight: (body) => request('POST', '/api/body-weight', body),
 
-  sleep: (days = 371) => get('/api/sleep' + query({ days })),
-  syncStatus: () => get('/api/sync/status'),
+  sleep: (days = 371) => (days === 60 ? together('sleep', '/api/sleep?days=60') : get('/api/sleep' + query({ days }))),
+  syncStatus: () => together('sync', '/api/sync/status'),
   createSyncKey: () => request('POST', '/api/sync/key'),
   deleteSyncKey: () => request('DELETE', '/api/sync/key'),
   syncHealth: (body) => request('POST', '/api/sync/health', body),

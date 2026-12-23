@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import { today } from '../api/math'
+import { today, weekStartOf } from '../api/math'
 import { splitVerdict, tooEarly, upperLower } from '../api/legBalance'
 import { useLegWeek } from '../lib/useLegWeek'
 import { Panel } from './ui'
@@ -18,7 +18,8 @@ const Half = ({ pct, word, tone, className = '' }) => (
 
 /** Upper vs lower body over the last two weeks: the turning figure, one bar, and what a good split is. */
 export default function BodyBalance() {
-  const volume = useQuery({ queryKey: ['volume', today()], queryFn: () => api.volume(today()) })
+  const week = weekStartOf(today()) // the same question the volume list asks, so it is only asked once
+  const volume = useQuery({ queryKey: ['volume', week], queryFn: () => api.volume(week) })
   const legs = useLegWeek()
   const split = upperLower(volume.data)
   if (!volume.isSuccess || !legs.ready) return null

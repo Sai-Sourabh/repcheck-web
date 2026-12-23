@@ -5,7 +5,7 @@ import Wordmark from '../components/Wordmark'
 import { Button, Input, Notice, Panel } from '../components/ui'
 import { ROWS, ROW_INSIDE } from '../components/rows'
 import { copyText } from '../lib/copyText'
-import { asText, feel, runSpeedTest, seconds } from '../lib/speedTest'
+import { asText, busyText, feel, runSpeedTest, seconds } from '../lib/speedTest'
 import { useAuth } from '../store'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
@@ -106,7 +106,7 @@ function Stats({ token, onExpired }) {
           </Panel>
         ))}
       </div>
-      <SpeedTest />
+      <SpeedTest token={token} />
       <Bars title="Sign-ups, last 30 days" days={data.signupsLast30Days} />
       <Bars title="Workouts logged, last 30 days" days={data.workoutsLast30Days} />
       <Panel className="px-4 py-4">
@@ -155,7 +155,7 @@ function Stats({ token, onExpired }) {
 const FEEL = { quick: 'text-up', ok: 'text-same', slow: 'text-down' }
 
 /** Acts as 1, 10, 20 and 30 people on the live server, from this phone. */
-function SpeedTest() {
+function SpeedTest({ token }) {
   const account = useAuth((s) => s.token)
   const [step, setStep] = useState('')
   const [rows, setRows] = useState([])
@@ -165,7 +165,7 @@ function SpeedTest() {
   const run = async () => {
     setError(''); setResult(null); setRows([]); setCopied(false); setStep('Starting')
     try {
-      setResult(await runSpeedTest({ base: BASE, token: account, onStep: setStep, onRow: (row) => setRows((all) => [...all, row]) }))
+      setResult(await runSpeedTest({ base: BASE, token: account, load: () => call('/api/admin/load', { token }), onStep: setStep, onRow: (row) => setRows((all) => [...all, row]) }))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -191,6 +191,7 @@ function SpeedTest() {
           </tbody>
         </table>
       )}
+      {rows.at(-1)?.busy && <p className="mt-2 text-sm text-mute">While {rows.at(-1).people} opened it: {busyText(rows.at(-1).busy)}.</p>}
       {step && <p className="mt-3 text-sm font-semibold" role="status">{step}…</p>}
       {result?.stopped && <div className="mt-3"><Notice tone="warn">Stopped early: the server was struggling, so more people would only slow it for everyone.</Notice></div>}
       {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
