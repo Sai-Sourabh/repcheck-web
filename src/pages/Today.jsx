@@ -15,15 +15,15 @@ import SpringSheet from '../components/SpringSheet'
 import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
-import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from '../api/trend'
+import { BIG_THREE, changeLabel, pickLift, setLabel, standing, trendValues } from '../api/trend'
 import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
 import { useBuilder } from '../lib/useBuilder'
 
-const TONE = { UP: 'text-up', DOWN: 'text-down', SAME: 'text-same' }
-const ARROW = { UP: '▲', DOWN: '▼', SAME: '■' }
+const TONE = { UP: 'text-up', DOWN: 'text-down', HOLD: 'text-same' }
+const ARROW = { UP: '▲ ', DOWN: '▼ ', HOLD: '■ ' }
 const chev = (
   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-hint" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
 )
@@ -101,7 +101,7 @@ function LiftCard({ group, lift, onOpen }) {
         <>
           <span className="num mt-0.5 text-[30px] leading-tight font-bold">{setLabel(latest)}</span>
           <span className={`text-sm font-semibold ${TONE[dir] || 'text-mute'}`}>
-            {previous ? `${ARROW[dir] || ''} ${changeText(latest, previous).replace(' vs last time', '')}` : 'First time logged'}
+            {ARROW[dir]}{dir === 'HOLD' ? standing(latest) : changeLabel(latest, previous)}
           </span>
           <AreaTrend values={trendValues(points)} direction={dir} className="mt-3 h-16" />
         </>
@@ -122,7 +122,7 @@ function LiftSheet({ group, lift, onClose }) {
       {latest && (
         <>
           <p className="num mt-0.5 text-[44px] leading-[1.05] font-bold">{setLabel(latest)}</p>
-          <p className={`mt-1 font-semibold ${TONE[dir] || 'text-mute'}`}>{previous ? `${ARROW[dir] || ''} ${changeText(latest, previous)}` : 'First time logged'}</p>
+          <p className={`mt-1 font-semibold ${TONE[dir] || 'text-mute'}`}>{ARROW[dir]}{standing(latest) || changeLabel(latest, previous)}</p>
           <AreaTrend values={trendValues(points)} direction={dir} className="mt-5 mb-4 h-28" />
           <ul className={ROWS}>
             {rows.map(({ p, prev }) => (
@@ -130,7 +130,7 @@ function LiftSheet({ group, lift, onClose }) {
                 <span>{shortDate(p.sessionDate)}</span>
                 <span className="num text-mute">{setLabel(p)}</span>
                 <span className={`text-sm font-semibold ${prev ? TONE[p.deltaDirection] || 'text-mute' : 'text-mute'}`}>
-                  {prev ? changeText(p, prev).replace(' vs last time', '').replace('Same as last time', 'Same') : 'First'}
+                  {prev ? changeLabel(p, prev).replace('Same as last time', 'Same') : 'First'}
                 </span>
               </li>
             ))}

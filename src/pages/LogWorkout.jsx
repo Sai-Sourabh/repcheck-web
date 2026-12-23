@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
+import { sinceBest } from '../api/trend'
 import { setLine, useFlag } from '../components/Flag'
 import { delta, effectiveReps, judgeTopV3, setScore, today, toppedOut, topSetOf, weightKey } from '../api/math'
 import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
@@ -478,8 +479,9 @@ function Summary({ workout, onDone }) {
             <span className="min-w-0">
               <span className="block truncate font-semibold">{e.exerciseName}{e.pr && <PrBadge stamp />}</span>
               <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
+              {sinceBest(e) && <span className={`block text-sm font-medium ${e.deltaDirection === 'HOLD' ? 'text-same' : 'text-mute'}`}>{sinceBest(e)}</span>}
               {e.formPct != null && e.formPct < 100 && (
-                <span className="block text-sm font-medium text-same">Form held for {Math.round(e.formPct)}% of reps. Arrow counts clean reps only.</span>
+                <span className="block text-sm font-medium text-same">Form held for {Math.round(e.formPct)}% of reps. Only clean reps count.</span>
               )}
             </span>
             <span className="reveal-chip" style={{ animationDelay: `${revealDelay(i) + 140}ms` }}>

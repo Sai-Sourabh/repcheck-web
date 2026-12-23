@@ -10,7 +10,7 @@ import { nextUp } from '../api/nextUp'
 import { plannedRest } from '../api/muscleParts'
 import { addDays, today, weekStartOf } from '../api/math'
 import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
-import { changeText, setLabel } from '../api/trend'
+import { changeLabel, setLabel, standing } from '../api/trend'
 import { gripName, variantKey, variantLabel } from '../api/variants'
 import BodyBalance from '../components/BodyBalance'
 import { ROW, ROWS } from '../components/rows'
@@ -182,7 +182,7 @@ function Lifts() {
   return (
     <div className={ROWS}>
       <Panel className="pb-4">
-        <PanelHead title="Top set" hint="Your best set each session. Green means more weight or more reps than last time." />
+        <PanelHead title="Top set" hint="Green: new best. Yellow: none for longer than usual. Red: down two sessions in a row." />
         <Async query={lifts} empty={<Empty title="No lifts yet">Log a workout to start a curve.</Empty>}>
           {(data) => (
             <>
@@ -195,7 +195,7 @@ function Lifts() {
                     {ways.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
                   </Select>
                 )}
-                {lift && <Delta direction={(latest || lift).deltaDirection} />}
+                {lift && <Delta direction={(latest || lift).deltaDirection} text={standing(latest || lift)} />}
               </div>
               {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning}</Notice></div>}
               <Async query={history}>
@@ -238,7 +238,7 @@ function Lifts() {
                   {setLabel(p)}
                   {p.formPct != null && p.formPct < 100 && <span className="ml-1 text-sm font-medium text-same">form {Math.round(p.formPct)}%</span>}
                 </span>
-                {before ? <Delta direction={p.deltaDirection} text={changeText(p, before).replace(' vs last time', '')} /> : <Delta direction="NEW" />}
+                {before ? <Delta direction={p.deltaDirection} text={changeLabel(p, before).replace('Same as last time', 'Same')} /> : <Delta direction="NEW" />}
               </span>
             </li>
           ))}

@@ -105,21 +105,25 @@ export function DateInput({ title, value, max, onChange, className = '' }) {
   )
 }
 
-const ARROW = {
-  UP: { tone: 'bg-up-soft text-up', label: 'Up', path: 'M6 1.5 11 9H1z' },
-  DOWN: { tone: 'bg-down-soft text-down', label: 'Down', path: 'M6 10.5 1 3h10z' },
-  SAME: { tone: 'bg-same-soft text-same', label: 'Same', path: 'M1.5 4.75h9v2.5h-9z' },
+/** "+2.5%", in words where the number against last time would argue with the colour. */
+function pctText(direction, pct) {
+  if (pct == null) return ''
+  if (direction === 'UP' && pct <= 0) return 'New best'
+  if (direction === 'DOWN' && pct >= 0) return 'Still down'
+  const size = Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 1 })
+  return size === '0' ? 'Same' : `${pct > 0 ? '+' : '−'}${size}%`
 }
 
-/** Change since last time, drawn as a glowing blade (see Blade). */
-export function Delta({ direction, pct, size = 'md', text }) {
-  if (direction === 'NEW' || !ARROW[direction]) {
+/** Change since last time: a glowing blade when it means something (see Blade), plain text on a normal day. */
+export function Delta({ direction, pct, size = 'md', text = pctText(direction, pct) }) {
+  if (direction === 'SAME') return text ? <span className={`num shrink-0 font-semibold text-mute ${size === 'lg' ? 'text-lg' : 'text-[15px]'}`}>{text}</span> : null
+  if (!['UP', 'DOWN', 'HOLD'].includes(direction)) {
     return <span className="inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-semibold whitespace-nowrap text-mute ring-1 ring-line">First log</span>
   }
-  return <Blade direction={direction} pct={pct} text={text} size={size} />
+  return <Blade direction={direction} text={text} size={size} />
 }
 
-const STROKE = { UP: 'var(--color-up)', DOWN: 'var(--color-down)', SAME: 'var(--color-same)', NEW: 'var(--color-mute)' }
+const STROKE = { UP: 'var(--color-up)', DOWN: 'var(--color-down)', HOLD: 'var(--color-same)', SAME: 'var(--color-mute)', NEW: 'var(--color-mute)' }
 
 export function Spark({ values, direction = 'NEW', width = 72, height = 26 }) {
   if (!values || values.length < 2) return <span style={{ width, height }} className="inline-block" />

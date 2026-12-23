@@ -39,6 +39,26 @@ export function changeText(latest, previous) {
   return `${parts.join(', ')} vs last time`
 }
 
+/** What changed, in words that fit the colour: a best that isn't more kg or reps on the top set still says so. */
+export function changeLabel(latest, previous) {
+  const change = changeText(latest, previous).replace(' vs last time', '')
+  if (!previous) return change
+  if (latest.deltaDirection === 'UP' && (change === 'Same as last time' || latest.deltaPct <= 0)) return 'New best'
+  if (latest.deltaDirection === 'DOWN' && latest.deltaPct >= 0) return 'Still down'
+  return change
+}
+
+/** From here on it is worth saying how long ago the best was, in plain text, before any colour. */
+export const NOTICE_SESSIONS = 3
+
+/** Where the lift stands, or '' when there is nothing to say. */
+export function standing({ deltaDirection, sessionsSinceBest } = {}) {
+  if (deltaDirection === 'UP') return 'New best'
+  if (deltaDirection === 'DOWN') return 'Down two sessions in a row'
+  return sinceBest({ sessionsSinceBest })
+}
+export const sinceBest = ({ sessionsSinceBest }) => (sessionsSinceBest >= NOTICE_SESSIONS ? `${sessionsSinceBest} sessions since your best` : '')
+
 /** The line to draw: top-set weight, or reps when the lift is done at bodyweight. */
 export function trendValues(points) {
   const weighted = points.some((p) => p.bestWeightKg > 0)

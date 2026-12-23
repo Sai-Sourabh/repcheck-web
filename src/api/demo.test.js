@@ -14,13 +14,17 @@ const { addDays, today } = await import('./math')
 describe('demo api', () => {
   beforeEach(() => resetDemo())
 
-  it('seeds a believable history with all three arrows', async () => {
+  it('seeds a believable history with every colour in it', async () => {
     const lifts = await demoApi.lifts()
     expect(lifts.length).toBe(17)
     const directions = new Set(lifts.map((l) => l.deltaDirection))
     expect(directions).toContain('UP')
-    expect(directions).toContain('DOWN')
     expect(directions).toContain('SAME')
+    expect(directions).toContain('HOLD')
+    const past = (await Promise.all(lifts.map((l) => demoApi.exerciseHistory(l.exerciseId)))).flat()
+    const share = (d) => past.filter((p) => p.deltaDirection === d).length / past.length
+    expect(share('DOWN')).toBeGreaterThan(0)
+    expect(share('DOWN')).toBeLessThan(0.05)
     const workouts = await demoApi.listWorkouts(0, 5)
     expect(workouts.total).toBeGreaterThan(50)
     expect(workouts.items[0].sessionDate <= today()).toBe(true)
@@ -34,8 +38,8 @@ describe('demo api', () => {
     const second = await demoApi.createWorkout({ sessionDate: addDays(today(), -3), sets: [{ exerciseId: bench, weightKg: 85, reps: 5 }] })
     expect(second.exercises[0]).toMatchObject({ deltaDirection: 'UP', deltaPct: 6.26, pr: true })
     const old = await demoApi.createWorkout({ sessionDate: addDays(today(), -20), sets: [{ exerciseId: bench, weightKg: 100, reps: 5 }] })
-    expect((await demoApi.getWorkout(second.id)).exercises[0]).toMatchObject({ deltaDirection: 'UP', pr: false })
-    expect((await demoApi.getWorkout(first.id)).exercises[0].deltaDirection).toBe('DOWN')
+    expect((await demoApi.getWorkout(second.id)).exercises[0]).toMatchObject({ deltaDirection: 'SAME', pr: false, sessionsSinceBest: 2 })
+    expect((await demoApi.getWorkout(first.id)).exercises[0].deltaDirection).toBe('SAME')
     await demoApi.deleteWorkout(old.id)
     expect((await demoApi.getWorkout(second.id)).exercises[0].pr).toBe(true)
     expect((await demoApi.fatigue(30)).points.length).toBe(11)

@@ -35,7 +35,7 @@ On Vercel, add `VITE_API_URL` under Project Settings, Environment Variables, and
 
 | Screen | What it does |
 | --- | --- |
-| Today | Lift board with green / red / amber arrows, weekly streaks, year heatmap, fatigue status |
+| Today | Lift board coloured by recent sessions (green: new best, amber: none for a while, red: down twice in a row), weekly streaks, year heatmap, fatigue status |
 | Log | Start from a plan day or empty, last-time hints, live arrow, rest timer, and a Clean reps field per set for when form breaks. The draft survives a refresh |
 | History | Every session with its sets, arrows and PRs. Deleting one recalculates everything |
 | Progress | Weekly sets per muscle with next week's plan, strength curves, PRs, 1RM calculator, fatigue trend, muscle balance |

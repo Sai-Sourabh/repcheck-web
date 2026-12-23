@@ -1,15 +1,15 @@
 import './blade.css'
 
-const TONE = { UP: 'up', DOWN: 'down', SAME: 'same' }
-const LABEL = { UP: 'Up', DOWN: 'Down', SAME: 'Same' }
-const COLOUR = { UP: 'var(--color-up)', DOWN: 'var(--color-down)', SAME: 'var(--color-same)' }
+const TONE = { UP: 'up', DOWN: 'down', HOLD: 'same' }
+const LABEL = { UP: 'New best', DOWN: 'Down', HOLD: 'No new best for a while' }
+const COLOUR = { UP: 'var(--color-up)', DOWN: 'var(--color-down)', HOLD: 'var(--color-same)' }
 
 /**
- * A neon tube, the same size everywhere. Green: light flows up through it (you beat last time).
- * Red: light flows down (you slipped). Amber: it glows steadily (you held).
+ * A neon tube, the same size everywhere. Green: light flows up through it (a new best).
+ * Red: light flows down (down two sessions in a row). Amber: it glows steadily (no new best for a while).
+ * A normal day has no tube.
  */
-export default function Blade({ direction, pct, text, size = 'md', compact = false }) {
-  const value = text ?? (pct != null ? `${Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: 1 })}%` : '')
+export default function Blade({ direction, text: value = '', size = 'md', compact = false }) {
   const big = size === 'lg'
   return (
     <span className={`inline-flex shrink-0 items-center ${compact ? 'gap-1.5' : 'gap-2'}`} role="img"

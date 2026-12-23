@@ -7,6 +7,7 @@ import Blade from '../components/Blade'
 import { ROW, ROWS } from '../components/rows'
 import { ask } from '../components/Confirm'
 import { liftedLike } from '../api/liftedLike'
+import { sinceBest } from '../api/trend'
 import { parseIso } from '../api/math'
 import { variantKey, variantLabel } from '../api/variants'
 import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
@@ -31,6 +32,7 @@ function Detail({ id }) {
                   <span className="min-w-0">
                     <span className="block font-semibold">{e.exerciseName}{e.pr && <PrBadge />}</span>
                     <span className="block text-sm text-mute">{variantLabel(e) && <span className="font-medium text-ink">{variantLabel(e)} </span>}{e.sets.map(setText).join(', ')}</span>
+                    {sinceBest(e) && <span className={`block text-sm font-medium ${e.deltaDirection === 'HOLD' ? 'text-same' : 'text-mute'}`}>{sinceBest(e)}</span>}
                     {e.bestOneRm > 0 && (
                       <span className="block text-sm text-mute">
                         Est. 1RM {kg(e.bestOneRm)}{e.formPct != null && e.formPct < 100 ? `, form held for ${Math.round(e.formPct)}% of reps` : ''}
@@ -102,7 +104,7 @@ export default function History() {
                     </span>
                   )}
                 </span>
-                {/* green = lifts that went up, red = lifts that went down; PRs show inside the workout */}
+                {/* green = lifts with a new best, red = lifts down two sessions in a row; PRs show inside the workout */}
                 <span className="flex shrink-0 items-center gap-1.5">
                   {w.upCount > 0 && <Blade direction="UP" text={String(w.upCount)} compact />}
                   {w.downCount > 0 && <Blade direction="DOWN" text={String(w.downCount)} compact />}

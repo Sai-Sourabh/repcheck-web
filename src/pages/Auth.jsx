@@ -212,7 +212,7 @@ export default function Auth() {
                 {submit.isPending ? (signup ? 'Creating account…' : 'Logging in…') : (signup ? 'Create account' : 'Log in')}
               </button>
             </form>
-            <p className="auth-fine">Green beats last time. Yellow holds. Red slips.</p>
+            <p className="auth-fine">Green: new best. Yellow: none for a while. Red: down twice.</p>
           </section>
           <DemoEntry />
         </div>
