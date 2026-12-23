@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEMO, api } from '../api'
-import { missingLifts } from '../api/trend'
 import { dayMonth, plural } from '../format'
 import { GENDERS, useFigure, useSaveGender } from '../lib/figure'
 import { useBuilder } from '../lib/useBuilder'
@@ -10,7 +9,6 @@ import { useWatch } from '../lib/useWatch'
 import { APK_URL, NATIVE } from '../native/health'
 import { useAuth, usePrefs } from '../store'
 import { PIN_STEPS } from '../units'
-import BigThreeEditor from '../components/BigThreeEditor'
 import PickSheet from '../components/PickSheet'
 import SpringSheet from '../components/SpringSheet'
 import Stepper from '../components/Stepper'
@@ -58,9 +56,9 @@ const Words = ({ title, sub }) => (
 )
 
 /** A row that opens something: the value now, and a chevron. */
-function Go({ title, sub, value, onClick, disabled }) {
+function Go({ title, sub, value, onClick }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`press ${ROW} pr-3 text-left`}>
+    <button type="button" onClick={onClick} className={`press ${ROW} pr-3 text-left`}>
       <Words title={title} sub={sub} />
       <span className="num flex shrink-0 items-center gap-1.5 text-mute">{value}
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
@@ -154,11 +152,9 @@ export default function Settings() {
   const { user, setUser, signOut } = useAuth()
   const prefs = usePrefs()
   const mode = useColorMode(), figure = useFigure(), watch = useWatch(), builder = useBuilder()
-  const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
   const gender = useSaveGender()
   const [sheet, setSheet] = useState(null)
   const close = () => setSheet(null)
-  const missing = lifts.data ? missingLifts(lifts.data, prefs.bigThree).map((g) => g.title) : []
   const workouts = user?.weeklyWorkoutGoal ?? 3, steps = user?.weeklyStepsGoal ?? 70000
   const saveWorkouts = async (weeklyWorkoutGoal) => {
     setUser(await api.updateProfile({ weeklyWorkoutGoal, weeklyStepsGoal: steps }))
@@ -169,7 +165,6 @@ export default function Settings() {
       <Group title="Training">
         <Pair title="Units" options={[['kg', 'Kg'], ['lbs', 'Lbs']]} value={prefs.unit} onChange={prefs.setUnit} />
         <Go title="One pin" sub="Machines and cables" value={`${prefs.pinStep} ${prefs.unit}`} onClick={() => setSheet('pin')} />
-        <Go title="Your big three" sub={missing.length ? `Not logged yet: ${missing.join(', ')}` : 'The lifts on Today'} disabled={!lifts.data} onClick={() => setSheet('three')} />
         <Go title="Workouts a week" value={workouts} onClick={() => setSheet('workouts')} />
         <Go title="Leg days a week" value={prefs.legDaysGoal} onClick={() => setSheet('legs')} />
         <OnOff title="Build a workout" sub="Pick muscles, get today's exercises" checked={builder.on} onChange={builder.set} />
@@ -193,7 +188,6 @@ export default function Settings() {
       )}
 
       {sheet === 'pin' && <PinSheet onClose={close} />}
-      {sheet === 'three' && <BigThreeEditor lifts={lifts.data} onClose={close} />}
       {sheet === 'steps' && <StepsGoalSheet goal={steps / 7} onClose={close} />}
       {sheet === 'gender' && <PickSheet title="Gender" options={GENDERS.map(([value, label]) => ({ value, label }))} value={user?.gender} onPick={(id) => gender.mutate(id)} onClose={close} />}
       {sheet === 'workouts' && <NumberSheet title="Workouts a week" sub="Hit it and the week counts toward your streak." start={workouts} min={1} max={14} onSave={saveWorkouts} onClose={close} />}

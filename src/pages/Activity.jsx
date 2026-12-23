@@ -3,9 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api'
 import { parseIso, today } from '../api/math'
+import { BIG_THREE, liftFor, missingLifts, pickLift, recentPoints, setLabel } from '../api/trend'
 import { dayMonth, num, shortDate, weight as weightText } from '../format'
 import { fromKg } from '../units'
-import { useUnit } from '../store'
+import { useWatch } from '../lib/useWatch'
+import { usePrefs, useUnit } from '../store'
+import PickSheet from '../components/PickSheet'
 import WeightInput from '../components/WeightInput'
 import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
@@ -140,16 +143,57 @@ function BodyWeight() {
   )
 }
 
+/** The three lifts on Today, and the place to change them. */
+function BigThree() {
+  useUnit() // redraws the weights when kg or lbs changes
+  const { bigThree, setBigThree } = usePrefs()
+  const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
+  const [open, setOpen] = useState(null)
+  return (
+    <Panel>
+      <PanelHead title="Your big three" hint={!lifts.data || !missingLifts(lifts.data, bigThree).length ? 'The lifts on Today. Tap one to change it.' : 'They show on Today once all three are logged.'} />
+      <Async query={lifts}>
+        {(data) => (
+          <>
+            <div className="divide-y divide-line border-t border-line">
+              {BIG_THREE.map((group) => {
+                const chosen = bigThree?.[group.key], lift = liftFor(data, group, chosen)
+                return (
+                  <button key={group.key} type="button" disabled={!data.length} onClick={() => setOpen(group)} className="press flex min-h-14 w-full items-center justify-between gap-3 py-2 pr-3 pl-4 text-left">
+                    <span className="min-w-0 font-medium">{chosen && lift ? lift.exerciseName : group.title}</span>
+                    <span className="num flex shrink-0 items-center gap-1.5 text-mute">{lift ? setLabel(recentPoints(lift).at(-1)) : 'Not logged yet'}
+                      {data.length > 0 && <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {open && (
+              <PickSheet title={`Lift ${BIG_THREE.indexOf(open) + 1}`} value={bigThree?.[open.key]} onPick={(id) => setBigThree(open.key, id)} onClose={() => setOpen(null)}
+                options={[{ value: '', label: `${open.title} (${pickLift(data, open) ? 'default' : 'not logged yet'})` },
+                  ...[...data].sort((a, b) => a.exerciseName.localeCompare(b.exerciseName)).map((l) => ({ value: l.exerciseId, label: l.exerciseName }))]} />
+            )}
+          </>
+        )}
+      </Async>
+    </Panel>
+  )
+}
+
 export default function Activity() {
+  const watch = useWatch()
   return (
     <div className="space-y-4">
       <div>
         <PageTitle>Activity</PageTitle>
-        <p className="mt-2 text-mute">Sleep, steps and body weight, outside the weight room.</p>
+        <p className="mt-2 text-mute">Your big three, sleep, steps and body weight.</p>
       </div>
+      {/* Without a watch there is little else here, so it goes first. */}
+      {!watch && <BigThree />}
       <SleepPanel />
       <Steps />
       <BodyWeight />
+      {watch && <BigThree />}
     </div>
   )
 }

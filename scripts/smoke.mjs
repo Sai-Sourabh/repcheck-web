@@ -78,6 +78,13 @@ try {
     await p.getByRole('listbox').waitFor({ state: 'detached', timeout: 5000 })
     await p.getByRole('button', { name: 'Done' }).click()
   })
+  await run('changes a big three lift from Activity', phone, async (p) => {
+    await p.goto(`${BASE}/activity`); await p.getByRole('button', { name: /^Squat/ }).click()
+    const option = p.getByRole('option').nth(2), name = await option.innerText(); await option.click()
+    await p.getByRole('listbox').waitFor({ state: 'detached', timeout: 5000 })
+    await p.getByRole('button', { name: new RegExp(`^${name}`) }).waitFor({ timeout: 3000 })
+    await p.getByRole('link', { name: 'Today' }).click(); await p.locator('button', { hasText: name }).first().waitFor({ timeout: 4000 })
+  })
   await run('shows a Beat this target on a plan workout', phone, async (p) => {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start', exact: true }).first().click()
     await p.getByText(/Last time \d/).first().waitFor({ timeout: 10000 })

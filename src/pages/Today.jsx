@@ -17,7 +17,7 @@ import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, PageTitle, Panel } from '../components/ui'
 import { RECENT, heights, topSet } from '../api/liftProgress'
-import { BIG_THREE, changeLabel, liftFor, missingLifts, setLabel, standing } from '../api/trend'
+import { BIG_THREE, changeLabel, liftFor, missingLifts, recentPoints, setLabel, standing } from '../api/trend'
 import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
@@ -93,13 +93,6 @@ function NoPlan({ builder, first }) {
 }
 
 // ------------------------------------------------------------ big three
-
-/** The last six top sets, which come with the lift. The newest one also knows its verdict in full. */
-function recentPoints(lift) {
-  const points = (lift?.recent || []).map((r) => ({ sessionDate: r.sessionDate, bestWeightKg: r.weightKg, bestReps: r.reps, deltaDirection: r.deltaDirection }))
-  if (!points.length) return lift ? [lift] : []
-  return [...points.slice(0, -1), { ...points.at(-1), deltaPct: lift.deltaPct, sessionsSinceBest: lift.sessionsSinceBest }]
-}
 
 /** Only sessions done the way the card shows (same grip, both sides or one). */
 function useLiftHistory(lift) {

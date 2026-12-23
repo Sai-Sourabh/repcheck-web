@@ -30,6 +30,13 @@ export function liftFor(lifts, group, chosen) {
 /** The big-three slots with nothing logged for them yet. While there are any, Today leaves the big three out. */
 export const missingLifts = (lifts, chosen) => BIG_THREE.filter((group) => !liftFor(lifts, group, chosen?.[group.key]))
 
+/** The last six top sets, which come with the lift. The newest one also knows its verdict in full. */
+export function recentPoints(lift) {
+  const points = (lift?.recent || []).map((r) => ({ sessionDate: r.sessionDate, bestWeightKg: r.weightKg, bestReps: r.reps, deltaDirection: r.deltaDirection }))
+  if (!points.length) return lift ? [lift] : []
+  return [...points.slice(0, -1), { ...points.at(-1), deltaPct: lift.deltaPct, sessionsSinceBest: lift.sessionsSinceBest }]
+}
+
 /** "80 kg × 6", or "BW × 12" for a bodyweight set. */
 export function setLabel(point) {
   return point.bestWeightKg > 0 ? `${weight(point.bestWeightKg)} × ${point.bestReps}` : `BW × ${point.bestReps}`
