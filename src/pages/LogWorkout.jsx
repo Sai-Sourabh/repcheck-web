@@ -14,6 +14,7 @@ import PickSheet from '../components/PickSheet'
 import { ROW, ROWS } from '../components/rows'
 import { HOLD_EXERCISES } from '../api/catalog'
 import { ago, clock, kg, plural, setText, titleCase } from '../format'
+import { useLastSets } from '../lib/lastSets'
 import { useDraft, usePrefs } from '../store'
 import { useBuilder } from '../lib/useBuilder'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
@@ -341,7 +342,7 @@ function ActiveWorkout({ onFinished }) {
   const [error, setError] = useState(null)
 
   const ids = draft.exercises.map((e) => e.exerciseId)
-  const previous = useQuery({ queryKey: ['previous', ids.join(',')], queryFn: () => api.previous(ids), enabled: ids.length > 0 })
+  const previous = useLastSets(ids)
   const byId = useMemo(() => new Map((exercises.data || []).map((e) => [e.id, e])), [exercises.data])
   const previousById = useMemo(() => new Map((previous.data || []).map((p) => [p.exerciseId, p])), [previous.data])
 
@@ -422,7 +423,7 @@ function ActiveWorkout({ onFinished }) {
         </label>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
-          <Button size="lg" onClick={submit} disabled={finish.isPending}>{finish.isPending ? 'Saving' : 'Finish workout'}</Button>
+          <Button size="lg" onClick={submit} disabled={finish.isPending}>{finish.isPaused ? 'Waiting for signal' : finish.isPending ? 'Saving' : 'Finish workout'}</Button>
           <Button variant="danger" size="lg" onClick={discard}>Discard</Button>
         </div>
       </Panel>

@@ -20,6 +20,7 @@ import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
+import { useReadyForGym } from '../lib/lastSets'
 import { useBuilder } from '../lib/useBuilder'
 
 const TONE = { UP: 'text-up', DOWN: 'text-down', HOLD: 'text-same' }
@@ -319,6 +320,7 @@ export default function Today() {
   const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 60) })
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items, total: recent.data.total }) : null
+  useReadyForGym(next?.plan)
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(false)
   const bigThree = usePrefs((s) => s.bigThree)

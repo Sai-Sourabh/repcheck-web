@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { api } from './index'
+import { useQueryClient } from '@tanstack/react-query'
+import { lastSets } from '../lib/lastSets'
 import { focusOf } from './splits'
 import { nextTarget } from './progression'
 import { useDraft } from '../store'
@@ -8,11 +9,12 @@ import { setLine, useFlag } from '../components/Flag'
 /** Starts a workout from a plan day, pre-filling each set with last time's weight and the plan's rep target. */
 export function useStartFromDay() {
   const start = useDraft((s) => s.start)
+  const queryClient = useQueryClient()
   const [busy, setBusy] = useState(null)
   const startFromDay = async (template, day, key = day.name) => {
     setBusy(key)
     try {
-      const previous = await api.previous(day.exercises.map((e) => e.exerciseId))
+      const previous = await lastSets(queryClient, day.exercises.map((e) => e.exerciseId))
       const last = new Map(previous.map((p) => [p.exerciseId, p.sets]))
       start({
         name: day.name,
