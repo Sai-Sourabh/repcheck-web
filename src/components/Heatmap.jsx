@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { addDays, parseIso, today, weekStartOf } from '../api/math'
-import { kg, shortDate } from '../format'
+import { lifted, shortDate } from '../format'
 
 const WEEKS = 53
 const SHADES = [0, 1, 2, 3, 4].map((i) => `var(--color-heat-${i})`)
@@ -60,7 +60,7 @@ export default function Heatmap({ days, colorFor, titleFor, legend }) {
               day && (
                 <span
                   key={day.date}
-                  title={titleFor ? titleFor(day) : day.sessions ? `${shortDate(day.date)}: ${kg(day.volumeKg)} lifted` : `${shortDate(day.date)}: rest`}
+                  title={titleFor ? titleFor(day) : day.sessions ? `${shortDate(day.date)}: ${lifted(day.volumeKg)} lifted` : `${shortDate(day.date)}: rest`}
                   className="brick-in rounded-[3px]"
                   style={{ gridColumn: w + 2, gridRow: i + 2, background: colorFor ? colorFor(day) : SHADES[shade(day.volumeKg)], animationDelay: `${w * 12}ms` }}
                 />

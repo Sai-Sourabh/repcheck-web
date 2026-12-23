@@ -3,7 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api'
 import { parseIso, today } from '../api/math'
-import { dayMonth, num, shortDate } from '../format'
+import { dayMonth, num, shortDate, weight as weightText } from '../format'
+import { fromKg } from '../units'
+import { useUnit } from '../store'
+import WeightInput from '../components/WeightInput'
 import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
 import { Async, Button, DateInput, CountUp, Empty, Field, Input, Notice, PageTitle, Panel, PanelHead } from '../components/ui'
@@ -96,6 +99,7 @@ function Steps() {
 }
 
 function BodyWeight() {
+  const unit = useUnit()
   const queryClient = useQueryClient()
   const logs = useQuery({ queryKey: ['body-weight'], queryFn: () => api.listBodyWeight(180) })
   const [weight, setWeight] = useState('')
@@ -110,17 +114,17 @@ function BodyWeight() {
         {(data) => data.length < 2 ? <Empty title="Log a couple of weigh-ins to see the trend" /> : (
           <>
             <p className="px-4 pb-2 text-mute">
-              <span className="num text-4xl font-bold text-ink">{num(data.at(-1).weightKg)}</span> kg now,{' '}
-              {num(Math.abs(data.at(-1).weightKg - data[0].weightKg))} kg {data.at(-1).weightKg >= data[0].weightKg ? 'up' : 'down'} since {dayMonth(data[0].logDate)}.
+              <span className="num text-4xl font-bold text-ink">{num(fromKg(data.at(-1).weightKg))}</span> {unit} now,{' '}
+              {num(Math.abs(fromKg(data.at(-1).weightKg) - fromKg(data[0].weightKg)))} {unit} {data.at(-1).weightKg >= data[0].weightKg ? 'up' : 'down'} since {dayMonth(data[0].logDate)}.
             </p>
             <div className="h-52 px-1">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
+                <LineChart data={data.map((d) => ({ ...d, shown: fromKg(d.weightKg) }))} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
                   <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
                   <XAxis dataKey="logDate" tickFormatter={dayMonth} tick={{ fontSize: 12, fill: 'var(--color-mute)' }} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={40} />
                   <YAxis domain={['dataMin - 1', 'dataMax + 1']} tick={{ fontSize: 12, fill: 'var(--color-mute)' }} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => num(v, 0)} />
-                  <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid var(--color-line)', fontSize: 13, background: 'var(--color-panel)', color: 'var(--color-ink)' }} labelFormatter={shortDate} formatter={(v) => [`${num(v)} kg`, 'Weight']} />
-                  <Line type="monotone" dataKey="weightKg" stroke="var(--color-ink)" strokeWidth={2} dot={{ r: 2.5, fill: 'var(--color-ink)', strokeWidth: 0 }} isAnimationActive={false} />
+                  <Tooltip contentStyle={{ borderRadius: 6, border: '1px solid var(--color-line)', fontSize: 13, background: 'var(--color-panel)', color: 'var(--color-ink)' }} labelFormatter={shortDate} formatter={(_v, _n, item) => [weightText(item.payload.weightKg), 'Weight']} />
+                  <Line type="monotone" dataKey="shown" stroke="var(--color-ink)" strokeWidth={2} dot={{ r: 2.5, fill: 'var(--color-ink)', strokeWidth: 0 }} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -128,7 +132,7 @@ function BodyWeight() {
         )}
       </Async>
       <form className="flex flex-wrap items-end gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Today's weight (kg)" className="w-44"><Input required type="number" inputMode="decimal" min="20" max="400" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>
+        <Field label={`Today's weight (${unit})`} className="w-44"><WeightInput required min={unit === 'kg' ? 20 : 45} max={unit === 'kg' ? 400 : 880} step="0.1" value={weight} onChange={setWeight} /></Field>
         <Button type="submit" disabled={add.isPending}>Save weight</Button>
         {add.isError && <div className="w-full"><Notice tone="error">{add.error.message}</Notice></div>}
       </form>

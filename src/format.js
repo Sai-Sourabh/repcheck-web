@@ -1,10 +1,14 @@
 import { daysBetween, parseIso, today } from './api/math'
+import { fromKg, unitNow } from './units'
 
 /** 82.5 -> "82.5", 80 -> "80", 1234.5 -> "1,234.5" */
 export const num = (v, digits = 1) =>
   v == null ? '-' : Number(v).toLocaleString('en-US', { maximumFractionDigits: digits })
 
-export const kg = (v) => `${num(v)} kg`
+/** A load in the lifter's unit, from kg: "82.5 kg" or "182 lbs". */
+export const weight = (kg) => `${num(fromKg(kg))} ${unitNow()}`
+/** Weight moved in total. Pounds run into five figures, so those come without decimals. */
+export const lifted = (kg) => `${num(fromKg(kg), unitNow() === 'kg' ? 1 : 0)} ${unitNow()}`
 
 /** 0.5-step set counts: 12 -> "12", 12.5 -> "12.5" */
 export const sets = (v) => num(v, 1)
@@ -29,7 +33,7 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${rules.select(n) === 
 
 /** "100 × 8", or "100 × 8 (6 clean)" when form broke before the end. */
 export function setText(set) {
-  const load = Number(set.weightKg) > 0 ? num(set.weightKg) : 'BW'
+  const load = Number(set.weightKg) > 0 ? num(fromKg(set.weightKg)) : 'BW'
   const hold = Number(set.holdSeconds) > 0 ? `, ${set.holdSeconds}s hold` : ''
   const base = `${load} × ${set.reps}${hold}`
   return set.cleanReps != null && set.cleanReps < set.reps ? `${base} (${set.cleanReps} clean)` : base

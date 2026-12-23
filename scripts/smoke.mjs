@@ -50,6 +50,18 @@ try {
     await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click()
     await p.getByRole('status').filter({ hasText: /\w/ }).first().waitFor({ timeout: 3000 })
   })
+  await run('switches to pounds and logs a set', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
+    await p.getByRole('radio', { name: 'Lbs' }).click(); await p.getByRole('radio', { name: '10 lbs' }).click()
+    await p.getByRole('button', { name: 'Close settings' }).click()
+    await p.getByText(/lbs ×/).first().waitFor({ timeout: 3000 })
+    await p.getByRole('button', { name: /^Start / }).first().click(); await p.waitForURL('**/log', { timeout: 4000 })
+    const weight = p.getByLabel('Set 1 weight in lbs').first()
+    await weight.fill('137.5'); await p.getByLabel('Set 1 reps', { exact: true }).first().fill('8')
+    await p.getByRole('button', { name: 'Mark set 1 done' }).first().click()
+    if (await weight.inputValue() !== '137.5') throw new Error('the weight changed after ticking')
+    await p.getByText('1,100 lbs').first().waitFor({ timeout: 3000 })
+  })
   await run('edits the big three', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('button', { name: 'Edit', exact: true }).click()
     await p.getByRole('dialog').locator('[aria-haspopup=listbox]').nth(1).click()

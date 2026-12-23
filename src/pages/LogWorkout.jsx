@@ -6,16 +6,18 @@ import { useStartFromDay } from '../api/startDay'
 import { nextTarget } from '../api/progression'
 import { sinceBest } from '../api/trend'
 import { setLine, useFlag } from '../components/Flag'
-import { delta, effectiveReps, judgeTopV3, setScore, today, toppedOut, topSetOf, weightKey } from '../api/math'
+import { delta, effectiveReps, judgeTopV4, setScore, today, toppedOut, topSetOf, weightKey } from '../api/math'
 import { canUnilateral, gripName, gripsFor, gripsToday, isUnilateral, lastByVariant, sidesOf, variantKey, variantLabel } from '../api/variants'
 import AutoregTag from '../components/AutoregTag'
 import { ask } from '../components/Confirm'
 import PickSheet from '../components/PickSheet'
 import { ROW, ROWS } from '../components/rows'
 import { HOLD_EXERCISES } from '../api/catalog'
-import { ago, clock, kg, plural, setText, titleCase } from '../format'
+import { ago, clock, lifted, plural, setText, titleCase } from '../format'
 import { useLastSets } from '../lib/lastSets'
-import { useDraft, usePrefs } from '../store'
+import { useDraft, usePrefs, useUnit } from '../store'
+import { stepKg } from '../units'
+import WeightInput from '../components/WeightInput'
 import { useBuilder } from '../lib/useBuilder'
 import ExercisePicker, { useExercises } from '../components/ExercisePicker'
 import { Async, Button, DateInput, Delta, Empty, Icon, Input, ListHead, Notice, PageTitle, Panel, PrBadge, Select } from '../components/ui'
@@ -87,15 +89,15 @@ function StartScreen() {
 
 // ---------------------------------------------------------- active session
 
-/** Weighted lifts: like-for-like top set (judgeTopV3). Bodyweight: clean reps x hold, as before. */
-function liveDelta(previous, doneSets, before, best) {
+/** Weighted lifts: like-for-like top set (judgeTopV4). Bodyweight: clean reps x hold, as before. */
+function liveDelta(previous, doneSets, before, best, equipment) {
   const d = delta(before, best)
   const nowTop = topSetOf(doneSets.map((s) => ({ weightKg: weightOf(s), reps: cleanOf(s) })))
   const lastSets = previous.sets.map((s) => ({ weightKg: s.weightKg, reps: effectiveReps(s.reps, s.cleanReps) }))
   const lastTop = topSetOf(lastSets)
   if (!nowTop || nowTop.weightKg <= 0 || !lastTop || lastTop.weightKg <= 0) return d
   const repsAtWeight = new Map((previous.topSets || []).map((t) => [weightKey(t.weightKg), t.reps]))
-  return { ...d, direction: judgeTopV3(lastTop, nowTop, repsAtWeight, toppedOut(lastSets)) }
+  return { ...d, direction: judgeTopV4(lastTop, nowTop, repsAtWeight, toppedOut(lastSets), stepKg(lastTop.weightKg, equipment)) }
 }
 
 /** Lighter top set than last time but more reps: the lifter adjusted to the day. */
@@ -108,6 +110,8 @@ function wentLighterForMore(previous, doneSets) {
 function ExerciseBlock({ entry, exercise, previous }) {
   const { updateSet, updateExercise, addSet, removeSet, removeExercise, startRest } = useDraft.getState()
   const restSeconds = usePrefs((s) => s.restSeconds)
+  const unit = useUnit()
+  const Unit = titleCase(unit.toUpperCase())
   const bw = isBodyweight(exercise)
   const showHold = holdShown(entry, exercise)
   const counted = (set) => (showHold ? set : { ...set, holdSeconds: '' })
@@ -131,10 +135,10 @@ function ExerciseBlock({ entry, exercise, previous }) {
     const before = own ? Math.max(0, ...own.sets.map((s) => setScore(s.weightKg, effectiveReps(s.reps, s.cleanReps), s.holdSeconds))) : null
     return {
       key, ...v, own, guide,
-      live: own && best > 0 ? liveDelta(own, doneSets, before, best) : null,
+      live: own && best > 0 ? liveDelta(own, doneSets, before, best, exercise?.equipment) : null,
       autoregulated: own && best > 0 ? wentLighterForMore(own, doneSets) : false,
       // Today's target from last time (one more rep, or more weight once every set hits the top).
-      target: own || guide ? nextTarget((own || guide).sets, { targetReps: entry.targetReps }) : null,
+      target: own || guide ? nextTarget((own || guide).sets, { equipment: exercise?.equipment }) : null,
     }
   })
   const single = lines.length === 1 && !lines[0].grip ? lines[0] : null
@@ -210,7 +214,7 @@ function ExerciseBlock({ entry, exercise, previous }) {
         : showHold ? 'grid-cols-[1.25rem_1fr_1fr_1fr_1fr_2.75rem_1.75rem] gap-x-1.5' : 'grid-cols-[1.25rem_1fr_1fr_1fr_2.75rem_1.75rem]'}`}>
         <span />
         {showGrip && <span className="text-xs font-medium text-mute">Grip</span>}
-        <span className="text-xs font-medium text-mute">{bw ? '+ Kg' : unilateral ? 'Kg / side' : 'Kg'}</span>
+        <span className="text-xs font-medium text-mute">{bw ? `+ ${Unit}` : unilateral ? `${Unit} / side` : Unit}</span>
         <span className="text-xs font-medium text-mute">{unilateral ? 'Reps / side' : 'Reps'}</span>
         {showHold && <span className="text-xs font-medium text-mute">Hold s</span>}
         <span className="text-xs font-medium text-mute">{showGrip ? 'Clean' : 'Clean reps'}</span>
@@ -228,10 +232,10 @@ function ExerciseBlock({ entry, exercise, previous }) {
                   {width ? <><span>{kind}</span><span>{width}</span></> : <span className="text-mute">Grip</span>}
                 </button>
               )}
-              <Input type="number" inputMode="decimal" min="0" step="0.5" value={set.weightKg} placeholder={aimFor(index)?.weightKg > 0 ? String(aimFor(index).weightKg) : bw ? 'BW' : undefined}
-                aria-label={bw ? `Set ${index + 1} extra weight in kg, empty for bodyweight` : `Set ${index + 1} weight in kg`}
+              <WeightInput value={set.weightKg} placeholder={aimFor(index)?.weightKg > 0 ? aimFor(index).weightKg : bw ? 'BW' : undefined}
+                aria-label={bw ? `Set ${index + 1} extra weight in ${unit}, empty for bodyweight` : `Set ${index + 1} weight in ${unit}`}
                 className={`!px-2 ${tone}`}
-                onChange={(e) => updateSet(entry.exerciseId, index, { weightKg: e.target.value })} />
+                onChange={(weightKg) => updateSet(entry.exerciseId, index, { weightKg })} />
               <Input type="number" inputMode="numeric" min="1" step="1" value={set.reps} placeholder={aimFor(index) ? String(aimFor(index).reps) : undefined} aria-label={`Set ${index + 1} reps`}
                 className={`!px-2 ${tone}`}
                 onChange={(e) => updateSet(entry.exerciseId, index, { reps: e.target.value })} />
@@ -261,9 +265,9 @@ function ExerciseBlock({ entry, exercise, previous }) {
         {entry.sets.some((s) => formBroke(s, bw))
           ? 'Only clean reps count toward your arrow and PRs. All reps still count as volume.'
           : showHold && bw
-            ? 'Leave Kg empty for bodyweight. Hold is seconds at the top of each rep; for a plank, 1 rep and the full time.'
+            ? `Leave ${Unit} empty for bodyweight. Hold is seconds at the top of each rep; for a plank, 1 rep and the full time.`
             : bw
-              ? 'Leave Kg empty for bodyweight, or put the extra plates you hold.'
+              ? `Leave ${Unit} empty for bodyweight, or put the extra plates you hold.`
               : 'Form broke before the last rep? Put the last good rep under Clean reps.'}
       </p>
       <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3">
@@ -333,6 +337,7 @@ function RestBar() {
 }
 
 function ActiveWorkout({ onFinished }) {
+  useUnit()
   const draft = useDraft()
   const queryClient = useQueryClient()
   const exercises = useExercises()
@@ -401,7 +406,7 @@ function ActiveWorkout({ onFinished }) {
             className="num !h-12 !border-transparent !bg-transparent !px-0 !text-3xl font-bold hover:!border-line focus:!border-plate focus:!bg-field focus:!px-3" />
           <p className="mt-1 text-mute">
             <span className="num text-lg font-bold text-ink">{clock((now - draft.startedAt) / 1000)}</span> elapsed,{' '}
-            <span className="font-semibold text-ink">{plural(doneSets.length, 'set')}</span>, <span className="font-semibold text-ink">{kg(volume)}</span> lifted
+            <span className="font-semibold text-ink">{plural(doneSets.length, 'set')}</span>, <span className="font-semibold text-ink">{lifted(volume)}</span> lifted
             {sloppyReps > 0 && <>, <span className="font-semibold text-same">{sloppyReps} reps off form</span></>}
           </p>
         </div>
@@ -460,6 +465,7 @@ function RecordSticker({ count }) {
 const revealDelay = (i) => Math.round(70 * i - 3 * i * i > 0 ? Math.min(70 * i - 3 * i * i, 420) : 0)
 
 function Summary({ workout, onDone }) {
+  useUnit()
   const prs = workout.exercises.filter((e) => e.pr).length
   return (
     <div className="space-y-4">
@@ -467,7 +473,7 @@ function Summary({ workout, onDone }) {
         <div className="min-w-0">
           <PageTitle>Workout saved</PageTitle>
           <p className="mt-2 text-mute">
-            {kg(workout.totalVolumeKg)} lifted across {plural(new Set(workout.exercises.map((e) => e.exerciseId)).size, 'exercise')}
+            {lifted(workout.totalVolumeKg)} lifted across {plural(new Set(workout.exercises.map((e) => e.exerciseId)).size, 'exercise')}
             {prs > 0 ? `, with ${plural(prs, 'personal record')}.` : '.'}
           </p>
         </div>

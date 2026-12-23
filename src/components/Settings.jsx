@@ -7,6 +7,7 @@ import { Button, Field, Input, Notice, Panel, PanelHead } from './ui'
 import { FigureToggle } from './BodyFigure'
 import { GENDERS, useSaveGender } from '../lib/figure'
 import { useBuilder } from '../lib/useBuilder'
+import { PIN_STEPS } from '../units'
 
 export function Goals() {
   const queryClient = useQueryClient()
@@ -63,6 +64,49 @@ export function BuilderPref() {
   )
 }
 
+function Choice({ label, options, value, onChange }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-chalk p-1">
+      {options.map(([id, text]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)}
+          className={`press h-10 rounded-lg px-5 font-semibold whitespace-nowrap ${value === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{text}</button>
+      ))}
+    </div>
+  )
+}
+
+/** Kg or lbs, and how far one pin moves a machine or cable stack: it sets the next weight the app asks for. */
+export function Weights() {
+  const { unit, setUnit, pinStep, setPinStep } = usePrefs()
+  const usual = PIN_STEPS[unit]
+  const [custom, setCustom] = useState(!usual.includes(pinStep))
+  const [typed, setTyped] = useState(null)
+  const type = (text) => {
+    setTyped(text)
+    const step = Number(text)
+    if (step > 0 && step <= 100) setPinStep(step)
+  }
+  return (
+    <Panel>
+      <PanelHead title="Weights" hint="Saved on this device. Changing the unit converts what you have logged." />
+      <div className="space-y-4 px-4 pb-4">
+        <Choice label="Unit" options={[['kg', 'Kg'], ['lbs', 'Lbs']]} value={unit} onChange={(id) => { setTyped(null); setUnit(id) }} />
+        <div>
+          <p className="font-medium">One pin on machines and cables</p>
+          <p className="mb-2 text-sm text-mute">How much the next weight goes up by.</p>
+          <Choice label="One pin on machines and cables" options={[...usual.map((s) => [s, `${s} ${unit}`]), ['custom', 'Custom']]} value={custom ? 'custom' : pinStep}
+            onChange={(id) => { setTyped(null); setCustom(id === 'custom'); if (id !== 'custom') setPinStep(id) }} />
+          {custom && (
+            <Field label={`Your pin step (${unit})`} className="mt-3 w-40">
+              <Input type="number" inputMode="decimal" min="0.5" max="100" step="0.5" value={typed ?? pinStep} onChange={(e) => type(e.target.value)} onBlur={() => setTyped(null)} />
+            </Field>
+          )}
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 export function Appearance() {
   const mode = useColorMode()
   const setColorMode = usePrefs((s) => s.setColorMode)
@@ -71,12 +115,7 @@ export function Appearance() {
     <Panel>
       <PanelHead title="Appearance" hint="Dark or light. Saved on this device." />
       <div className="px-4 pb-4">
-        <div role="radiogroup" aria-label="Appearance" className="inline-grid grid-cols-2 gap-1 rounded-xl bg-chalk p-1">
-          {[['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setColorMode(id)}
-              className={`press h-10 rounded-lg px-6 font-semibold ${mode === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
-          ))}
-        </div>
+        <Choice label="Appearance" options={[['dark', 'Dark'], ['light', 'Light']]} value={mode} onChange={setColorMode} />
         <Switch className="mt-4" title="Set flag" hint={'"Clean good reps only." pops up when each set starts.'} checked={flags !== false} onChange={setFlags} />
       </div>
     </Panel>

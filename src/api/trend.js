@@ -1,5 +1,6 @@
 // Plain-language trends for the home page: no 1RM, just weight x reps and what changed.
-import { num } from '../format'
+import { num, weight } from '../format'
+import { fromKg, unitNow } from '../units'
 
 // Home page lifts. The first name the lifter has logged wins, so a bench day on
 // dumbbells still shows up when there is no barbell bench yet.
@@ -22,16 +23,16 @@ export function pickLift(lifts, group) {
 
 /** "80 kg × 6", or "BW × 12" for a bodyweight set. */
 export function setLabel(point) {
-  return point.bestWeightKg > 0 ? `${num(point.bestWeightKg)} kg × ${point.bestReps}` : `BW × ${point.bestReps}`
+  return point.bestWeightKg > 0 ? `${weight(point.bestWeightKg)} × ${point.bestReps}` : `BW × ${point.bestReps}`
 }
 
-/** What changed since the session before, in kg first and reps when the weight is the same. */
+/** What changed since the session before, in weight first and reps when the weight is the same. */
 export function changeText(latest, previous) {
   if (!previous) return 'First time logged'
-  const kgDiff = Math.round((latest.bestWeightKg - previous.bestWeightKg) * 100) / 100
+  const kgDiff = Math.round((fromKg(latest.bestWeightKg) - fromKg(previous.bestWeightKg)) * 100) / 100
   const repDiff = latest.bestReps - previous.bestReps
   const sign = (n) => (n > 0 ? '+' : '−')
-  const kgPart = kgDiff !== 0 ? `${sign(kgDiff)}${num(Math.abs(kgDiff))} kg` : ''
+  const kgPart = kgDiff !== 0 ? `${sign(kgDiff)}${num(Math.abs(kgDiff))} ${unitNow()}` : ''
   const repPart = repDiff !== 0 ? `${sign(repDiff)}${Math.abs(repDiff)} ${Math.abs(repDiff) === 1 ? 'rep' : 'reps'}` : ''
   // More weight usually means fewer reps; only mention reps alongside weight when they moved against it.
   const parts = kgPart && repPart && Math.sign(kgDiff) !== Math.sign(repDiff) ? [kgPart, repPart] : [kgPart || repPart]

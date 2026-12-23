@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { ago, num, shortDate } from '../format'
 import { today as todayIso } from '../api/math'
-import { useAuth, useDraft, usePrefs } from '../store'
+import { useAuth, useDraft, usePrefs, useUnit } from '../store'
 import Heatmap from '../components/Heatmap'
 import Barbell from '../components/Barbell'
 import { ROW, ROWS, ROW_INSIDE } from '../components/rows'
@@ -22,6 +22,7 @@ import { BAND, hoursMinutes } from '../api/sleep'
 import { useStartFromDay } from '../api/startDay'
 import { useReadyForGym } from '../lib/lastSets'
 import { useBuilder } from '../lib/useBuilder'
+import { useWatch } from '../lib/useWatch'
 
 const TONE = { UP: 'text-up', DOWN: 'text-down', HOLD: 'text-same' }
 const ARROW = { UP: '▲ ', DOWN: '▼ ', HOLD: '■ ' }
@@ -202,7 +203,7 @@ function Row({ to, label, value }) {
   )
 }
 
-function ThisWeek({ next, streaks }) {
+function ThisWeek({ next, streaks, watch }) {
   const workout = streaks?.workout
   // With a plan, the week is the plan's days; without one, the streak goal.
   const week = next?.week || (workout && { done: workout.weekProgress, target: workout.weekGoal, left: Math.max(0, workout.weekGoal - workout.weekProgress) })
@@ -218,7 +219,7 @@ function ThisWeek({ next, streaks }) {
       {streaks && (
         <div className={`mt-2 ${ROWS}`}>
           <Row to="/activity" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
-          <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />
+          {watch && <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />}
         </div>
       )}
     </>
@@ -331,6 +332,9 @@ function LegNudge() {
 
 export default function Today() {
   const user = useAuth((s) => s.user)
+  useUnit()
+  // Steps and sleep stay on Activity until a watch fills them: no empty cards here.
+  const watch = useWatch()
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
   const streaks = useQuery({ queryKey: ['streaks'], queryFn: api.streaks })
   const heatmap = useQuery({ queryKey: ['heatmap'], queryFn: () => api.heatmap(371) })
@@ -379,8 +383,8 @@ export default function Today() {
       <div className="grid items-start gap-x-4 md:grid-cols-2">
         <section className="min-w-0">
           <SectionTitle>This week</SectionTitle>
-          <ThisWeek next={next} streaks={streaks.data} />
-          <StepsToday />
+          <ThisWeek next={next} streaks={streaks.data} watch={watch} />
+          {watch && <StepsToday />}
         </section>
         <section className="min-w-0">
           <SectionTitle>Training year</SectionTitle>
@@ -388,8 +392,10 @@ export default function Today() {
             <p className="px-4 text-sm text-mute">One square per day. The stronger the blue, the more weight moved.</p>
             <Async query={heatmap}>{(data) => <Heatmap days={data} />}</Async>
           </Panel>
-          <SectionTitle>Sleep</SectionTitle>
-          <SleepCard />
+          {watch && (<>
+            <SectionTitle>Sleep</SectionTitle>
+            <SleepCard />
+          </>)}
         </section>
       </div>
 

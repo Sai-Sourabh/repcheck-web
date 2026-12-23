@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { kg, num, plural, setText, shortDate } from '../format'
+import { num, plural, setText, shortDate, weight } from '../format'
+import { fromKg } from '../units'
+import { useUnit } from '../store'
 import Blade from '../components/Blade'
 import { ROW, ROWS } from '../components/rows'
 import { ask } from '../components/Confirm'
@@ -35,7 +37,7 @@ function Detail({ id }) {
                     {sinceBest(e) && <span className={`block text-sm font-medium ${e.deltaDirection === 'HOLD' ? 'text-same' : 'text-mute'}`}>{sinceBest(e)}</span>}
                     {e.bestOneRm > 0 && (
                       <span className="block text-sm text-mute">
-                        Est. 1RM {kg(e.bestOneRm)}{e.formPct != null && e.formPct < 100 ? `, form held for ${Math.round(e.formPct)}% of reps` : ''}
+                        Est. 1RM {weight(e.bestOneRm)}{e.formPct != null && e.formPct < 100 ? `, form held for ${Math.round(e.formPct)}% of reps` : ''}
                       </span>
                     )}
                   </span>
@@ -57,6 +59,7 @@ function Detail({ id }) {
 }
 
 export default function History() {
+  const unit = useUnit()
   const [open, setOpen] = useState(null)
   const pages = useInfiniteQuery({
     queryKey: ['workouts'],
@@ -95,7 +98,7 @@ export default function History() {
                   <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{w.name || 'Workout'}</span>
                   <span className="sr-only">{shortDate(w.sessionDate)}. </span>
                   <span className="num mt-0.5 block truncate text-[13px] text-mute">
-                    {plural(w.setCount, 'set')} · {num(w.totalVolumeKg, 0)} kg{w.durationMinutes ? ` · ${duration(w.durationMinutes)}` : ''}
+                    {plural(w.setCount, 'set')} · {num(fromKg(w.totalVolumeKg), 0)} {unit}{w.durationMinutes ? ` · ${duration(w.durationMinutes)}` : ''}
                   </span>
                   {liftedLike(w.totalVolumeKg) && (
                     <span className="mt-0.5 block truncate text-[12px] text-mute">

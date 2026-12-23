@@ -9,7 +9,9 @@ import { api } from '../api'
 import { nextUp } from '../api/nextUp'
 import { plannedRest } from '../api/muscleParts'
 import { addDays, today, weekStartOf } from '../api/math'
-import { dayMonth, kg, num, sets as fmtSets, shortDate, titleCase } from '../format'
+import { dayMonth, lifted, num, sets as fmtSets, shortDate, titleCase, weight } from '../format'
+import { fromKg } from '../units'
+import { useUnit } from '../store'
 import { changeLabel, setLabel, standing } from '../api/trend'
 import { gripName, variantKey, variantLabel } from '../api/variants'
 import BodyBalance from '../components/BodyBalance'
@@ -67,6 +69,7 @@ function VolumeBar({ muscle }) {
 }
 
 function Volume() {
+  useUnit()
   const thisWeek = weekStartOf(today())
   const [week, setWeek] = useState(thisWeek)
   const volume = useQuery({ queryKey: ['volume', week], queryFn: () => api.volume(week) })
@@ -91,7 +94,7 @@ function Volume() {
           {(data) => (
             <p className="border-t border-line px-4 py-3 text-sm text-mute">
               <span className="font-semibold text-ink">{fmtSets(data.totalSets)} sets</span> and{' '}
-              <span className="font-semibold text-ink">{kg(data.totalVolumeKg)}</span> so far.{' '}
+              <span className="font-semibold text-ink">{lifted(data.totalVolumeKg)}</span> so far.{' '}
               {data.complete ? 'Targets below are for the week after.' : 'Includes what your plan still has this week.'}
             </p>
           )}
@@ -166,6 +169,7 @@ function waysOf(points) {
 }
 
 function Lifts() {
+  const unit = useUnit()
   const [params, setParams] = useSearchParams()
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
   const prs = useQuery({ queryKey: ['prs'], queryFn: api.prs })
@@ -197,12 +201,12 @@ function Lifts() {
                 )}
                 {lift && <Delta direction={(latest || lift).deltaDirection} text={standing(latest || lift)} />}
               </div>
-              {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning}</Notice></div>}
+              {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning.replace(/[\d.,]+ kg/, () => weight(lift.suggestedWeightKg))}</Notice></div>}
               <Async query={history}>
                 {(all) => {
                   const points = all.filter((p) => variantKey(p) === shown)
                   const bodyweight = !points.some((p) => p.bestWeightKg > 0)
-                  const chart = points.map((p) => ({ ...p, value: bodyweight ? p.bestReps : p.bestWeightKg }))
+                  const chart = points.map((p) => ({ ...p, value: bodyweight ? p.bestReps : fromKg(p.bestWeightKg) }))
                   return (
                   <>
                     <div className="h-64 px-1">
@@ -211,7 +215,7 @@ function Lifts() {
                           <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
                           <XAxis dataKey="sessionDate" tickFormatter={dayMonth} tick={axis} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={32} />
                           <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48}
-                            label={{ value: bodyweight ? 'reps' : 'kg', angle: -90, position: 'insideLeft', offset: 18, style: axis }} />
+                            label={{ value: bodyweight ? 'reps' : unit, angle: -90, position: 'insideLeft', offset: 18, style: axis }} />
                           <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate} formatter={(_value, _name, item) => [setLabel(item.payload), 'Top set']} />
                           <Line type="monotone" dataKey="value" stroke="var(--color-plate)" strokeWidth={2.5}
                             dot={{ r: 3, fill: 'var(--color-plate)', strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false} />

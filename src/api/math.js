@@ -111,9 +111,14 @@ export function judgeTopV3(previous, current, repsAtWeight, previousToppedOut) {
   const direction = judgeTopV2(previous, current, repsAtWeight, previousToppedOut)
   return direction === 'DOWN' && loweredAsAdvised(previous, current) ? 'SAME' : direction
 }
-function loweredAsAdvised(previous, current) {
+/** V4: the step is the lifter's own, so a stack that moves 5 kg a pin counts as one step too. stepKg: that step in kg. */
+export function judgeTopV4(previous, current, repsAtWeight, previousToppedOut, stepKg = 0) {
+  const direction = judgeTopV2(previous, current, repsAtWeight, previousToppedOut)
+  return direction === 'DOWN' && loweredAsAdvised(previous, current, stepKg) ? 'SAME' : direction
+}
+function loweredAsAdvised(previous, current, stepKg = 0) {
   const drop = grams(previous.weightKg) - grams(current.weightKg)
-  return previous.reps < LOW && current.reps >= LOW && drop > 0 && drop <= grams(weightStep(previous.weightKg))
+  return previous.reps < LOW && current.reps >= LOW && drop > 0 && drop <= grams(Math.max(stepKg, weightStep(previous.weightKg)))
 }
 
 // ---- form check: only clean reps count toward 1RM, arrows and PRs

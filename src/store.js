@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { DEMO, DEMO_DRAFT_KEY } from './api/mode'
+import { DEFAULT_PIN_STEP, convertPinStep, setUnits } from './units'
 
 export const useAuth = create(
   persist(
@@ -81,6 +82,10 @@ export const usePrefs = create(
       setGymKit: (gymKit) => set({ gymKit }),
       builder: null, // Build a workout: null is on until the first plan is saved, true/false is the lifter's choice
       setBuilder: (builder) => set({ builder }),
+      unit: 'kg', // 'kg' | 'lbs', only how weights are shown and typed; they are saved in kg
+      setUnit: (unit) => set((s) => (unit === s.unit ? s : { unit, pinStep: convertPinStep(s.pinStep, unit) })),
+      pinStep: DEFAULT_PIN_STEP, // one pin on a machine or cable stack, in that unit
+      setPinStep: (pinStep) => set({ pinStep }),
       setFlags: (flags) => set({ flags }),
       setRestSeconds: (restSeconds) => set({ restSeconds }),
       setTheme: (theme) => set({ theme }),
@@ -89,3 +94,8 @@ export const usePrefs = create(
     { name: 'repcheck-prefs' },
   ),
 )
+
+// The plain formatting functions follow the setting. Pages that show weights read it with useUnit, so they redraw.
+setUnits(usePrefs.getState())
+usePrefs.subscribe(setUnits)
+export const useUnit = () => usePrefs((s) => s.unit)

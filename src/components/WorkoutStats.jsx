@@ -1,5 +1,6 @@
 import { num } from '../format'
 import { liftedLike } from '../api/liftedLike'
+import { fromKg, unitNow } from '../units'
 
 // Sets, weight moved and time for one workout: three numbers, no boxes.
 // Hierarchy comes from size and opacity alone; the unit sits small beside its number.
@@ -15,11 +16,12 @@ function Stat({ value, unit, label, children }) {
 }
 
 export default function WorkoutStats({ sets, volumeKg, minutes, best = false }) {
-  const tonnes = volumeKg >= 10000
+  // Past 10 tonnes: tonnes, or thousands of pounds.
+  const big = volumeKg >= 10000, moved = fromKg(volumeKg), lbs = unitNow() === 'lbs'
   return (
     <span className={`mt-3 grid ${minutes ? 'grid-cols-[minmax(0,.75fr)_minmax(0,1.45fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,.75fr)_minmax(0,2fr)]'}`}>
       <Stat value={num(sets, 0)} label={sets === 1 ? 'set' : 'sets'} />
-      <Stat value={tonnes ? num(volumeKg / 1000, 1) : num(volumeKg, 0)} unit={tonnes ? 't' : 'kg'}>
+      <Stat value={big ? num(moved / 1000, 1) : num(moved, 0)} unit={big ? (lbs ? 'k lbs' : 't') : unitNow()}>
         {/* what that weight looks like; your biggest session in the list gets a green dot */}
         {best && <span className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-up align-middle" aria-label="Most volume" />}
         {liftedLike(volumeKg) || 'lifted'}
