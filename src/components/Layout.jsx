@@ -1,6 +1,6 @@
 import Wordmark from './Wordmark'
 import { ask } from './Confirm'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { DEMO, LIVE, leaveDemo } from '../api'
 import { resetDemo } from '../api/demo'
@@ -33,6 +33,8 @@ export function Logo() {
 export default function Layout({ children }) {
   const queryClient = useQueryClient()
   const draftActive = useDraft((s) => s.active)
+  // A running workout has its own header, with Finish in it.
+  const training = useLocation().pathname === '/log' && draftActive
   useHealthAutoSync()
 
   const reset = async () => {
@@ -54,10 +56,10 @@ export default function Layout({ children }) {
         </div>
       )}
 
-      <header className={`mx-auto flex w-full max-w-5xl items-center justify-between px-4 ${DEMO ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'} md:px-8 md:pt-[calc(env(safe-area-inset-top)+24px)]`}>
+      {!training && <header className={`mx-auto flex w-full max-w-5xl items-center justify-between px-4 ${DEMO ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'} md:px-8 md:pt-[calc(env(safe-area-inset-top)+24px)]`}>
         <Logo />
         <SettingsDrawer />
-      </header>
+      </header>}
 
       <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-32 md:px-8 md:pt-6"><UpdateBanner />{children}</main>
 
