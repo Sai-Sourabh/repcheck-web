@@ -9,6 +9,7 @@ import { fromKg } from '../units'
 import { useWatch } from '../lib/useWatch'
 import { usePrefs, useUnit } from '../store'
 import PickSheet from '../components/PickSheet'
+import { ROWS, ROW_INSIDE } from '../components/rows'
 import WeightInput from '../components/WeightInput'
 import { SleepPanel } from './Sleep'
 import StepBuddy from '../components/StepBuddy'
@@ -155,11 +156,11 @@ function BigThree() {
       <Async query={lifts}>
         {(data) => (
           <>
-            <div className="divide-y divide-line border-t border-line">
+            <div className={`px-3 pb-3 ${ROWS}`}>
               {BIG_THREE.map((group) => {
                 const chosen = bigThree?.[group.key], lift = liftFor(data, group, chosen)
                 return (
-                  <button key={group.key} type="button" disabled={!data.length} onClick={() => setOpen(group)} className="press flex min-h-14 w-full items-center justify-between gap-3 py-2 pr-3 pl-4 text-left">
+                  <button key={group.key} type="button" disabled={!data.length} onClick={() => setOpen(group)} className={`press flex min-h-14 w-full items-center justify-between gap-3 py-2 pr-2.5 pl-3.5 text-left ${ROW_INSIDE}`}>
                     <span className="min-w-0 font-medium">{chosen && lift ? lift.exerciseName : group.title}</span>
                     <span className="num flex shrink-0 items-center gap-1.5 text-mute">{lift ? setLabel(recentPoints(lift).at(-1)) : 'Not logged yet'}
                       {data.length > 0 && <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
