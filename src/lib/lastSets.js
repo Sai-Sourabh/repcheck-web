@@ -1,6 +1,9 @@
 import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 
+// The list only changes with a release, or when you add your own (which refreshes it).
+export const EXERCISES_STALE = 24 * 60 * 60_000
+
 // On a signal this weak, start from the sets saved on the phone.
 const WAIT_MS = 4000
 
@@ -34,5 +37,5 @@ export function useLastSets(ids) {
 export function useReadyForGym(plan) {
   const ids = [...new Set((plan?.days || []).flatMap((d) => d.exercises.map((e) => e.exerciseId)))].sort()
   useQuery({ queryKey: ['previous', ids.join(',')], queryFn: () => api.previous(ids), enabled: ids.length > 0 })
-  useQuery({ queryKey: ['exercises'], queryFn: api.listExercises, staleTime: 5 * 60_000 })
+  useQuery({ queryKey: ['exercises'], queryFn: api.listExercises, staleTime: EXERCISES_STALE })
 }

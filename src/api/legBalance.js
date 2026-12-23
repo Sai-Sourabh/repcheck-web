@@ -19,18 +19,23 @@ export function upperLower(volume) {
   }
 }
 
+/** Sets per muscle group, from a line in the workout list or from a whole workout. */
+function muscleSets(workout) {
+  if (workout?.setsByMuscle) return Object.entries(workout.setsByMuscle)
+  return (workout?.exercises || []).map((block) => [block.muscleGroup, block.sets?.length || 0])
+}
+
 /** A workout counts as a leg day when most of its sets hit quads, hamstrings, glutes or calves. */
 export function isLegDay(workout) {
   let lower = 0, all = 0
-  for (const block of workout?.exercises || []) {
-    const n = block.sets?.length || 0
+  for (const [muscle, n] of muscleSets(workout)) {
     all += n
-    if (LOWER.has(block.muscleGroup)) lower += n
+    if (LOWER.has(muscle)) lower += n
   }
   return all > 0 && lower * 2 > all
 }
 
-/** Leg days in the week starting weekStart (Monday), from workout details. */
+/** Leg days in the week starting weekStart (Monday). */
 export function legDaysIn(workouts, weekStart) {
   const end = addDays(weekStart, 6)
   return workouts.filter((w) => w && w.sessionDate >= weekStart && w.sessionDate <= end && isLegDay(w)).length
@@ -82,7 +87,7 @@ export function setsIn(workouts, weekStart) {
   const sets = emptyHalves()
   for (const w of workouts || []) {
     if (!w || w.sessionDate < weekStart || w.sessionDate > end) continue
-    for (const block of w.exercises || []) sets[halfOf(block.muscleGroup)] += block.sets?.length || 0
+    for (const [muscle, n] of muscleSets(w)) sets[halfOf(muscle)] += n
   }
   return sets
 }

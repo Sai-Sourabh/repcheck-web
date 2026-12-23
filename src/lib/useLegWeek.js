@@ -10,10 +10,12 @@ export function useLegWeek() {
   const date = today()
   const { thisWeek, lastWeek } = thisAndLastWeek(date)
   const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 60) })
-  const ids = (recent.data?.items || []).filter((w) => w.sessionDate >= lastWeek).map((w) => w.id)
+  const listed = (recent.data?.items || []).filter((w) => w.sessionDate >= lastWeek)
+  // Only for a list from a server that doesn't count sets per muscle yet.
+  const ids = listed.filter((w) => !w.setsByMuscle).map((w) => w.id)
   const details = useQueries({ queries: ids.map((id) => ({ queryKey: ['workout', id], queryFn: () => api.getWorkout(id), staleTime: 5 * 60 * 1000 })) })
   const ready = recent.isSuccess && details.every((d) => d.isSuccess)
-  const workouts = details.map((d) => d.data).filter(Boolean)
+  const workouts = [...listed.filter((w) => w.setsByMuscle), ...details.map((d) => d.data).filter(Boolean)]
   return {
     ready, goal, date,
     thisWeek: legDaysIn(workouts, thisWeek),

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import { EXERCISES_STALE } from '../lib/lastSets'
 import { MUSCLES } from '../api/math'
 import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
 import { EQUIPMENT, equipmentLabel } from '../api/catalog'
@@ -11,7 +12,7 @@ import { ROWS, ROW_INSIDE } from './rows'
 const CATEGORY = { CHEST: 'PUSH', SHOULDERS: 'PUSH', TRICEPS: 'PUSH', BACK: 'PULL', BICEPS: 'PULL', QUADS: 'LEGS', HAMSTRINGS: 'LEGS', GLUTES: 'LEGS', CALVES: 'LEGS', ABS: 'CORE' }
 const FOCUS = 'focus'
 
-export const useExercises = () => useQuery({ queryKey: ['exercises'], queryFn: api.listExercises, staleTime: 300_000 })
+export const useExercises = () => useQuery({ queryKey: ['exercises'], queryFn: api.listExercises, staleTime: EXERCISES_STALE })
 
 /**
  * Exercise picker.

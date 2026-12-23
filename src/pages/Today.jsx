@@ -257,7 +257,7 @@ function StepsToday() {
 const clockTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 function SleepCard() {
-  const sleep = useQuery({ queryKey: ['sleep'], queryFn: () => api.sleep(371) })
+  const sleep = useQuery({ queryKey: ['sleep', 'recent'], queryFn: () => api.sleep(60) })
   const nights = (sleep.data || []).filter((n) => n.band)
   if (sleep.isPending) return null
   if (!nights.length) {

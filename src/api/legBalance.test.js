@@ -14,6 +14,14 @@ describe('legBalance', () => {
   it('handles no data', () => {
     expect(upperLower(null)).toMatchObject({ upperPct: 0, lowerPct: 0, total: 0 })
   })
+  it('reads a line of the workout list the same as the whole workout', () => {
+    const whole = { sessionDate: '2026-12-21', exercises: [block('QUADS', 6), block('CHEST', 2), block('QUADS', 1)] }
+    const line = { sessionDate: '2026-12-21', setsByMuscle: { QUADS: 7, CHEST: 2 } }
+    expect(isLegDay(line)).toBe(isLegDay(whole))
+    expect(legDaysIn([line], '2026-12-21')).toBe(1)
+    expect(setsIn([line], '2026-12-21')).toEqual(setsIn([whole], '2026-12-21'))
+    expect(isLegDay({ setsByMuscle: {} })).toBe(false)
+  })
   it('counts a workout as a leg day when most sets are lower body', () => {
     expect(isLegDay({ exercises: [block('QUADS', 6), block('ABS', 3)] })).toBe(true)
     expect(isLegDay({ exercises: [block('QUADS', 3), block('CHEST', 6)] })).toBe(false)

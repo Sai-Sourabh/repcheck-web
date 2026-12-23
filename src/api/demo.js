@@ -374,7 +374,7 @@ export const demoApi = {
   }),
   listWorkouts: (page = 0, size = 20) => later(() => {
     const all = sortedSessions().reverse()
-    const chains = [...histories().values()].flat()
+    const chains = [...histories().values()].flat(), exercises = exerciseMap()
     const items = all.slice(page * size, page * size + size).map((s) => {
       const rows = chains.filter((r) => r.sessionId === s.id)
       return {
@@ -382,6 +382,7 @@ export const demoApi = {
         totalVolumeKg: sessionVolume(s), exerciseCount: new Set(s.sets.map((x) => x.exerciseId)).size,
         setCount: s.sets.length, upCount: rows.filter((r) => r.deltaDirection === 'UP').length,
         downCount: rows.filter((r) => r.deltaDirection === 'DOWN').length, prCount: rows.filter((r) => r.pr).length,
+        setsByMuscle: s.sets.reduce((count, x) => { const m = exercises.get(x.exerciseId)?.muscleGroup; if (m) count[m] = (count[m] || 0) + 1; return count }, {}),
       }
     })
     return { items, page, size, total: all.length }
