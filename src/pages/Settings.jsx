@@ -197,7 +197,7 @@ export default function Settings() {
       {sheet === 'steps' && <StepsGoalSheet goal={steps / 7} onClose={close} />}
       {sheet === 'gender' && <PickSheet title="Gender" options={GENDERS.map(([value, label]) => ({ value, label }))} value={user?.gender} onPick={(id) => gender.mutate(id)} onClose={close} />}
       {sheet === 'workouts' && <NumberSheet title="Workouts a week" sub="Hit it and the week counts toward your streak." start={workouts} min={1} max={14} onSave={saveWorkouts} onClose={close} />}
-      {sheet === 'legs' && <NumberSheet title="Leg days a week" sub={`Today reminds you when you are short.`} start={prefs.legDaysGoal} min={0} max={7} onSave={prefs.setLegDaysGoal} onClose={close} />}
+      {sheet === 'legs' && <NumberSheet title="Leg days a week" sub="Today reminds you when you are short." start={prefs.legDaysGoal} min={0} max={7} onSave={prefs.setLegDaysGoal} onClose={close} />}
     </Screen>
   )
 }

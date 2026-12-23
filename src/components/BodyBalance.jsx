@@ -1,78 +1,54 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { today } from '../api/math'
-import { bodyTones, upperLower, weeklyTarget } from '../api/legBalance'
-import { activePlan } from '../api/nextUp'
+import { splitVerdict, tooEarly, upperLower } from '../api/legBalance'
 import { useLegWeek } from '../lib/useLegWeek'
-import { Panel, PanelHead } from './ui'
+import { Panel } from './ui'
 import BodyFigure from './BodyFigure'
 
-function LegWeek({ label, done, goal, current }) {
-  const met = done >= goal
-  const tone = met ? 'text-up' : current ? 'text-same' : 'text-down'
-  const note = met ? 'Done' : current ? `${goal - done} to go` : `Missed ${goal - done}`
-  return (
-    <div className="rounded-xl bg-chalk p-3">
-      <p className="text-[13px] text-mute">{label}</p>
-      <p className="num text-[22px] font-bold">{done} of {goal}</p>
-      <p className={`text-[13px] font-semibold ${tone}`}>{note}</p>
-    </div>
-  )
-}
+const TEXT = { green: 'text-up', yellow: 'text-same', red: 'text-down', plain: 'text-ink' }
+const BAR = { green: 'bg-up', yellow: 'bg-same', red: 'bg-down', plain: 'bg-ink' }
 
-const TEXT = { green: 'text-up', red: 'text-down', plain: 'text-ink' }
-const BAR = { green: 'bg-up', red: 'bg-down', plain: 'bg-mute' }
+const Half = ({ pct, word, tone, className = '' }) => (
+  <span className={className}>
+    <span className={`num block text-[28px] leading-8 font-bold ${TEXT[tone]}`}>{pct}%</span>
+    <span className="text-sm text-mute">{word}</span>
+  </span>
+)
 
-function Half({ label, pct, done, target, tone }) {
-  return (
-    <div>
-      <p className={`num text-[32px] leading-none font-bold ${TEXT[tone]}`}>{pct}%</p>
-      <p className="mt-1 text-sm text-mute">{label}</p>
-      <p className="num text-sm text-mute">{done} of {target} sets this week</p>
-    </div>
-  )
-}
-
-/** Upper vs lower body over two weeks, as a turning figure, plus leg days against the weekly goal. */
+/** Upper vs lower body over the last two weeks: the turning figure, one bar, and what a good split is. */
 export default function BodyBalance() {
   const volume = useQuery({ queryKey: ['volume', today()], queryFn: () => api.volume(today()) })
-  const split = upperLower(volume.data)
   const legs = useLegWeek()
-  const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
-  const target = weeklyTarget(activePlan(plans.data || [], legs.sessions), volume.data?.muscles)
-  const ready = legs.ready && plans.isSuccess && volume.isSuccess
-  const done = legs.sets.thisWeek
-  const tones = ready ? bodyTones({ ...legs.sets, target, date: legs.date }) : { upper: 'plain', lower: 'plain' }
+  const split = upperLower(volume.data)
+  if (!volume.isSuccess || !legs.ready) return null
+  const verdict = splitVerdict(split, tooEarly(legs.sets.lastWeek, legs.date))
+  // Both halves good: one of them stays white, or the bar would be one green block.
+  const upper = verdict.upper === 'green' ? 'plain' : verdict.upper
+  const figure = (tone) => (tone === 'yellow' ? 'plain' : tone)
   return (
-    <>
-      <Panel>
-        <PanelHead title="Upper vs lower" hint="Share of sets, last 2 weeks" />
-        <div className="space-y-3 px-4 pb-4">
-          <div className="flex items-center gap-4">
-            <BodyFigure upperPct={split.upperPct} lowerPct={split.lowerPct} tones={tones} />
-            {split.total > 0 ? (
-              <div className="space-y-3.5">
-                <Half label="Upper body" pct={split.upperPct} done={done.upper} target={target.upper} tone={tones.upper} />
-                <Half label="Lower body" pct={split.lowerPct} done={done.lower} target={target.lower} tone={tones.lower} />
-              </div>
-            ) : <p className="text-sm text-mute">Log a workout to see your split.</p>}
-          </div>
-          {split.total > 0 && (
-            <div className="flex h-2 gap-0.5 overflow-hidden rounded" aria-hidden="true">
-              <span className={BAR[tones.upper]} style={{ width: `${split.upperPct}%` }} />
-              <span className={`${BAR[tones.lower]} ${tones.lower === 'plain' && tones.upper === 'plain' ? 'opacity-50' : ''}`} style={{ width: `${split.lowerPct}%` }} />
+    <Panel className="flex items-center gap-4 p-4">
+      <div className="h-[220px] w-[110px] shrink-0"><div className="origin-top-left scale-[.7333]">
+        <BodyFigure upperPct={split.upperPct} lowerPct={split.lowerPct} tones={{ upper: figure(verdict.upper), lower: figure(verdict.lower) }} />
+      </div></div>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-xl leading-6 font-bold">{verdict.title}</h2>
+        <p className="mt-1 text-sm text-mute">{split.total > 0 ? 'Your last 2 weeks' : 'Log a workout to see your split.'}</p>
+        {split.total > 0 && (
+          <>
+            <div className="mt-4 flex justify-between">
+              <Half pct={split.upperPct} word="upper" tone={upper} />
+              <Half pct={split.lowerPct} word="lower" tone={verdict.lower} className="text-right" />
             </div>
-          )}
-        </div>
-      </Panel>
-      <Panel>
-        <PanelHead title="Leg days" hint={`Goal: ${legs.goal} a week`} />
-        <div className="grid grid-cols-2 gap-2 px-4">
-          <LegWeek label="Last week" done={legs.lastWeek} goal={legs.goal} />
-          <LegWeek label="This week" done={legs.thisWeek} goal={legs.goal} current />
-        </div>
-        <p className="px-4 pt-2.5 pb-4 text-[13px] leading-snug text-mute">A workout counts as a leg day when most of its sets are quads, hamstrings, glutes or calves.</p>
-      </Panel>
-    </>
+            <div className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              <span className={`rounded-r-[2px] ${BAR[upper]}`} style={{ width: `${split.upperPct}%` }} />
+              <span className={`flex-1 rounded-l-[2px] ${verdict.lower === 'plain' ? 'bg-hint' : BAR[verdict.lower]}`} />
+            </div>
+          </>
+        )}
+        <p className="mt-4 text-sm leading-5">A good split is 60% upper and 40% lower.</p>
+        {legs.goal > 0 && <p className="mt-1 text-sm text-mute">{legs.thisWeek} of {legs.goal} leg days this week</p>}
+      </div>
+    </Panel>
   )
 }

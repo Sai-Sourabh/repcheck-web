@@ -117,6 +117,9 @@ function histories() {
   return chains
 }
 
+/** The session's top set; bodyweight has none, so its best set stands in. */
+const topFields = (r) => (r.top && r.bestWeightKg > 0 ? { weightKg: r.top.weightKg, reps: r.top.reps } : { weightKg: r.bestWeightKg, reps: r.bestReps })
+
 function dailyLoad() {
   const sessions = sortedSessions()
   if (!sessions.length) return []
@@ -431,10 +434,11 @@ export const demoApi = {
         deltaPct: latest.deltaPct, deltaDirection: latest.deltaDirection, sessionsSinceBest: latest.sessionsSinceBest, pr: latest.pr,
         formPct: latest.formPct, formWarning: warning?.message ?? null, suggestedWeightKg: warning?.suggestedWeightKg ?? null,
         trend: chain.slice(-8).map((r) => r.bestOneRm), grip: latest.grip, unilateral: latest.unilateral,
+        recent: chain.slice(-6).map((r) => ({ sessionDate: r.sessionDate, ...topFields(r), deltaDirection: r.deltaDirection })),
       }
     }).sort((a, b) => b.sessionDate.localeCompare(a.sessionDate) || a.exerciseName.localeCompare(b.exerciseName))
   }),
-  exerciseHistory: (id) => later(() => (histories().get(id) || []).map(({ metric, sessionId, exerciseId, totalSets, topWeightKg, totalReps, cleanReps, top, ...row }) => row)),
+  exerciseHistory: (id) => later(() => (histories().get(id) || []).map(({ metric, sessionId, exerciseId, totalSets, topWeightKg, totalReps, cleanReps, top, ...row }) => { const t = topFields({ ...row, top }); return { ...row, topSetWeightKg: t.weightKg, topSetReps: t.reps } })),
   volume: (date) => later(() => {
     const weekStart = weekStartOf(date || today())
     const previous = Object.fromEntries(buildWeek(addDays(weekStart, -7)).map((m) => [m.muscleGroup, m]))

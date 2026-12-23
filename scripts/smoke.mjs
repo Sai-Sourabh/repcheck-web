@@ -107,13 +107,19 @@ try {
     await p.waitForFunction(() => document.documentElement.dataset.theme === 'light')
   })
   await run('shows the upper vs lower figure on Progress', phone, async (p) => {
-    await p.goto(BASE + '/progress'); await p.getByRole('tab', { name: 'Upper/Lower' }).click()
-    await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
+    await p.goto(BASE + '/progress'); await p.getByRole('tab', { name: 'Muscles' }).click()
+    await p.getByText('A good split is 60% upper').waitFor({ timeout: 10000 })
     await p.getByRole('img', { name: /^Male figure/ }).waitFor({ timeout: 10000 })
     await p.getByRole('link', { name: 'Settings' }).click()
     await p.getByRole('radio', { name: 'Female' }).click()
     await p.getByRole('button', { name: 'Back' }).click()
     await p.getByRole('img', { name: /^Female figure/ }).waitFor({ timeout: 10000 })
+  })
+  await run('opens a lift from Progress and goes back', phone, async (p) => {
+    await p.goto(BASE + '/progress'); await p.getByRole('region', { name: 'Up', exact: true }).getByRole('link').first().click()
+    await p.getByRole('heading', { name: /^Top set, last \d sessions/ }).waitFor({ timeout: 10000 })
+    await p.getByRole('button', { name: 'Back' }).click(); await p.getByRole('tab', { name: 'History' }).click()
+    await p.getByText(/workouts logged/).waitFor({ timeout: 10000 })
   })
   await browser.close()
 } finally {

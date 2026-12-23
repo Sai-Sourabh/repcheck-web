@@ -12,7 +12,7 @@ import { liftedLike } from '../api/liftedLike'
 import { sinceBest } from '../api/trend'
 import { parseIso } from '../api/math'
 import { variantKey, variantLabel } from '../api/variants'
-import { Async, Button, Delta, Empty, Icon, Loading, Notice, PageTitle, Panel, PrBadge } from '../components/ui'
+import { Async, Button, Delta, Empty, Icon, Loading, Notice, Panel, PrBadge } from '../components/ui'
 
 const PAGE = 15
 
@@ -58,6 +58,7 @@ function Detail({ id }) {
   )
 }
 
+/** Every workout, newest first. A tab of Progress. */
 export default function History() {
   const unit = useUnit()
   const [open, setOpen] = useState(null)
@@ -73,10 +74,7 @@ export default function History() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <PageTitle>History</PageTitle>
-        <p className="mt-2 text-mute">{total ? `${plural(total, 'workout')} logged. Tap one to see every set.` : 'Every workout you finish lands here.'}</p>
-      </div>
+      <p className="text-mute">{total ? `${plural(total, 'workout')} logged. Tap one for its sets.` : 'Every workout you finish lands here.'}</p>
       {pages.isPending && <Panel><Loading /></Panel>}
       {pages.isError && <Panel className="p-4"><Notice tone="error">{pages.error.message}</Notice></Panel>}
       {pages.isSuccess && items.length === 0 && (

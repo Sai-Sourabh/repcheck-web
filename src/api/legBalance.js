@@ -62,24 +62,10 @@ export const thisAndLastWeek = (date) => {
   return { thisWeek, lastWeek: addDays(thisWeek, -7) }
 }
 
-// ---- colour of each half of the body figure
-
-/** A half is behind when it got under this share of the work the other half got, each against its own target. */
-export const EVEN_ENOUGH = 0.6
+// ---- the split, and the colour of each half of the body figure
 
 const emptyHalves = () => ({ upper: 0, lower: 0 })
 const halfOf = (muscle) => (LOWER.has(muscle) ? 'lower' : 'upper')
-
-/** Sets a week each half should get: what the plan holds, or the growth minimums for a half the plan leaves out. */
-export function weeklyTarget(plan, muscles) {
-  const target = emptyHalves()
-  for (const day of (plan?.days || []).slice(0, 7)) {
-    for (const e of day.exercises || []) if (e.muscleGroup) target[halfOf(e.muscleGroup)] += e.targetSets || 3
-  }
-  const minimum = emptyHalves()
-  for (const m of muscles || []) minimum[halfOf(m.muscleGroup)] += m.mev || 0
-  return { upper: target.upper || minimum.upper, lower: target.lower || minimum.lower }
-}
 
 /** Logged sets per half in the week starting weekStart. */
 export function setsIn(workouts, weekStart) {
@@ -93,18 +79,18 @@ export function setsIn(workouts, weekStart) {
 }
 
 /**
- * Tone of each half: 'green' once all its sets for the week are in, 'red' when it is clearly behind the
- * other half over last week and this week, else 'plain' (the figure's natural muscle colour).
+ * How the split looks next to 60% upper, 40% lower. Green from 55 to 67% upper, then a yellow edge, then red.
+ * upper, lower: tone of each half. early: too little logged to call it.
  */
-export function bodyTones({ thisWeek, lastWeek, target, date }) {
-  // Nothing logged last week: give the new week until Thursday before calling anything uneven.
-  const judge = lastWeek.upper + lastWeek.lower > 0 || weekday(date) >= 4
-  const share = (half) => (target[half] > 0 ? (thisWeek[half] + lastWeek[half]) / target[half] : null)
-  const tone = (half, other) => {
-    if (target[half] > 0 && thisWeek[half] >= target[half]) return 'green'
-    const mine = share(half), theirs = share(other)
-    if (judge && mine !== null && theirs > 0 && mine < theirs * EVEN_ENOUGH) return 'red'
-    return 'plain'
-  }
-  return { upper: tone('upper', 'lower'), lower: tone('lower', 'upper') }
+export function splitVerdict({ upperPct, total }, early = false) {
+  if (!total) return { title: 'No sets yet', upper: 'plain', lower: 'plain' }
+  if (early) return { title: 'Too early to tell', upper: 'plain', lower: 'plain' }
+  if (upperPct > 72) return { title: 'Legs need more sets', upper: 'plain', lower: 'red' }
+  if (upperPct > 67) return { title: 'Legs are a bit short', upper: 'plain', lower: 'yellow' }
+  if (upperPct < 45) return { title: 'Upper body needs more sets', upper: 'red', lower: 'plain' }
+  if (upperPct < 55) return { title: 'Upper body is a bit short', upper: 'yellow', lower: 'plain' }
+  return { title: 'A good split', upper: 'green', lower: 'green' }
 }
+
+/** Nothing logged last week: the new week gets until Thursday before the split is called uneven. */
+export const tooEarly = (lastWeek, date) => lastWeek.upper + lastWeek.lower === 0 && weekday(date) < 4

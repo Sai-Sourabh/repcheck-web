@@ -12,12 +12,12 @@ import { useApplyTheme } from './components/ThemePicker'
 import Auth from './pages/Auth'
 import Today from './pages/Today'
 import LogWorkout from './pages/LogWorkout'
-import History from './pages/History'
 import Plans from './pages/Plans'
 import { Loading } from './components/ui'
 
 // Chart-heavy pages load on demand to keep the first paint light.
 const Progress = lazyPage(() => import('./pages/Progress'))
+const Lift = lazyPage(() => import('./pages/Lift'))
 const Activity = lazyPage(() => import('./pages/Activity'))
 const Admin = lazyPage(() => import('./pages/Admin'))
 const BuildWorkout = lazyPage(() => import('./pages/BuildWorkout'))
@@ -63,8 +63,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Safe><Today /></Safe>} />
         <Route path="/log" element={<Safe><LogWorkout /></Safe>} />
-        <Route path="/history" element={<Safe><History /></Safe>} />
+        <Route path="/history" element={<Navigate to="/progress?tab=history" replace />} />
         <Route path="/progress" element={<Safe><Progress /></Safe>} />
+        <Route path="/progress/lift/:id" element={<Safe><Lift /></Safe>} />
         <Route path="/plans" element={<Safe><Plans /></Safe>} />
         <Route path="/activity" element={<Safe><Activity /></Safe>} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,30 +1,22 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import {
-  CartesianGrid, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart,
-  ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts'
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { api } from '../api'
+import { groupLifts } from '../api/liftProgress'
 import { nextUp } from '../api/nextUp'
 import { plannedRest } from '../api/muscleParts'
 import { addDays, today, weekStartOf } from '../api/math'
-import { dayMonth, lifted, num, sets as fmtSets, shortDate, titleCase, weight } from '../format'
-import { fromKg } from '../units'
+import { dayMonth, lifted, num, sets as fmtSets, titleCase } from '../format'
 import { useUnit } from '../store'
-import { changeLabel, setLabel, standing } from '../api/trend'
-import { gripName, variantKey, variantLabel } from '../api/variants'
+import { setLabel } from '../api/trend'
+import { variantLabel } from '../api/variants'
 import BodyBalance from '../components/BodyBalance'
+import { Spark } from '../components/LiftGraph'
 import { ROW, ROWS } from '../components/rows'
-import { Async, Button, Delta, Empty, ListHead, Notice, PageTitle, Panel, PanelHead, Segmented, Select } from '../components/ui'
+import { Async, Button, Empty, PageTitle, Panel, PanelHead } from '../components/ui'
+import History from './History'
 
-const TABS = [
-  { value: 'volume', label: 'Volume' },
-  { value: 'lifts', label: 'Lifts' },
-  { value: 'balance', label: 'Balance' },
-  { value: 'body', label: 'Upper/Lower' },
-]
-const axis = { fontSize: 12, fill: 'var(--color-mute)' }
 const tooltipStyle = { borderRadius: 6, border: '1px solid var(--color-line)', fontSize: 13, boxShadow: 'none', background: 'var(--color-panel)', color: 'var(--color-ink)' }
 
 // ------------------------------------------------------------------ volume
@@ -135,179 +127,40 @@ function Volume() {
 
 // ------------------------------------------------------------------- lifts
 
-function FormTrend({ points }) {
-  if (!points.some((p) => p.formPct != null && p.formPct < 100)) {
-    return <p className="px-4 pt-2 text-sm text-mute">Form: every logged rep on this lift was clean.</p>
-  }
-  return (
-    <div className="mt-3 border-t border-line pt-3">
-      <p className="px-4 text-sm text-mute">
-        <span className="font-semibold text-ink">Form score.</span> Share of reps done clean. Under 80% means the weight is ahead of your form.
-      </p>
-      <div className="h-32 px-1">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
-            <XAxis dataKey="sessionDate" tickFormatter={dayMonth} tick={axis} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={32} />
-            <YAxis domain={[0, 100]} ticks={[0, 50, 80, 100]} tick={axis} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => `${v}%`} />
-            <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate} formatter={(value) => [`${num(value, 0)}% of reps clean`, 'Form']} />
-            <ReferenceLine y={80} stroke="var(--color-same)" strokeDasharray="4 3" />
-            <Line type="monotone" dataKey="formPct" stroke="var(--color-same)" strokeWidth={2}
-              dot={{ r: 2.5, fill: 'var(--color-same)', strokeWidth: 0 }} isAnimationActive={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  )
-}
+const TONE = { up: 'text-up', same: 'text-same', down: 'text-down' }
+const GROUPS = [['down', 'Down'], ['same', 'Held'], ['up', 'Up'], ['new', 'Logged once'], ['stale', 'Not done in 6 weeks']]
 
-/** Ways this lift was done, newest first; more than one shows a second picker. */
-function waysOf(points) {
-  const ways = [...new Map([...points].reverse().map((p) => [variantKey(p), p])).values()]
-  const gripped = ways.some((w) => gripName(w.grip))
-  return ways.map((w) => ({ key: variantKey(w), label: variantLabel(w) || (gripped ? 'No grip saved' : 'Both sides') }))
+function LiftRow({ lift, sessions, trend, stale }) {
+  const now = sessions.at(-1), grip = variantLabel(lift)
+  return (
+    <Link to={`/progress/lift/${lift.exerciseId}`} className="press flex min-h-16 items-center gap-2.5 px-4 py-3">
+      <span className="min-w-0 flex-1">
+        <span className="block leading-5 font-semibold">{lift.exerciseName}</span>
+        <span className="num mt-0.5 block text-sm text-mute">{setLabel({ bestWeightKg: now.kg, bestReps: now.reps })}{grip && `, ${grip}`}</span>
+      </span>
+      {sessions.length > 1 && !stale && <Spark sessions={sessions} dir={trend.dir} />}
+      {(stale || trend.dir !== 'new') && <span className={`num min-w-[58px] shrink-0 text-right text-[15px] font-bold ${stale ? 'text-mute' : TONE[trend.dir]}`}>{stale ? dayMonth(lift.sessionDate) : trend.text}</span>}
+    </Link>
+  )
 }
 
 function Lifts() {
-  const unit = useUnit()
-  const [params, setParams] = useSearchParams()
+  useUnit()
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
-  const prs = useQuery({ queryKey: ['prs'], queryFn: api.prs })
-  const selected = params.get('exercise') || lifts.data?.[0]?.exerciseId
-  const history = useQuery({ queryKey: ['history', selected], queryFn: () => api.exerciseHistory(selected), enabled: !!selected })
-  const pick = (id) => setParams({ tab: 'lifts', exercise: id }, { replace: true })
-  const lift = lifts.data?.find((l) => l.exerciseId === selected)
-  const [way, setWay] = useState({})
-  const ways = history.data ? waysOf(history.data) : []
-  const shown = ways.some((w) => w.key === way[selected]) ? way[selected] : variantKey(lift)
-  const latest = history.data?.findLast((p) => variantKey(p) === shown)
-  const sessions = (history.data || []).filter((p) => variantKey(p) === shown)
-
   return (
-    <div className={ROWS}>
-      <Panel className="pb-4">
-        <PanelHead title="Top set" hint="Green: new best. Yellow: none for longer than usual. Red: down two sessions in a row." />
-        <Async query={lifts} empty={<Empty title="No lifts yet">Log a workout to start a curve.</Empty>}>
-          {(data) => (
-            <>
-              <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
-                <Select title="Exercise" value={selected} onChange={(e) => pick(e.target.value)} className="!w-auto max-w-full">
-                  {data.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
-                </Select>
-                {ways.length > 1 && (
-                  <Select title={ways.some((w) => /^(Bar|MAG)/.test(w.label)) ? 'Grip' : 'Sides'} value={shown} onChange={(e) => setWay({ ...way, [selected]: e.target.value })} className="!w-auto max-w-full">
-                    {ways.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
-                  </Select>
-                )}
-                {lift && <Delta direction={(latest || lift).deltaDirection} text={standing(latest || lift)} />}
-              </div>
-              {lift?.formWarning && <div className="px-4 pb-3"><Notice tone="warn">{lift.formWarning.replace(/[\d.,]+ kg/, () => weight(lift.suggestedWeightKg))}</Notice></div>}
-              <Async query={history}>
-                {(all) => {
-                  const points = all.filter((p) => variantKey(p) === shown)
-                  const bodyweight = !points.some((p) => p.bestWeightKg > 0)
-                  const chart = points.map((p) => ({ ...p, value: bodyweight ? p.bestReps : fromKg(p.bestWeightKg) }))
-                  return (
-                  <>
-                    <div className="h-64 px-1">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
-                          <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
-                          <XAxis dataKey="sessionDate" tickFormatter={dayMonth} tick={axis} tickLine={false} axisLine={{ stroke: 'var(--color-line)' }} minTickGap={32} />
-                          <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48}
-                            label={{ value: bodyweight ? 'reps' : unit, angle: -90, position: 'insideLeft', offset: 18, style: axis }} />
-                          <Tooltip contentStyle={tooltipStyle} labelFormatter={shortDate} formatter={(_value, _name, item) => [setLabel(item.payload), 'Top set']} />
-                          <Line type="monotone" dataKey="value" stroke="var(--color-plate)" strokeWidth={2.5}
-                            dot={{ r: 3, fill: 'var(--color-plate)', strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <FormTrend points={points} />
-                  </>
-                  )
-                }}
-              </Async>
-            </>
-          )}
-        </Async>
-      </Panel>
-
-      {sessions.length > 0 && (
-        <ul className={ROWS}>
-          {sessions.map((p, i) => ({ p, before: sessions[i - 1] })).reverse().slice(0, 6).map(({ p, before }) => (
-            <li key={p.sessionDate + p.bestOneRm} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 ${ROW}`}>
-              <span className="text-sm text-mute">{shortDate(p.sessionDate)}</span>
-              <span className="flex items-center gap-3">
-                <span className="num font-bold">
-                  {setLabel(p)}
-                  {p.formPct != null && p.formPct < 100 && <span className="ml-1 text-sm font-medium text-same">form {Math.round(p.formPct)}%</span>}
-                </span>
-                {before ? <Delta direction={p.deltaDirection} text={changeLabel(p, before).replace('Same as last time', 'Same')} /> : <Delta direction="NEW" />}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <ListHead title="Personal records" hint="Your best set ever on every lift." />
-      <Async query={prs} empty={<Panel><Empty title="No records yet" /></Panel>}>
-        {(data) => (
-          <ul className={ROWS}>
-            {data.map((pr) => (
-              <li key={pr.exerciseId} className={`flex items-center justify-between gap-3 px-4 py-3 ${ROW}`}>
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{pr.exerciseName}</span>
-                  <span className="block text-sm text-mute">{shortDate(pr.sessionDate)}{variantLabel(pr) && `, ${variantLabel(pr)}`}</span>
-                </span>
-                <span className="num text-xl font-bold">{setLabel(pr)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Async>
-    </div>
-  )
-}
-
-// ----------------------------------------------------------------- balance
-
-function Balance() {
-  const balance = useQuery({ queryKey: ['balance'], queryFn: api.balance })
-  return (
-    <Async query={balance}>
+    <Async query={lifts} empty={<Panel><Empty title="No lifts yet">Log a workout and every lift shows up here.</Empty></Panel>}>
       {(data) => {
-        const chart = data.muscles.map((m) => ({ muscle: titleCase(m.muscleGroup), sets: m.sets }))
-        const ratio = data.pushPullRatio
-        const verdict = ratio == null ? 'Log some pulling work to see your push to pull ratio.'
-          : ratio > 1.3 ? 'Push heavy. Add rows or pulldowns to even it out.'
-          : ratio < 0.77 ? 'Pull heavy. Add some pressing to even it out.'
-          : 'Push and pull are well matched.'
+        const groups = groupLifts(data, today())
         return (
-          <div className={ROWS}>
-            <Panel>
-              <PanelHead title="Muscle balance" hint="Sets per muscle over the last 4 weeks." />
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={chart} outerRadius="72%">
-                    <PolarGrid stroke="var(--color-line)" />
-                    <PolarAngleAxis dataKey="muscle" tick={{ fontSize: 12, fill: 'var(--color-ink)' }} />
-                    <Radar dataKey="sets" stroke="var(--color-plate)" strokeWidth={2} fill="var(--color-plate)" fillOpacity={0.18} isAnimationActive={false} />
-                    <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${fmtSets(value)} sets`, 'Last 4 weeks']} />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-            </Panel>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[['Push', data.pushSets], ['Pull', data.pullSets], ['Legs', data.legSets], ['Core', data.coreSets]].map(([label, value]) => (
-                <div key={label} className={`px-4 py-3 ${ROW}`}>
-                  <p className="text-sm text-mute">{label}</p>
-                  <p className="num text-3xl font-bold">{fmtSets(value)}</p>
+          <div className="space-y-5">
+            {GROUPS.filter(([key]) => groups[key].length > 0).map(([key, title]) => (
+              <section key={key} aria-label={title}>
+                <h2 className="mb-2 flex items-baseline justify-between text-xl leading-6 font-bold">{title}<span className="num text-base font-semibold text-mute">{groups[key].length}</span></h2>
+                <div className="divide-y divide-line overflow-hidden rounded-[22px] bg-panel">
+                  {groups[key].map((row) => <LiftRow key={row.lift.exerciseId} {...row} stale={key === 'stale'} />)}
                 </div>
-              ))}
-            </div>
-            <p className={`px-4 py-3 text-sm text-mute ${ROW}`}>
-              {ratio != null && <span className="font-semibold text-ink">Push to pull {num(ratio, 2)} : 1. </span>}{verdict}
-            </p>
+              </section>
+            ))}
           </div>
         )
       }}
@@ -315,20 +168,69 @@ function Balance() {
   )
 }
 
+// ----------------------------------------------------------------- muscles
+
+function Balance() {
+  const balance = useQuery({ queryKey: ['balance'], queryFn: api.balance })
+  return (
+    <Panel>
+      <PanelHead title="Muscle balance" hint="Sets per muscle over the last 4 weeks." />
+      <Async query={balance}>
+        {(data) => {
+          const chart = data.muscles.map((m) => ({ muscle: titleCase(m.muscleGroup), sets: m.sets }))
+          const ratio = data.pushPullRatio
+          const verdict = ratio == null ? 'Log some pulling work to see your push to pull ratio.'
+            : ratio > 1.3 ? 'Push heavy. Add rows or pulldowns to even it out.'
+            : ratio < 0.77 ? 'Pull heavy. Add some pressing to even it out.'
+            : 'Well matched.'
+          return (
+            <>
+              <div className="-mt-3 h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart data={chart} outerRadius="70%">
+                    <PolarGrid stroke="var(--color-line)" />
+                    <PolarAngleAxis dataKey="muscle" tick={{ fontSize: 12, fill: 'var(--color-ink)' }} />
+                    <Radar dataKey="sets" stroke="var(--color-plate)" strokeWidth={2} fill="var(--color-plate)" fillOpacity={0.18} isAnimationActive={false} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${fmtSets(value)} sets`, 'Last 4 weeks']} />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="px-4 pb-4 text-sm text-mute">
+                {ratio != null && <span className="font-semibold text-ink">Push to pull {num(ratio, 2)} : 1. </span>}{verdict}
+              </p>
+            </>
+          )
+        }}
+      </Async>
+    </Panel>
+  )
+}
+
+const Muscles = () => <div className={ROWS}><Balance /><BodyBalance /><Volume /></div>
+
+// ------------------------------------------------------------------- page
+
+const TABS = [['lifts', 'Lifts'], ['muscles', 'Muscles'], ['history', 'History']]
+const OLD_TABS = { volume: 'muscles', balance: 'muscles', body: 'muscles' } // links from before the tabs were merged
+
 export default function Progress() {
   const [params, setParams] = useSearchParams()
-  const tab = useMemo(() => (TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'volume'), [params])
+  const asked = OLD_TABS[params.get('tab')] || params.get('tab')
+  const at = Math.max(0, TABS.findIndex(([id]) => id === asked)), tab = TABS[at][0]
+  if (params.get('exercise')) return <Navigate to={`/progress/lift/${params.get('exercise')}`} replace />
   return (
     <div className="space-y-4">
-      <div>
-        <PageTitle>Progress</PageTitle>
-        <p className="mt-2 text-mute">What to do next week, and whether it is working.</p>
+      <PageTitle>Progress</PageTitle>
+      <div role="tablist" aria-label="Progress views" className="relative grid h-14 grid-cols-3 rounded-2xl bg-panel p-1">
+        <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-xl bg-solid transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ transform: `translateX(${at * 100}%)` }} />
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setParams({ tab: id }, { replace: true })}
+            className={`press relative z-10 font-semibold ${tab === id ? 'text-on-solid' : 'text-mute'}`}>{label}</button>
+        ))}
       </div>
-      <Segmented label="Progress views" value={tab} options={TABS} onChange={(value) => setParams({ tab: value }, { replace: true })} />
-      {tab === 'volume' && <Volume />}
       {tab === 'lifts' && <Lifts />}
-      {tab === 'balance' && <Balance />}
-      {tab === 'body' && <BodyBalance />}
+      {tab === 'muscles' && <Muscles />}
+      {tab === 'history' && <History />}
     </div>
   )
 }

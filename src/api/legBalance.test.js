@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodyTones, isLegDay, legDaysIn, legNudge, setsIn, upperLower, weekday, weeklyTarget } from './legBalance'
+import { isLegDay, legDaysIn, legNudge, setsIn, splitVerdict, tooEarly, upperLower, weekday } from './legBalance'
 
 const block = (muscleGroup, n) => ({ muscleGroup, sets: Array.from({ length: n }, () => ({})) })
 
@@ -44,31 +44,22 @@ describe('legBalance', () => {
   })
 })
 
-describe('body figure colours', () => {
-  const target = { upper: 40, lower: 20 }
-  const none = { upper: 0, lower: 0 }
-  const tones = (thisWeek, lastWeek, date = '2026-12-22') => bodyTones({ thisWeek, lastWeek, target, date })
-  it('stays natural while the week is in progress', () => {
-    expect(tones({ upper: 10, lower: 0 }, { upper: 40, lower: 20 })).toEqual({ upper: 'plain', lower: 'plain' })
+describe('the split', () => {
+  const at = (upperPct, early) => splitVerdict({ upperPct, total: 20 }, early)
+  it('is good from 55 to 67% upper', () => {
+    for (const pct of [55, 60, 67]) expect(at(pct)).toEqual({ title: 'A good split', upper: 'green', lower: 'green' })
   })
-  it('turns green once all of a half’s sets are in', () => {
-    expect(tones({ upper: 40, lower: 15 }, { upper: 40, lower: 20 })).toEqual({ upper: 'green', lower: 'plain' })
-    expect(tones({ upper: 41, lower: 20 }, none)).toEqual({ upper: 'green', lower: 'green' })
+  it('goes yellow, then red, on the short half', () => {
+    expect(at(70)).toMatchObject({ title: 'Legs are a bit short', lower: 'yellow' })
+    expect(at(74)).toMatchObject({ title: 'Legs need more sets', lower: 'red' })
+    expect(at(50)).toMatchObject({ upper: 'yellow', lower: 'plain' })
+    expect(at(40)).toMatchObject({ title: 'Upper body needs more sets', upper: 'red' })
   })
-  it('turns the neglected half red, either way round', () => {
-    expect(tones({ upper: 12, lower: 0 }, { upper: 38, lower: 4 }).lower).toBe('red')
-    expect(tones({ upper: 2, lower: 10 }, { upper: 4, lower: 20 }).upper).toBe('red')
-  })
-  it('does not judge a fresh start before Thursday', () => {
-    expect(tones({ upper: 20, lower: 0 }, none, '2026-12-22').lower).toBe('plain')
-    expect(tones({ upper: 20, lower: 0 }, none, '2026-12-24').lower).toBe('red')
-  })
-  it('takes the target from the plan, else from the growth minimums', () => {
-    const plan = { days: [{ exercises: [{ muscleGroup: 'CHEST', targetSets: 4 }, { muscleGroup: 'QUADS', targetSets: 3 }] }] }
-    expect(weeklyTarget(plan, [])).toEqual({ upper: 4, lower: 3 })
-    expect(weeklyTarget(null, [{ muscleGroup: 'BACK', mev: 10 }, { muscleGroup: 'CALVES', mev: 8 }])).toEqual({ upper: 10, lower: 8 })
-    const noLegs = { days: [{ exercises: [{ muscleGroup: 'CHEST', targetSets: 4 }] }] }
-    expect(weeklyTarget(noLegs, [{ muscleGroup: 'CALVES', mev: 8 }])).toEqual({ upper: 4, lower: 8 })
+  it('does not judge an empty log, or a fresh start before Thursday', () => {
+    expect(splitVerdict({ upperPct: 0, total: 0 }).lower).toBe('plain')
+    expect(at(100, true).title).toBe('Too early to tell')
+    const none = { upper: 0, lower: 0 }
+    expect([tooEarly(none, '2026-12-22'), tooEarly(none, '2026-12-24'), tooEarly({ upper: 9, lower: 0 }, '2026-12-22')]).toEqual([true, false, false])
   })
   it('counts logged sets per half inside the week only', () => {
     const w = (sessionDate, muscleGroup, n) => ({ sessionDate, exercises: [{ muscleGroup, sets: Array(n).fill({}) }] })

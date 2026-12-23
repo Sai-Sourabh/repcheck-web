@@ -97,7 +97,8 @@ function NoPlan({ builder, first }) {
 function useLiftHistory(lift) {
   return useQuery({
     queryKey: ['history', lift?.exerciseId], queryFn: () => api.exerciseHistory(lift.exerciseId), enabled: !!lift,
-    select: (points) => points.filter((p) => variantKey(p) === variantKey(lift)),
+    // The top set, the same one the lift's own page shows.
+    select: (points) => points.filter((p) => variantKey(p) === variantKey(lift)).map((p) => (p.topSetReps ? { ...p, bestWeightKg: p.topSetWeightKg, bestReps: p.topSetReps } : p)),
   })
 }
 
@@ -158,7 +159,7 @@ function LiftSheet({ group, lift, onClose }) {
           </ul>
         </>
       )}
-      <Link to={`/progress?tab=lifts&exercise=${lift.exerciseId}`} onClick={onClose} className="mt-4 block text-center font-semibold">See full progress</Link>
+      <Link to={`/progress/lift/${lift.exerciseId}`} onClick={onClose} className="mt-4 block text-center font-semibold">See full progress</Link>
     </SpringSheet>
   )
 }
