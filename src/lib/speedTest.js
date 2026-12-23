@@ -33,7 +33,7 @@ export function busy(before, after) {
   const passed = after && before ? after.atMs - before.atMs : 0
   if (passed <= 0) return null
   const cores = (after.cpuMs - before.cpuMs) / passed
-  return { cores, share: after.cpuLimit ? cores / after.cpuLimit : null, heldBack: after.throttledMs == null ? null : (after.throttledMs - before.throttledMs) / passed, databaseMs: after.databaseMs }
+  return { cores, share: after.cpuLimit ? cores / after.cpuLimit : null, heldBack: after.throttledMs == null ? null : Math.min(1, (after.throttledMs - before.throttledMs) / passed), databaseMs: after.databaseMs }
 }
 const pct = (v) => `${Math.round(v * 100)}%`
 export const busyText = (b) => (!b ? '' : [b.share == null ? `server used ${pct(b.cores)} of a core` : `server at ${pct(b.share)} of its CPU`, b.heldBack == null ? '' : `held back ${pct(b.heldBack)} of the time`, `database ${seconds(b.databaseMs)} away`].filter(Boolean).join(', '))

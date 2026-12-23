@@ -15,6 +15,8 @@ describe('speed test', () => {
   it('says what held the server back', () => {
     const look = (atMs, cpuMs, throttledMs) => ({ atMs, cpuMs, cpuLimit: 0.1, throttledMs, databaseMs: 12 })
     expect(busyText(busy(look(1000, 50, 0), look(3000, 246, 1800)))).toBe('server at 98% of its CPU, held back 90% of the time, database 10 ms away')
+    // The host adds up the waiting of every core, so it can pass the time that went by.
+    expect(busyText(busy(look(1000, 50, 0), look(3000, 246, 2400)))).toContain('held back 100% of the time')
     expect(busyText(busy({ atMs: 0, cpuMs: 0 }, { atMs: 1000, cpuMs: 400, cpuLimit: null, throttledMs: null, databaseMs: 80 }))).toBe('server used 40% of a core, database 80 ms away')
     expect(busy(null, null)).toBe(null)
   })
