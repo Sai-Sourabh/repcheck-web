@@ -335,9 +335,9 @@ input[type="number"]::-webkit-inner-spin-button {
 :root[data-theme='light'] .saber-tag, .light .saber-tag { color: #6d28d9; }
 .saber { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; border-radius: 3px; background: #f5ecff;
   box-shadow: 0 0 4px #b77bff, 0 0 9px #9d4dff, 0 0 16px #8a2be2; transform-origin: left;
-  animation: saber-ignite .45s cubic-bezier(.2,.8,.2,1) both, saber-hum 2.4s ease-in-out .45s infinite; }
+  animation: saber-ignite .45s cubic-bezier(.2,.8,.2,1) both, tag-hum 2.4s ease-in-out .45s infinite; }
 @keyframes saber-ignite { from { transform: scaleX(0); opacity: .4 } to { transform: scaleX(1); opacity: 1 } }
-@keyframes saber-hum { 0%,100% { box-shadow: 0 0 4px #b77bff, 0 0 9px #9d4dff, 0 0 16px #8a2be2 } 50% { box-shadow: 0 0 5px #c9a0ff, 0 0 12px #a35cff, 0 0 22px #8a2be2 } }
+@keyframes tag-hum { 0%,100% { box-shadow: 0 0 4px #b77bff, 0 0 9px #9d4dff, 0 0 16px #8a2be2 } 50% { box-shadow: 0 0 5px #c9a0ff, 0 0 12px #a35cff, 0 0 22px #8a2be2 } }
 .saber-tip { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: min(280px, 78vw); padding: 10px 12px; border-radius: 12px;
   background: var(--color-panel); border: 1px solid color-mix(in srgb, #9d4dff 45%, var(--color-line)); color: var(--color-ink);
   font-size: 13px; line-height: 1.45; font-weight: 400; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }

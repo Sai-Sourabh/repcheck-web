@@ -71,6 +71,24 @@ function UpNext({ next, builder }) {
   )
 }
 
+/** Nobody without a plan is left with nothing to press: Start picks the exercises from the muscles they choose. */
+function NoPlan({ builder, first }) {
+  const draftActive = useDraft((s) => s.active)
+  const pick = builder && !draftActive
+  return (
+    <Panel className="mt-5 flex flex-col items-center p-6 text-center">
+      <p className="text-[28px] leading-tight font-bold tracking-tight">{first ? 'Your first workout' : 'Your next workout'}</p>
+      {pick && <p className="mt-1.5 max-w-[260px] text-mute">Pick the muscles. The exercises are chosen for you.</p>}
+      <Link to={pick ? '/build' : '/log'} aria-label={draftActive ? 'Resume workout' : 'Start a workout'}
+        className={`start-ring press mt-6 grid h-44 w-44 place-items-center rounded-full bg-ink font-bold tracking-tight text-chalk ${draftActive ? 'text-[30px]' : 'text-[34px]'}`}>{draftActive ? 'Resume' : 'Start'}</Link>
+      <div className="mt-[21px] flex flex-wrap justify-center gap-2">
+        <Link to="/plans" className={`${PILL} px-4 text-sm`}>Make your plan</Link>
+        {pick && <Link to="/log" className={`${PILL} px-4 text-sm`}>Empty workout</Link>}
+      </div>
+    </Panel>
+  )
+}
+
 // ------------------------------------------------------------ big three
 
 /** Only sessions done the way the card shows (same grip, both sides or one). */
@@ -313,13 +331,14 @@ function LegNudge() {
 
 export default function Today() {
   const user = useAuth((s) => s.user)
-  const draftActive = useDraft((s) => s.active)
   const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
   const streaks = useQuery({ queryKey: ['streaks'], queryFn: api.streaks })
   const heatmap = useQuery({ queryKey: ['heatmap'], queryFn: () => api.heatmap(371) })
   const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
   const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 60) })
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items, total: recent.data.total }) : null
+  // Offline with nothing saved yet, the plans never arrive: don't wait for them.
+  const loading = [plans, recent].some((q) => q.isPending && q.fetchStatus !== 'paused')
   useReadyForGym(next?.plan)
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(false)
@@ -335,19 +354,9 @@ export default function Today() {
       <PageTitle>{first ? `Hey ${first.charAt(0).toUpperCase()}${first.slice(1)}` : 'Today'}</PageTitle>
 
       <LegNudge />
-      {next ? <UpNext next={next} builder={builder} /> : (
-        <Panel className="mt-5 p-5">
-          <p className="text-[13px] font-semibold text-mute">Up next</p>
-          <p className="mt-0.5 text-2xl font-bold tracking-tight">Your next workout</p>
-          <p className="mt-2 text-sm text-mute">Make a plan and this card will tell you what to train each day.{builder && !draftActive && ' Or build just today\'s workout.'}</p>
-          <div className="mt-4 grid grid-cols-[3fr_2fr] gap-2">
-            <Link to="/plans"><Button className="h-11 w-full whitespace-nowrap !px-2">Make your plan</Button></Link>
-            {builder && !draftActive
-              ? <Link to="/build"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">Build a workout</Button></Link>
-              : <Link to="/log"><Button variant="quiet" className="h-11 w-full whitespace-nowrap !px-2">{draftActive ? 'Resume' : 'Start workout'}</Button></Link>}
-          </div>
-        </Panel>
-      )}
+      {next ? <UpNext next={next} builder={builder} />
+        : loading ? <Panel className="mt-5 h-[361px]" aria-hidden="true" />
+        : <NoPlan builder={builder} first={!recent.data?.total} />}
 
       {bigThreeReady && (<>
       <div className="flex items-baseline justify-between">
