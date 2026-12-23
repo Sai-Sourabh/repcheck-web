@@ -4,6 +4,9 @@ import { DEMO } from '../api'
 import Wordmark from '../components/Wordmark'
 import { Button, Input, Notice, Panel } from '../components/ui'
 import { ROWS, ROW_INSIDE } from '../components/rows'
+import { copyText } from '../lib/copyText'
+import { asText, feel, runSpeedTest, seconds } from '../lib/speedTest'
+import { useAuth } from '../store'
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const KEY = 'repcheck-admin-token'
@@ -103,6 +106,7 @@ function Stats({ token, onExpired }) {
           </Panel>
         ))}
       </div>
+      <SpeedTest />
       <Bars title="Sign-ups, last 30 days" days={data.signupsLast30Days} />
       <Bars title="Workouts logged, last 30 days" days={data.workoutsLast30Days} />
       <Panel className="px-4 py-4">
@@ -145,6 +149,57 @@ function Stats({ token, onExpired }) {
         </div>
       </Panel>
     </div>
+  )
+}
+
+const FEEL = { quick: 'text-up', ok: 'text-same', slow: 'text-down' }
+
+/** Acts as 1, 10, 20 and 30 people on the live server, from this phone. */
+function SpeedTest() {
+  const account = useAuth((s) => s.token)
+  const [step, setStep] = useState('')
+  const [rows, setRows] = useState([])
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const run = async () => {
+    setError(''); setResult(null); setRows([]); setCopied(false); setStep('Starting')
+    try {
+      setResult(await runSpeedTest({ base: BASE, token: account, onStep: setStep, onRow: (row) => setRows((all) => [...all, row]) }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setStep('')
+    }
+  }
+  return (
+    <Panel className="px-4 py-4">
+      <h2 className="text-lg font-semibold">Speed test</h2>
+      <p className="mt-1 text-sm text-mute">Acts as 1, 10, 20 and 30 people on the live server. It only reads your own data and saves nothing. Takes about 2 minutes, and the app is slower for everyone while it runs. Keep this page open.</p>
+      {rows.length > 0 && (
+        <table className="num mt-3 w-full text-left text-sm">
+          <thead className="text-mute"><tr><th className="py-2 font-medium">People</th><th className="font-medium">Today opens</th><th className="font-medium">A tap</th><th className="text-right font-medium">Failed</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.people} className="border-t border-line align-top">
+                <td className="py-2 text-base font-bold">{r.people}</td>
+                <td className="py-2"><span className={`text-base font-bold ${FEEL[feel(r)]}`}>{seconds(r.open)}</span><span className="block text-xs text-mute">slowest {seconds(r.openMax)}</span></td>
+                <td className="py-2"><span className="text-base font-bold">{seconds(r.tap)}</span><span className="block text-xs text-mute">slow ones {seconds(r.tapSlow)}</span></td>
+                <td className={`py-2 text-right ${r.failed ? 'font-bold text-down' : 'text-mute'}`}>{r.failed} of {r.requests}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {step && <p className="mt-3 text-sm font-semibold" role="status">{step}…</p>}
+      {result?.stopped && <div className="mt-3"><Notice tone="warn">Stopped early: the server was struggling, so more people would only slow it for everyone.</Notice></div>}
+      {error && <div className="mt-3"><Notice tone="error">{error}</Notice></div>}
+      {!account && <div className="mt-3"><Notice tone="warn">Sign in to RepCheck in this browser first, then come back here.</Notice></div>}
+      <div className="mt-4 flex gap-2">
+        <Button variant="ink" disabled={!!step || !account} onClick={run}>{step ? 'Running' : result ? 'Run again' : 'Run speed test'}</Button>
+        {result && <Button variant="quiet" onClick={() => copyText(asText(result)).then(setCopied)}>{copied ? 'Copied' : 'Copy results'}</Button>}
+      </div>
+    </Panel>
   )
 }
 
