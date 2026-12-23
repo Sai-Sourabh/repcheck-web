@@ -9,9 +9,12 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
 const weekdayIndex = (isoDate) => (parseIso(isoDate).getDay() + 6) % 7 // Monday = 0
 
+const shares = new WeakMap() // asked many times for the same few days
 /** Share of a day's sets that go to each muscle. */
 function muscleShare(day) {
+  if (shares.has(day)) return shares.get(day)
   const share = new Map()
+  shares.set(day, share)
   let total = 0
   for (const e of day.exercises || []) {
     if (!e.muscleGroup) continue
@@ -66,11 +69,14 @@ export function weekSchedule(plan, sessions, monday, open) {
   const day = (slot) => plan.days[schedule[slot]]
   const name = (slot) => day(slot).name
   const swap = (a, b) => { [schedule[a], schedule[b]] = [schedule[b], schedule[a]] }
-  const trainedOn = (slot) => sessions.filter((s) => s.sessionDate === addDays(monday, slot))
+  const once = (find) => { const found = new Map(); return (key) => { if (!found.has(key)) found.set(key, find(key)); return found.get(key) } }
+  const trainedOn = once((slot) => { const date = addDays(monday, slot); return sessions.filter((s) => s.sessionDate === date) })
+  const planned = once((slot) => trainedOn(slot).map((s) => plan.days[dayOf(plan, s)]).filter(Boolean))
+  const gap = once((d) => planGap(plan, d))
 
   // A swap or an extra workout can bring a workout back sooner than the plan ever does (chest on Wednesday, then
   // Thursday's chest). The one you trained longest ago takes its place: legs from Monday, not back from Tuesday.
-  const on = (slot) => (slot >= open ? [day(slot)] : trainedOn(slot).map((s) => plan.days[dayOf(plan, s)]).filter(Boolean))
+  const on = (slot) => (slot >= open ? [day(slot)] : planned(slot))
   const daysSince = (slot, matches) => {
     for (let ago = 1; ago <= 7; ago++) if (on(slot - ago).some(matches)) return ago
     return 8
@@ -78,7 +84,7 @@ export function weekSchedule(plan, sessions, monday, open) {
   // Last week only counts for the day before: every week starts from the plan again.
   const tooSoon = (d, slot) => {
     const ago = daysSince(slot, (x) => alike(d, x))
-    return ago < planGap(plan, d) && (ago === 1 || ago <= slot)
+    return ago < gap(d) && (ago === 1 || ago <= slot)
   }
   const rest = (d, slot) => {
     // A couple of sets on the side don't count as training a muscle.
