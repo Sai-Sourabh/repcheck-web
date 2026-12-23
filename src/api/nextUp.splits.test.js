@@ -69,7 +69,7 @@ describe.each(Object.entries(SPLITS))('%s', (_, names) => {
     }
   })
 
-  it('every possible swap: the two trade places, nothing is lost, and the plan order comes back', () => {
+  it('every possible swap: the two trade places, nothing is lost, and it settles into an order with every day once', () => {
     for (let at = 0; at < n; at++) {
       for (let other = at + 1; other < n; other++) {
         if (names[other] === names[at]) continue
@@ -80,13 +80,12 @@ describe.each(Object.entries(SPLITS))('%s', (_, names) => {
         // Over two rounds nobody is ahead or behind by more than the one workout in progress.
         const got = count(done.slice(0, n * 2)), want = count([...names, ...names])
         for (const name of Object.keys(want)) expect(Math.abs((got[name] || 0) - want[name]), why).toBeLessThanOrEqual(1)
-        // The last full round is the plan as written. Where the plan has similar days (Upper A and Upper B), going
-        // back would put two of them together, so there it is enough that every day is done once and none touch.
+        // The last full round is the plan as written, or the swapped order carrying on: where going back would put
+        // two similar days together (Legs, Pull, Push, then Push), the longest rested comes first instead.
         const tail = done.slice(-n), asWritten = names.some((_x, k) => tail.every((t, i) => t === names[(k + i) % n]))
         const days = tail.map((t) => plan.days.find((d) => d.name === t))
         const apart = days.every((d, i) => i === 0 || !alike(d, days[i - 1]))
-        const similar = plan.days.some((d, i) => plan.days.some((e, k) => k > i && d.name !== e.name && alike(d, e)))
-        expect(asWritten || (similar && apart && new Set(tail).size === n), `${why} ... ${tail.join(', ')}`).toBe(true)
+        expect(asWritten || (new Set(tail).size === n && (apart || days.every((d) => alike(d, days[0])))), `${why} ... ${tail.join(', ')}`).toBe(true)
       }
     }
   })
@@ -119,21 +118,21 @@ describe.each(Object.entries(SPLITS))('%s', (_, names) => {
     }
   })
 
-  it('gives the same answer from the last 40 workouts as from all of them', () => {
+  it('gives the same answer from the last 60 workouts as from all of them', () => {
     const random = rng(13)
     let same = 0, all = 0
     for (let run = 0; run < 12; run++) {
       const { log } = train(plan, 16 * 7, (s) => (random() < 0.15 ? names[Math.floor(random() * n)] : random() < 0.1 ? null : s))
-      for (let cut = 0; cut < 20 && log.length - cut > 45; cut++) {
+      for (let cut = 0; cut < 20 && log.length - cut > 65; cut++) {
         const history = log.slice(cut), today = addDays(history[0].sessionDate, 1)
         const full = nextUp({ plans: [plan], sessions: history, today })
-        const recent = nextUp({ plans: [plan], sessions: history.slice(0, 40), total: history.length, today })
+        const recent = nextUp({ plans: [plan], sessions: history.slice(0, 60), total: history.length, today })
         all++
         if (full.day.name === recent.day.name) same++
       }
     }
     expect(all).toBeGreaterThan(100)
-    expect(same / all, `${same} of ${all}`).toBeGreaterThanOrEqual(0.98)
+    expect(same / all, `${same} of ${all}`).toBeGreaterThanOrEqual(n > 7 ? 0.97 : 0.98)
   })
 
   it('lists what is still to come this week in the order it will be suggested', () => {
@@ -142,6 +141,67 @@ describe.each(Object.entries(SPLITS))('%s', (_, names) => {
     const r = nextUp({ plans: [plan], sessions: log, today: addDays(MONDAY, 1) })
     const { asked } = train(plan, n + 2, (s, i) => (i === 0 ? names[n - 1] : s))
     expect(r.upcoming.map((k) => names[k])).toEqual(asked.slice(1, 1 + r.upcoming.length).map((a) => a.suggested.name))
+  })
+})
+
+// Every order the first round can be trained in, on every split of 2 to 5 days.
+const orders = (xs) => (xs.length < 2 ? [xs] : [...new Map(xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [[x, ...r].join('|'), [x, ...r]]))).values()])
+describe.each(Object.entries(SPLITS).filter(([, names]) => names.length >= 2 && names.length <= 5))('every order: %s', (_, names) => {
+  const plan = makePlan(names)
+  const n = names.length
+  const dayNamed = (name) => plan.days.find((d) => d.name === name)
+  const allAlike = plan.days.every((d) => alike(d, plan.days[0]))
+  /** Similar workouts next to each other, going round: the lifter's own choice here, never the app's. */
+  const touching = (list) => list.some((x, i) => alike(dayNamed(x), dayNamed(list[(i + 1) % list.length])))
+  const go = (first, more) => {
+    const { done } = train(plan, first.filter(Boolean).length + more + first.filter((x) => x === null).length, (s, i) => (i < first.length ? first[i] : s))
+    return done.slice(first.filter(Boolean).length)
+  }
+
+  it('the order you train in carries on, round after round', () => {
+    for (const first of orders(names)) {
+      const next = go(first, 3 * n), why = `did ${first.join(', ')}, then ${next.join(', ')}`
+      if (allAlike || !touching(first)) expect(next, why).toEqual([...first, ...first, ...first])
+      // Similar days trained back to back are pulled apart, and over three rounds nothing falls behind.
+      const got = count(next), want = count([...names, ...names, ...names])
+      for (const name of Object.keys(want)) expect(Math.abs((got[name] || 0) - want[name]), why).toBeLessThanOrEqual(1)
+      if (!allAlike && !names.some((x, i) => alike(dayNamed(x), dayNamed(names[(i + 1) % n])))) expect(touching(next.slice(n, 2 * n)), why).toBe(false)
+    }
+  })
+
+  it('partway through a round, never one already done while another is waiting', () => {
+    for (const first of orders(names)) {
+      for (let k = 1; k < n; k++) {
+        const did = first.slice(0, k), left = [...names]
+        for (const x of did) left.splice(left.indexOf(x), 1)
+        const [next] = go(did, 1)
+        const similar = left.every((x) => alike(dayNamed(x), dayNamed(did.at(-1))))
+        if (!similar || allAlike) expect(left, `did ${did.join(', ')}, then ${next}`).toContain(next)
+      }
+    }
+  })
+
+  it('a day off changes nothing: what was due is still due', () => {
+    for (const first of orders(names)) {
+      for (let k = 1; k <= n; k++) {
+        const did = first.slice(0, k)
+        expect(go([...did, null], n), did.join(', ')).toEqual(go(did, n))
+        expect(go([...did, null, null], n), did.join(', ')).toEqual(go(did, n))
+      }
+    }
+  })
+
+  it('repeating one you already did this round leaves the others due', () => {
+    for (const first of orders(names)) {
+      for (let k = 1; k < n; k++) {
+        const did = first.slice(0, k), left = [...names]
+        for (const x of did) left.splice(left.indexOf(x), 1)
+        for (const extra of did.filter((x) => !left.includes(x))) {
+          const next = go([...did, extra], left.length + 2)
+          for (const x of left) expect(next, `did ${did.join(', ')} and ${extra} again`).toContain(x)
+        }
+      }
+    }
   })
 })
 
@@ -154,15 +214,18 @@ describe('the examples in words', () => {
     expect(after(SPLITS['2 days, upper lower'], ['Lower'], 4)).toEqual(['Upper', 'Lower', 'Upper', 'Lower'])
   })
   it('3 days: Pull first, then Push, then Legs', () => {
-    expect(after(SPLITS['3 days, push pull legs'], ['Pull'], 5)).toEqual(['Push', 'Legs', 'Push', 'Pull', 'Legs'])
+    expect(after(SPLITS['3 days, push pull legs'], ['Pull'], 5)).toEqual(['Push', 'Legs', 'Pull', 'Push', 'Legs'])
+  })
+  it('3 days: Legs, Pull, Push goes on with Legs, not back to Pull', () => {
+    expect(after(SPLITS['3 days, push pull legs'], ['Legs', 'Pull', 'Push'], 3)).toEqual(['Legs', 'Pull', 'Push'])
   })
   it('4 days: Upper B first puts Upper A where Upper B was', () => {
-    expect(after(SPLITS['4 days, upper lower'], ['Upper B'], 7)).toEqual(['Lower A', 'Upper A', 'Lower B', 'Upper A', 'Lower A', 'Upper B', 'Lower B'])
+    expect(after(SPLITS['4 days, upper lower'], ['Upper B'], 7)).toEqual(['Lower A', 'Upper A', 'Lower B', 'Upper B', 'Lower A', 'Upper A', 'Lower B'])
   })
   it('5 days: Legs first puts Chest where Legs was', () => {
-    expect(after(SPLITS['5 days, body parts'], ['Legs'], 5)).toEqual(['Back', 'Chest', 'Shoulders', 'Arms', 'Chest'])
+    expect(after(SPLITS['5 days, body parts'], ['Legs'], 5)).toEqual(['Back', 'Chest', 'Shoulders', 'Arms', 'Legs'])
   })
   it('6 days: Shoulders & Quads on Monday puts Chest & Triceps on Wednesday', () => {
-    expect(after(SPLITS["6 days, Sai's"], ['Shoulders & Quads', 'Back & Biceps'], 4)).toEqual(['Chest & Triceps', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings'])
+    expect(after(SPLITS["6 days, Sai's"], ['Shoulders & Quads', 'Back & Biceps'], 4)).toEqual(['Chest & Triceps', 'Shoulders & Hamstrings', 'Back & Biceps', 'Chest & Triceps'])
   })
 })

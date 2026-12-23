@@ -32,6 +32,15 @@ export function alike(a, b) {
   return overlap >= 0.6
 }
 
+/** The most rested of the candidates; the plan's order settles a tie. */
+const mostRested = (candidates, rest) => candidates.reduce((best, c) => (best === undefined || rest(c) > rest(best) ? c : best), undefined)
+
+/** Fewest days the plan itself leaves between a workout and one like it, across the week. 2 when it comes once: just not two days running. */
+function planGap(plan, day) {
+  const at = plan.days.flatMap((d, i) => (i < 7 && alike(d, day) ? [i] : []))
+  return at.length < 2 ? 2 : Math.min(...at.map((i, k) => (k ? i - at[k - 1] : i + 7 - at.at(-1))))
+}
+
 /** Index of the plan day a session was, matched by name. -1 when it wasn't from this plan. */
 const dayOf = (plan, session) => plan.days.findIndex((d) => same(d.name, session.name))
 
@@ -59,49 +68,73 @@ export function weekSchedule(plan, sessions, monday, open) {
   const swap = (a, b) => { [schedule[a], schedule[b]] = [schedule[b], schedule[a]] }
   const trainedOn = (slot) => sessions.filter((s) => s.sessionDate === addDays(monday, slot))
 
-  for (let slot = 0; slot < open; slot++) {
-    if (slot >= slots) break
+  // A swap or an extra workout can bring a workout back sooner than the plan ever does (chest on Wednesday, then
+  // Thursday's chest). The one you trained longest ago takes its place: legs from Monday, not back from Tuesday.
+  const on = (slot) => (slot >= open ? [day(slot)] : trainedOn(slot).map((s) => plan.days[dayOf(plan, s)]).filter(Boolean))
+  const daysSince = (slot, matches) => {
+    for (let ago = 1; ago <= 7; ago++) if (on(slot - ago).some(matches)) return ago
+    return 8
+  }
+  // Last week only counts for the day before: every week starts from the plan again.
+  const tooSoon = (d, slot) => {
+    const ago = daysSince(slot, (x) => alike(d, x))
+    return ago < planGap(plan, d) && (ago === 1 || ago <= slot)
+  }
+  const rest = (d, slot) => {
+    // A couple of sets on the side don't count as training a muscle.
+    const main = (x, m) => (muscleShare(x).get(m) || 0) >= 0.2
+    const days = [...muscleShare(d).keys()].filter((m) => main(d, m)).map((m) => daysSince(slot, (x) => main(x, m)))
+    if (!days.length) return daysSince(slot, (x) => same(x.name, d.name))
+    // Only as rested as the muscle trained last; the others settle a tie.
+    return Math.min(...days) + days.reduce((a, b) => a + b, 0) / days.length / 100
+  }
+  const settle = (slot) => {
+    if (!tooSoon(day(slot), slot)) return
+    const later = schedule.map((_, i) => i).filter((i) => i > slot)
+    const likeYesterday = (d) => on(slot - 1).some((x) => alike(d, x))
+    const free = later.filter((i) => !tooSoon(day(i), slot))
+    // Nothing left with its full rest: at least not the same as the day before, if that is what this would be.
+    const pool = free.length || !likeYesterday(day(slot)) ? free : later.filter((i) => !likeYesterday(day(i)))
+    const other = mostRested(pool, (i) => rest(day(i), slot))
+    if (other !== undefined) swap(slot, other)
+  }
+
+  for (let slot = 0; slot < slots; slot++) {
+    settle(slot) // days gone by too, so each is compared with what was suggested that day
+    if (slot >= open) continue
     const trained = trainedOn(slot)
     if (trained.some((s) => same(s.name, name(slot)))) { done[slot] = true; continue }
     // A day missed earlier in the week is being made up; otherwise a later day was brought forward.
     const from = schedule.findIndex((_, i) => i !== slot && !done[i] && trained.some((s) => same(s.name, name(i))))
     if (from >= 0) { swap(slot, from); done[slot] = true }
   }
-
-  // A swap or an extra workout can put similar ones on two days running (chest on Wednesday, then Thursday's
-  // chest). Bring the next different workout forward, unless the plan itself has them back to back.
-  for (let slot = open; slot < slots; slot++) {
-    const before = slot > open ? [day(slot - 1)] : trainedOn(slot - 1).map((s) => plan.days[dayOf(plan, s)]).filter(Boolean)
-    const clash = (d) => before.some((b) => alike(d, b))
-    const planned = plan.days[slot - 1] || (slots === 7 ? plan.days[6] : null)
-    if (!clash(day(slot)) || (planned && alike(plan.days[slot], planned))) continue
-    const other = schedule.findIndex((_, i) => i > slot && !clash(day(i)))
-    if (other > 0) swap(slot, other)
-  }
   return { schedule, done }
 }
 
 const everyDay = (plan) => [...plan.days.keys()]
+/** The next round: the order they were last done in, so a swap carries on and every workout keeps its full rest. */
+const nextRound = (plan, log) => everyDay(plan).sort((a, b) => log.lastIndexOf(a) - log.lastIndexOf(b))
 
 /**
  * An order plan after one more workout. round: the days still to do this round, in the order they come up.
  * Doing a later day swaps it with the one due: Legs when Chest is due puts Chest where Legs was.
+ * Repeating a day already done this round is an extra: what was due still is.
  */
-function step(plan, { round }, did) {
-  // Already done this round: it is brought forward from the next one.
-  const queue = round.includes(did) ? [...round] : [...round, ...everyDay(plan)]
+function step(plan, { round, log }, did) {
+  const after = [...log, did]
+  if (!round.includes(did)) return { round, last: did, log: after }
+  const queue = [...round]
   queue[queue.indexOf(did)] = queue[0]
-  // A day is never owed twice.
-  const rest = [...new Set(queue.slice(1))]
-  return { round: rest.length ? rest : everyDay(plan), last: did }
+  const rest = queue.slice(1)
+  return { round: rest.length ? rest : nextRound(plan, after), last: did, log: after }
 }
 
 /** Replays the plan workouts done (names, oldest first), counting the ones that weren't the day due. */
 function replay(plan, names, assumedDone = []) {
-  let state = { round: everyDay(plan).filter((i) => !assumedDone.includes(i)), last: -1 }
+  let state = { round: everyDay(plan).filter((i) => !assumedDone.includes(i)), last: -1, log: [] }
   let surprises = 0
   for (const name of names) {
-    const due = suggest(plan, state.round, state.last)
+    const due = suggest(plan, state)
     const is = (i) => same(plan.days[i].name, name)
     if (!is(due)) surprises++
     // Two days can share a name (Chest twice a week): the one due, else the first still to do.
@@ -110,12 +143,17 @@ function replay(plan, names, assumedDone = []) {
   return { ...state, surprises }
 }
 
-/** The day due next: the first of the round, unless it is too similar to the one just done and the plan doesn't have them back to back. */
-function suggest(plan, round, last) {
+/**
+ * The day due next: the first of the round. When that is too similar to the one just done, and the plan doesn't
+ * have them back to back, the day done longest ago comes first instead.
+ */
+function suggest(plan, { round, last, log }) {
   const n = plan.days.length
   const due = round[0]
   if (last < 0 || (last + 1) % n === due || !alike(plan.days[due], plan.days[last])) return due
-  return [...round, ...everyDay(plan)].find((i) => !alike(plan.days[i], plan.days[last])) ?? due
+  const different = (list) => list.filter((i) => !alike(plan.days[i], plan.days[last]))
+  const pool = different(round).length ? different(round) : different(everyDay(plan))
+  return mostRested(pool, (i) => log.length - log.lastIndexOf(i)) ?? due
 }
 
 /** The round so far. When older workouts are cut off, start from the point in the plan that best explains the ones we have. */
@@ -180,7 +218,7 @@ export function nextUp({ plans, sessions, total, today = todayIso() }) {
   let state = currentRound(plan, names, total == null || total <= (sessions || []).length)
   const upcoming = []
   while (upcoming.length < Math.max(1, left)) {
-    const idx = suggest(plan, state.round, state.last)
+    const idx = suggest(plan, state)
     upcoming.push(idx)
     state = step(plan, state, idx)
   }

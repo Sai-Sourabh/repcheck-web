@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { nextUp, weekLine } from './nextUp'
 
-const plan = (names) => ({ id: names.join(), name: 'Plan', days: names.map((name) => ({ name, exercises: [] })) })
+const TRAINS = { 'Chest & Triceps': ['CHEST', 'TRICEPS'], 'Back & Biceps': ['BACK', 'BICEPS'], 'Shoulders & Quads': ['SHOULDERS', 'QUADS'], 'Shoulders & Hamstrings': ['SHOULDERS', 'HAMSTRINGS'] }
+const plan = (names) => ({ id: names.join(), name: 'Plan', days: names.map((name) => ({ name, exercises: (TRAINS[name] || []).map((muscleGroup) => ({ muscleGroup, targetSets: 3 })) })) })
 const PPL6 = plan(['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Legs 2'])
 const UL4 = plan(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
 // Week of Mon 7 Dec 2026
@@ -102,7 +103,27 @@ describe('swapping days in a 6-day plan', () => {
   it('then never the same workout two days running, and the week still adds up', () => {
     const week = ['Shoulders & Quads', 'Back & Biceps']
     while (week.length < 6) week.push(ask(did(...week), week.length).day.name)
-    expect(week).toEqual(['Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings'])
+    expect(week).toEqual(['Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings', 'Back & Biceps', 'Chest & Triceps'])
+  })
+  it('after legs, back and chest comes legs, trained 3 days before, not back from the day before yesterday', () => {
+    const r = ask(did('Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps'), 2)
+    expect(r).toMatchObject({ status: 'done', when: 'Tomorrow', day: { name: 'Shoulders & Hamstrings' }, missed: [] })
+    // Next day, before and after training it.
+    expect(ask(did('Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps'), 3)).toMatchObject({ status: 'today', day: { name: 'Shoulders & Hamstrings' } })
+    expect(ask(did('Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings'), 3).day.name).toBe('Back & Biceps')
+  })
+  it('no workout comes back sooner than the plan has it, whichever two of the first three trade places', () => {
+    const rest = (...first) => { const week = [...first]; while (week.length < 6) week.push(ask(did(...week), week.length).day.name); return week.map((w) => (w.startsWith('Shoulders') ? 'S' : w[0])).join('') }
+    const [chest, back, quads] = NAMES
+    expect(rest(chest, back, quads)).toBe('CBSCBS')
+    expect(rest(quads, back, chest)).toBe('SBCSBC')
+    expect(rest(chest, quads, back)).toBe('CSBCSB')
+    expect(rest(back, chest, quads)).toBe('BCSBCS')
+  })
+  it('Monday missed and chest on Tuesday: chest is not up again on Thursday', () => {
+    const week = [null, 'Chest & Triceps']
+    while (week.length < 6) week.push(ask(did(...week), week.length).day.name)
+    expect(week.slice(2)).toEqual(['Shoulders & Quads', 'Back & Biceps', 'Chest & Triceps', 'Shoulders & Hamstrings'])
   })
   it('a skipped day moves nothing', () => {
     expect(ask(did('Chest & Triceps', null), 2)).toMatchObject({ missed: ['Back & Biceps'], day: { name: 'Shoulders & Quads' } })

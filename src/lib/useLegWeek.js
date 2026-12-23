@@ -9,7 +9,7 @@ export function useLegWeek() {
   const goal = usePrefs((s) => s.legDaysGoal ?? 2)
   const date = today()
   const { thisWeek, lastWeek } = thisAndLastWeek(date)
-  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
+  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 60) })
   const ids = (recent.data?.items || []).filter((w) => w.sessionDate >= lastWeek).map((w) => w.id)
   const details = useQueries({ queries: ids.map((id) => ({ queryKey: ['workout', id], queryFn: () => api.getWorkout(id), staleTime: 5 * 60 * 1000 })) })
   const ready = recent.isSuccess && details.every((d) => d.isSuccess)

@@ -317,7 +317,7 @@ export default function Today() {
   const streaks = useQuery({ queryKey: ['streaks'], queryFn: api.streaks })
   const heatmap = useQuery({ queryKey: ['heatmap'], queryFn: () => api.heatmap(371) })
   const plans = useQuery({ queryKey: ['templates'], queryFn: api.listTemplates })
-  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 40) })
+  const recent = useQuery({ queryKey: ['workouts-recent'], queryFn: () => api.listWorkouts(0, 60) })
   const next = plans.data && recent.data ? nextUp({ plans: plans.data, sessions: recent.data.items, total: recent.data.total }) : null
   const [open, setOpen] = useState(null)
   const [editing, setEditing] = useState(false)
