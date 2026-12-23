@@ -115,6 +115,10 @@ try {
     await p.getByRole('button', { name: 'Back' }).click()
     await p.getByRole('img', { name: /^Female figure/ }).waitFor({ timeout: 10000 })
   })
+  await run('opens the workouts from the streak on Today', phone, async (p) => {
+    await p.goto(BASE); await p.getByRole('link', { name: /^Workout streak/ }).click()
+    await p.getByText(/workouts logged/).waitFor({ timeout: 10000 })
+  })
   await run('opens a lift from Progress and goes back', phone, async (p) => {
     await p.goto(BASE + '/progress'); await p.getByRole('region', { name: 'Up', exact: true }).getByRole('link').first().click()
     await p.getByRole('heading', { name: /^Top set, last \d sessions/ }).waitFor({ timeout: 10000 })

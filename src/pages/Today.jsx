@@ -193,7 +193,7 @@ function ThisWeek({ next, streaks, watch }) {
       )}
       {streaks && (
         <div className={`mt-2 ${ROWS}`}>
-          <Row to="/activity" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
+          <Row to="/progress?tab=history" label="Workout streak" value={`${workout.currentStreak} ${workout.currentStreak === 1 ? 'week' : 'weeks'}`} />
           {watch && <Row to="/activity" label="Steps streak" value={`${streaks.steps.currentStreak} ${streaks.steps.currentStreak === 1 ? 'week' : 'weeks'}`} />}
         </div>
       )}
@@ -257,8 +257,8 @@ function SleepCard() {
   if (!nights.length) {
     return (
       <Panel className="p-5">
-        <p className="text-mute">No sleep yet. Connect your watch on the Activity page and nights show up here.</p>
-        <Link to="/activity" className="mt-3 inline-block font-semibold underline underline-offset-2">Connect your watch</Link>
+        <p className="text-mute">No sleep yet. Connect your watch in Settings and nights show up here.</p>
+        <Link to="/settings/watch" className="mt-3 inline-block font-semibold underline underline-offset-2">Connect your watch</Link>
       </Panel>
     )
   }
