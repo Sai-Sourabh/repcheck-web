@@ -1,11 +1,11 @@
 // Green, yellow and red from a lift's recent sessions, not from the last one alone.
-// Same rules as the backend's ProgressJudge.judgeV4.
+// Same rules as the backend's ProgressJudge.judgeV4 and judgeV5; the app uses V5.
 //   UP    green: a new best
 //   SAME  no colour: a normal day, also a slightly worse one
 //   HOLD  yellow: no new best for twice as long as this lift usually takes
 //   DOWN  red: clearly below the sessions before, twice in a row
 import { LOW } from './progression'
-import { daysBetween, estimateOneRm, judgeTopV3, toppedOut } from './math'
+import { daysBetween, estimateOneRm, judgeTopV3, toppedOut, weightKey } from './math'
 
 /** A best is the best of the last 6 months, so a long cut or an injury does not leave a lift yellow for good. */
 export const BEST_WINDOW_DAYS = 182
@@ -54,6 +54,13 @@ function isBest(s, earlier) {
   })
 }
 
+/**
+ * V5: the first time at a lighter weight has nothing at that weight to beat, so more reps there are a best only
+ * when the estimated 1RM is one too. 55 kg x 10, then 50 kg x 12: not a best, 55 x 10 is the stronger set.
+ */
+const isBestV5 = (s, earlier) => isBest(s, earlier)
+  && (earlier.some((e) => weightKey(e.w) === weightKey(s.w)) || earlier.every((e) => s.w > e.w) || earlier.every((e) => s.oneRm > e.oneRm))
+
 /** Clearly weaker than usual at about the same weight. Going heavier, or much lighter, is a choice and never a slip. */
 function slipped(usual, s) {
   if (s.w > usual.w || usual.w - s.w > usual.w * LIGHTER_SHARE) return false
@@ -74,14 +81,17 @@ export function limitDays(waits) {
  * sessions: every session of one lift done one way, oldest first: [{ date, sets }].
  * Returns [{ direction, sessionsSinceBest }]; the count is null on the first log and just after a break.
  */
-export function judgeV4(sessions) {
+export const judgeV4 = (sessions) => judge(sessions, isBest)
+export const judgeV5 = (sessions) => judge(sessions, isBestV5)
+
+function judge(sessions, beats) {
   const all = sessions.map((s) => sessionOf(s, sessions[0].date))
   const waits = []
   let best = 0, countFrom = 0, back = 0
   return all.map((s, i) => {
     if (i === 0) return { direction: 'NEW', sessionsSinceBest: null }
     if (s.day - all[i - 1].day > BREAK_DAYS) countFrom = back = i
-    if (isBest(s, all.slice(0, i).filter((e) => s.day - e.day <= BEST_WINDOW_DAYS))) {
+    if (beats(s, all.slice(0, i).filter((e) => s.day - e.day <= BEST_WINDOW_DAYS))) {
       if (countFrom === best) waits.push(s.day - all[best].day)
       best = countFrom = i
       return { direction: 'UP', sessionsSinceBest: 0 }

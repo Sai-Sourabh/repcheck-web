@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DEMO, api } from '../api'
-import { RECENT, changeBetween, dotTone, topSet, trendOf } from '../api/liftProgress'
+import { RECENT, changeInFull, dotTone, topSet, trendOf } from '../api/liftProgress'
 import { setLabel } from '../api/trend'
 import { gripName, variantKey, variantLabel } from '../api/variants'
 import { dayMonth, plural, shortDate, weight } from '../format'
@@ -29,7 +29,7 @@ function Sessions({ points, warning }) {
   return (
     <>
       <p className="num text-[40px] leading-[1.1] font-bold">{label(six.at(-1))}</p>
-      <p className={`mt-1 text-[17px] font-semibold ${TONE[trend.dir]}`}>{trend.dir === 'new' ? 'Logged once. The next one shows the change.' : `${trend.text} ${trend.dir === 'same' ? 'as' : 'since'} ${dayMonth(six[0].date)}`}</p>
+      <p className={`mt-1 text-[17px] font-semibold ${TONE[trend.dir]}`}>{trend.dir === 'new' ? 'Logged once. The next one shows the change.' : `${trend.dir === 'same' || trend.text === 'New best' || trend.text === 'Down' ? trend.text : changeInFull(six.at(-1), six[0])} ${trend.text === 'Same' ? 'as' : trend.dir === 'same' ? 'with' : 'since'} ${dayMonth(six[0].date)}`}</p>
       {warning && <div className="mt-3"><Notice tone="warn">{warning}</Notice></div>}
       <div className="mt-5 mb-2 flex items-baseline justify-between gap-3">
         <h2 className="text-xl leading-6 font-bold">Top set, last {plural(six.length, 'session')}</h2>
@@ -42,7 +42,7 @@ function Sessions({ points, warning }) {
             <li key={i} className="num flex items-center gap-3 px-4 py-3">
               <span className="flex-1 text-mute">{shortDate(s.date)}</span>
               <span className="font-bold">{label(s)}</span>
-              <span className={`min-w-[66px] text-right text-sm font-bold ${TONE[dotTone(six, i, trend.dir)]}`}>{before ? changeBetween(s, before) : 'First'}</span>
+              <span className={`min-w-[66px] text-right text-sm font-bold ${TONE[dotTone(six, i, trend.dir)]}`}>{before ? changeInFull(s, before) : 'First'}</span>
             </li>
           ))}
         </ul>

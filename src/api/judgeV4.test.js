@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { judgeV4, limitDays } from './judgeV4'
+import { judgeV4, judgeV5, limitDays } from './judgeV4'
 import { addDays } from './math'
 import { changeLabel, sinceBest, standing } from './trend'
 
@@ -10,7 +10,9 @@ const at = (day, text) => {
 }
 /** The same gap between sessions all the way. */
 const every = (gap, ...texts) => texts.map((t, i) => at(i * gap, t))
-const colours = (sessions) => judgeV4(sessions).map((v) => ({ UP: 'g', SAME: '-', HOLD: 'y', DOWN: 'r', NEW: 'n' }[v.direction])).join('')
+const LETTER = { UP: 'g', SAME: '-', HOLD: 'y', DOWN: 'r', NEW: 'n' }
+const coloursV4 = (sessions) => judgeV4(sessions).map((v) => LETTER[v.direction]).join('')
+const colours = (sessions) => judgeV5(sessions).map((v) => LETTER[v.direction]).join('')
 const repeat = (n, text) => Array.from({ length: n }, () => text)
 
 describe('green: a new best', () => {
@@ -20,6 +22,16 @@ describe('green: a new best', () => {
   })
   it('beating last time is not enough when an earlier session was better', () => {
     expect(colours(every(4, '80x10', '80x8', '80x9', '80x10', '80x11'))).toBe('n---g')
+  })
+  it('V5: going lighter for more reps is no best, unless the set really is stronger', () => {
+    expect(coloursV4(every(11, '55x10', '50x12'))).toBe('ng')
+    expect(colours(every(11, '55x10', '50x12'))).toBe('n-')
+    expect(colours(every(4, '82.5x5', '80x6'))).toBe('n-')
+    expect(colours(every(4, '82.5x5', '80x8'))).toBe('ng')
+  })
+  it('V5: more reps than last time at that weight still counts on a lighter day', () => {
+    expect(colours(every(4, '100x5', '80x10', '100x5', '80x11'))).toBe('n--g')
+    expect(colours(every(4, '55x10', '50x12', '50x13'))).toBe('n-g')
   })
   it('more reps on the later sets counts, an extra set does not', () => {
     expect(colours(every(4, '80x8,7,6', '80x8,8,7'))).toBe('ng')

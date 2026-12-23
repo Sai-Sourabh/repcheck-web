@@ -1,8 +1,8 @@
-/** Ink line with a soft fill; the last point is a dot coloured by the trend. Stretches to its box. */
+/** Ink line with a soft fill; the last point is a dot coloured by the trend. values: heights from 0 to 1. Stretches to its box. */
 export default function AreaTrend({ values, direction, className = 'h-16' }) {
   if (!values || values.length < 2) return <div className={className} />
-  const mx = Math.max(...values), mn = Math.min(...values), W = 300, H = 100, pad = 8
-  const pts = values.map((v, i) => [i * W / (values.length - 1), H - pad - ((v - mn) / ((mx - mn) || 1)) * (H - pad * 2)])
+  const W = 300, H = 100, pad = 8
+  const pts = values.map((v, i) => [i * W / (values.length - 1), H - pad - v * (H - pad * 2)])
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
   const [lx, ly] = pts[pts.length - 1]
   const tone = direction === 'UP' ? 'bg-up' : direction === 'DOWN' ? 'bg-down' : direction === 'HOLD' ? 'bg-same' : 'bg-ink'

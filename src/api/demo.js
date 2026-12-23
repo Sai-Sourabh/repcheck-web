@@ -6,7 +6,7 @@ import {
   estimateOneRm, fatigueSeed, fatigueSeries, fatigueStatus, formPct, round2, setScore, today, tsbPercent,
   weekStartOf, topSetOf, recommendV2, recommendShouldersV2, deltHead, deltHeadAsSecondary,
 } from './math'
-import { judgeV4 } from './judgeV4'
+import { judgeV5 } from './judgeV4'
 import { gripName, sidesOf, variantKey } from './variants'
 import { partNote, partOf, shoulderNote } from './muscleParts'
 import { EXERCISES, buildDemoState } from './seed'
@@ -112,7 +112,7 @@ function histories() {
     }
   }
   for (const log of logs.values()) {
-    judgeV4(log.sessions).forEach((v, i) => { log.rows[i].deltaDirection = v.direction; log.rows[i].sessionsSinceBest = v.sessionsSinceBest })
+    judgeV5(log.sessions).forEach((v, i) => { log.rows[i].deltaDirection = v.direction; log.rows[i].sessionsSinceBest = v.sessionsSinceBest })
   }
   return chains
 }

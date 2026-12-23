@@ -68,9 +68,3 @@ export function standing({ deltaDirection, sessionsSinceBest } = {}) {
   return sinceBest({ sessionsSinceBest })
 }
 export const sinceBest = ({ sessionsSinceBest }) => (sessionsSinceBest >= NOTICE_SESSIONS ? `${sessionsSinceBest} sessions since your best` : '')
-
-/** The line to draw: top-set weight, or reps when the lift is done at bodyweight. */
-export function trendValues(points) {
-  const weighted = points.some((p) => p.bestWeightKg > 0)
-  return points.map((p) => (weighted ? p.bestWeightKg : p.bestReps))
-}

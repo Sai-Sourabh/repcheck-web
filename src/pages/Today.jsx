@@ -16,7 +16,8 @@ import BigThreeEditor from '../components/BigThreeEditor'
 import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
 import { Async, PageTitle, Panel } from '../components/ui'
-import { BIG_THREE, changeLabel, liftFor, missingLifts, setLabel, standing, trendValues } from '../api/trend'
+import { RECENT, heights, topSet } from '../api/liftProgress'
+import { BIG_THREE, changeLabel, liftFor, missingLifts, setLabel, standing } from '../api/trend'
 import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
@@ -125,7 +126,7 @@ function LiftCard({ group, lift, onOpen }) {
           <span className={`text-sm font-semibold ${TONE[dir] || 'text-mute'}`}>
             {ARROW[dir]}{dir === 'HOLD' ? standing(latest) : changeLabel(latest, previous)}
           </span>
-          <AreaTrend values={trendValues(points)} direction={dir} className="mt-3 h-16" />
+          <AreaTrend values={heights(points.map(topSet))} direction={dir} className="mt-3 h-16" />
         </>
       ) : <span className="mt-2 text-mute">Loading…</span>}
     </button>
@@ -134,10 +135,11 @@ function LiftCard({ group, lift, onOpen }) {
 
 function LiftSheet({ group, lift, onClose }) {
   const history = useLiftHistory(lift)
-  const points = (history.data || []).slice(-12)
+  // The line is these sessions and no others: the rows under it, newest first.
+  const all = history.data || [], points = all.slice(-RECENT)
   const latest = points.at(-1), previous = points.at(-2)
   const dir = latest?.deltaDirection
-  const rows = [...points].reverse().map((p, i, all) => ({ p, prev: all[i + 1] })).slice(0, 5)
+  const rows = points.map((p, i) => ({ p, prev: all[all.length - points.length + i - 1] })).reverse()
   return (
     <SpringSheet open onClose={onClose} label={group.title}>
       <p className="font-semibold text-mute">{group.title}{!lift.exerciseName.toLowerCase().includes(group.title.toLowerCase()) && ` · ${lift.exerciseName}`}</p>
@@ -145,7 +147,7 @@ function LiftSheet({ group, lift, onClose }) {
         <>
           <p className="num mt-0.5 text-[44px] leading-[1.05] font-bold">{setLabel(latest)}</p>
           <p className={`mt-1 font-semibold ${TONE[dir] || 'text-mute'}`}>{ARROW[dir]}{standing(latest) || changeLabel(latest, previous)}</p>
-          <AreaTrend values={trendValues(points)} direction={dir} className="mt-5 mb-4 h-28" />
+          <AreaTrend values={heights(points.map(topSet))} direction={dir} className="mt-5 mb-4 h-28" />
           <ul className={ROWS}>
             {rows.map(({ p, prev }) => (
               <li key={p.sessionDate + p.bestReps} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 ${ROW_INSIDE}`}>

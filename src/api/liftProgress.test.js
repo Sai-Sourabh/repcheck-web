@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setUnits } from '../units'
-import { changeBetween, dotTone, groupLifts, heights, recentOf, topSet, trendOf } from './liftProgress'
+import { changeBetween, changeInFull, dotTone, groupLifts, heights, recentOf, topSet, trendOf } from './liftProgress'
 
 const s = (weightKg, reps, deltaDirection = 'SAME', sessionDate = '2026-12-20') => topSet({ sessionDate, weightKg, reps, deltaDirection })
 
@@ -20,6 +20,11 @@ describe('where a lift stands', () => {
     expect(trendOf([s(80, 5), s(75, 10, 'UP')])).toMatchObject({ dir: 'up', text: '+5 reps' })
     expect(trendOf([s(80, 10), s(85, 4)])).toMatchObject({ dir: 'down', text: '−6 reps' })
   })
+  it('going lighter for more reps follows the stronger set', () => {
+    expect(trendOf([s(55, 10), s(50, 12)])).toMatchObject({ dir: 'down', text: '−5 kg' })
+    expect(trendOf([s(82.5, 5), s(80, 6)])).toMatchObject({ dir: 'same', text: 'About even' })
+    expect(trendOf([s(82.5, 5), s(80, 9, 'UP')])).toMatchObject({ dir: 'up', text: '+4 reps' })
+  })
   it('bodyweight goes by reps, and a plate added counts', () => {
     expect(trendOf([s(0, 8), s(0, 10, 'UP')])).toMatchObject({ dir: 'up', text: '+2 reps' })
     expect(trendOf([s(0, 10), s(10, 8, 'UP')])).toMatchObject({ dir: 'up', text: '+10 kg' })
@@ -27,6 +32,11 @@ describe('where a lift stands', () => {
   it('a longer hold with the same reps goes by the verdict', () => {
     expect(trendOf([s(0, 1), s(0, 1, 'UP')])).toMatchObject({ dir: 'up', text: 'New best' })
     expect(trendOf([s(0, 1), s(0, 1)])).toMatchObject({ dir: 'same' })
+  })
+  it('says both when weight was traded for reps, and there is room', () => {
+    expect(changeInFull(s(50, 12), s(55, 10))).toBe('−5 kg, +2 reps')
+    expect(changeInFull(s(82.5, 8), s(80, 6))).toBe('+2.5 kg')
+    expect(changeInFull(s(80, 6), s(80, 6))).toBe('Same')
   })
   it('speaks pounds', () => {
     setUnits({ unit: 'lbs' })
@@ -39,6 +49,14 @@ describe('the graph', () => {
     const [a, b, c, d] = heights([s(80, 12), s(82.5, 6), s(82.5, 7), s(80, 11)])
     expect(b).toBeGreaterThan(a); expect(c).toBeGreaterThan(b); expect(d).toBeLessThan(a)
     expect(Math.max(a, b, c, d)).toBeCloseTo(1); expect(Math.min(a, b, c, d)).toBeCloseTo(0)
+  })
+  it('never draws a new best as a drop', () => {
+    const [a, b] = heights([s(82.5, 5), s(80, 9, 'UP')])
+    expect(b).toBeGreaterThan(a)
+    const [c, d] = heights([s(80, 12), s(82.5, 8, 'UP')])
+    expect(d).toBeGreaterThan(c)
+    const [e, f] = heights([s(82.5, 5), s(80, 6)]) // about even: close to flat
+    expect(Math.abs(e - f)).toBeLessThan(0.1)
   })
   it('stays in the middle when nothing changed, and one rep is a small step', () => {
     expect(heights([s(26, 9), s(26, 9)])).toEqual([0.5, 0.5])

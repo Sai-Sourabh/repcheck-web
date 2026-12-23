@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BIG_THREE, changeText, missingLifts, pickLift, setLabel, trendValues } from './trend'
+import { BIG_THREE, changeText, missingLifts, pickLift, setLabel } from './trend'
 
 const lift = (exerciseName, sessionDate = '2026-12-01') => ({ exerciseId: exerciseName, exerciseName, sessionDate })
 const [bench, squat, pullup] = BIG_THREE
@@ -31,7 +31,5 @@ describe('home page trends', () => {
     expect(changeText(p(80, 6), undefined)).toBe('First time logged')
     expect(setLabel(p(0, 12))).toBe('BW × 12')
     expect(setLabel(p(80, 6))).toBe('80 kg × 6')
-    expect(trendValues([p(0, 8), p(0, 10)])).toEqual([8, 10])
-    expect(trendValues([p(0, 8), p(5, 8)])).toEqual([0, 5])
   })
 })
