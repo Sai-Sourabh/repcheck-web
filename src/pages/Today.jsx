@@ -12,10 +12,11 @@ import Barbell from '../components/Barbell'
 import { ROW, ROWS, ROW_INSIDE } from '../components/rows'
 import AreaTrend from '../components/AreaTrend'
 import SpringSheet from '../components/SpringSheet'
+import BigThreeEditor from '../components/BigThreeEditor'
 import StepsGoalSheet from '../components/StepsGoalSheet'
 import StepBuddy, { buddyMood, SleepBuddy } from '../components/StepBuddy'
-import { Async, Button, PageTitle, Panel, Select } from '../components/ui'
-import { BIG_THREE, changeLabel, pickLift, setLabel, standing, trendValues } from '../api/trend'
+import { Async, PageTitle, Panel } from '../components/ui'
+import { BIG_THREE, changeLabel, liftFor, missingLifts, setLabel, standing, trendValues } from '../api/trend'
 import { variantKey } from '../api/variants'
 import { nextUp, weekLine } from '../api/nextUp'
 import { BAND, hoursMinutes } from '../api/sleep'
@@ -158,35 +159,6 @@ function LiftSheet({ group, lift, onClose }) {
         </>
       )}
       <Link to={`/progress?tab=lifts&exercise=${lift.exerciseId}`} onClick={onClose} className="mt-4 block text-center font-semibold">See full progress</Link>
-    </SpringSheet>
-  )
-}
-
-/** The lift shown in a big-three slot: your pick if you made one, else the default match. */
-function liftFor(data, group, chosen) {
-  const picked = chosen && data.find((l) => l.exerciseId === chosen)
-  return picked || pickLift(data, group)
-}
-
-function BigThreeEditor({ lifts, onClose }) {
-  const { bigThree, setBigThree } = usePrefs()
-  const sorted = [...lifts].sort((a, b) => a.exerciseName.localeCompare(b.exerciseName))
-  return (
-    <SpringSheet open onClose={onClose} label="Your big three">
-      <p className="text-xl font-bold">Your big three</p>
-      <p className="mt-1 text-sm text-mute">Pick the three lifts you want on Today. Any lift you have logged works.</p>
-      <div className="mt-4 grid gap-4">
-        {BIG_THREE.map((group, i) => (
-          <label key={group.key} className="grid gap-1.5">
-            <span className="text-sm font-semibold text-mute">Lift {i + 1}</span>
-            <Select title={group.title} value={bigThree?.[group.key] || ''} onChange={(e) => setBigThree(group.key, e.target.value)}>
-              <option value="">{group.title} (default)</option>
-              {sorted.map((l) => <option key={l.exerciseId} value={l.exerciseId}>{l.exerciseName}</option>)}
-            </Select>
-          </label>
-        ))}
-      </div>
-      <Button size="lg" className="mt-5 w-full" onClick={onClose}>Done</Button>
     </SpringSheet>
   )
 }
@@ -350,7 +322,7 @@ export default function Today() {
   const builder = useBuilder().on
   const first = user?.displayName?.split(' ')[0]
   // The big three only shows once all three lifts have been logged: no empty cards.
-  const bigThreeReady = !!lifts.data && BIG_THREE.every((group) => liftFor(lifts.data, group, bigThree?.[group.key]))
+  const bigThreeReady = !!lifts.data && !missingLifts(lifts.data, bigThree).length
 
   return (
     <div>

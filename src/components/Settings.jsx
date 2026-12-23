@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEMO, api } from '../api'
 import { useAuth, usePrefs } from '../store'
 import { useColorMode } from './ThemePicker'
@@ -8,6 +8,8 @@ import { FigureToggle } from './BodyFigure'
 import { GENDERS, useSaveGender } from '../lib/figure'
 import { useBuilder } from '../lib/useBuilder'
 import { PIN_STEPS } from '../units'
+import { missingLifts } from '../api/trend'
+import BigThreeEditor from './BigThreeEditor'
 
 export function Goals() {
   const queryClient = useQueryClient()
@@ -60,6 +62,24 @@ export function BuilderPref() {
   return (
     <Panel className="p-4">
       <Switch title="Build a workout" hint={`Pick muscles, get today's exercises.${hasPlan ? '' : ' Turns off when you save your first plan.'}`} checked={on} onChange={set} />
+    </Panel>
+  )
+}
+
+/** Today only shows the big three once all three are logged, so picking them has to be possible from here too. */
+export function BigThreePref() {
+  const lifts = useQuery({ queryKey: ['lifts'], queryFn: api.lifts })
+  const bigThree = usePrefs((s) => s.bigThree)
+  const [open, setOpen] = useState(false)
+  const missing = lifts.data ? missingLifts(lifts.data, bigThree).map((g) => g.title) : []
+  return (
+    <Panel className="flex items-center justify-between gap-4 p-4">
+      <span>
+        <span className="block font-medium">Your big three</span>
+        <span className="block text-sm text-mute">{missing.length ? `Not logged yet: ${missing.join(', ')}. Pick another lift to show them on Today.` : 'On Today. Pick any three lifts you log.'}</span>
+      </span>
+      <Button variant="quiet" size="sm" disabled={!lifts.data} onClick={() => setOpen(true)}>Pick</Button>
+      {open && <BigThreeEditor lifts={lifts.data} onClose={() => setOpen(false)} />}
     </Panel>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BIG_THREE, changeText, pickLift, setLabel, trendValues } from './trend'
+import { BIG_THREE, changeText, missingLifts, pickLift, setLabel, trendValues } from './trend'
 
 const lift = (exerciseName, sessionDate = '2026-12-01') => ({ exerciseId: exerciseName, exerciseName, sessionDate })
 const [bench, squat, pullup] = BIG_THREE
@@ -11,6 +11,13 @@ describe('home page trends', () => {
     expect(pickLift([lift('Close Grip Bench Press'), lift('Incline Dumbbell Press')], bench)).toBeNull()
     expect(pickLift([lift('Bulgarian Split Squat'), lift('Pendulum Squat')], squat).exerciseName).toBe('Pendulum Squat')
     expect(pickLift([lift('Chin Up')], pullup).exerciseName).toBe('Chin Up')
+  })
+
+  it('knows which of the big three are missing, and another lift can fill the slot', () => {
+    const lifts = [lift('Barbell Bench Press'), lift('Hack Squat'), lift('Lat Pulldown')]
+    expect(missingLifts(lifts).map((g) => g.title)).toEqual(['Pull-ups'])
+    expect(missingLifts(lifts, { pullup: 'Lat Pulldown' })).toEqual([])
+    expect(missingLifts(lifts, { pullup: 'deleted' }).map((g) => g.title)).toEqual(['Pull-ups'])
   })
 
   it('says what changed in kg, then reps', () => {

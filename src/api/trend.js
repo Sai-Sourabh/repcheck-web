@@ -21,6 +21,15 @@ export function pickLift(lifts, group) {
   return others[0] || null
 }
 
+/** The lift shown in a big-three slot: your pick if you made one, else the default match. */
+export function liftFor(lifts, group, chosen) {
+  const picked = chosen && lifts.find((l) => l.exerciseId === chosen)
+  return picked || pickLift(lifts, group)
+}
+
+/** The big-three slots with nothing logged for them yet. While there are any, Today leaves the big three out. */
+export const missingLifts = (lifts, chosen) => BIG_THREE.filter((group) => !liftFor(lifts, group, chosen?.[group.key]))
+
 /** "80 kg × 6", or "BW × 12" for a bodyweight set. */
 export function setLabel(point) {
   return point.bestWeightKg > 0 ? `${weight(point.bestWeightKg)} × ${point.bestReps}` : `BW × ${point.bestReps}`
