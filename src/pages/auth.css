@@ -52,8 +52,8 @@
 .auth-app > div { flex: 1; min-width: 0; }
 .auth-app strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
 .auth-app p { margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--mute); }
-.auth-app a { flex: none; display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .15s; }
-.auth-app a:active { transform: scale(.97); }
+.auth-app a, .auth-app button { flex: none; border: 0; cursor: pointer; display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .15s; }
+.auth-app a:active, .auth-app button:active { transform: scale(.97); }
 .auth-app a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .auth-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow); transition: background .4s, border-color .4s; }
@@ -113,3 +113,13 @@
 .auth-form .auth-seg input:checked + span { background: var(--tab); color: var(--ink); }
 .auth[data-mode="light"] .auth-seg input:checked + span { box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .auth-form .auth-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Steps to add it to an iPhone home screen */
+.auth-steps h2 { font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.auth-steps > p { margin-top: 6px; font-size: 15px; color: var(--mute); }
+.auth-steps ol { list-style: none; margin: 18px 0 20px; padding: 0; display: grid; gap: 14px; }
+.auth-steps li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; font-size: 17px; line-height: 1.35; }
+.auth-steps li > span:first-child { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--field); overflow: hidden; }
+.auth-steps li b { font-weight: 700; }
+.auth-steps .auth-go { width: 100%; }
+.auth-steps .auth-link { text-align: center; user-select: all; -webkit-user-select: all; }

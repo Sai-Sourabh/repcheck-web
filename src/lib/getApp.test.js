@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appOffer } from './getApp'
+import { appOffer, iphoneGuide } from './getApp'
 
 const S24 = 'Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
@@ -14,5 +14,20 @@ describe('appOffer', () => {
   it('offers nothing inside the app or from the home screen', () => {
     expect(appOffer({ ua: S24, native: true })).toBeNull()
     expect(appOffer({ ua: IPHONE, standalone: true })).toBeNull()
+  })
+})
+
+describe('iphoneGuide', () => {
+  const ios = (rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`
+  it('follows where each browser keeps Share', () => {
+    expect(iphoneGuide(ios('Version/26.1 Mobile/15E148 Safari/604.1')).how).toBe('menu')
+    expect(iphoneGuide(ios('Version/27.0 Mobile/15E148 Safari/604.1')).how).toBe('menu')
+    expect(iphoneGuide(IPHONE).how).toBe('share')
+    expect(iphoneGuide(ios('CriOS/147.0.7000.0 Mobile/15E148 Safari/604.1')).how).toBe('browser')
+  })
+  it('sends people who opened the link inside another app to Safari', () => {
+    expect(iphoneGuide(ios('Mobile/22H20 [LinkedInApp]/9.31'))).toEqual({ how: 'inside', app: 'LinkedIn' })
+    expect(iphoneGuide(ios('Mobile/22H20 Instagram 400.0.0'))).toEqual({ how: 'inside', app: 'Instagram' })
+    expect(iphoneGuide(ios('Mobile/22H20'))).toEqual({ how: 'inside', app: 'This app' })
   })
 })

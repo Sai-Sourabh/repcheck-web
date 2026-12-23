@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { api, enterDemo } from '../api'
 import { GENDERS } from '../lib/figure'
+import IphoneSteps from '../components/IphoneSteps'
 import { appOffer } from '../lib/getApp'
 import { APK_URL, NATIVE } from '../native/health'
 import { useAuth, usePrefs } from '../store'
@@ -105,11 +106,13 @@ function GetApp() {
     <section className="auth-app up-in" style={{ animationDelay: '.2s' }} aria-label="Get the app">
       <img src="/icon-192.png" alt="" width="46" height="46" />
       <div>
-        <strong>{android ? 'Get the app' : 'Add it to your iPhone'}</strong>
-        <p aria-live="polite">{!android ? 'Tap Share, then Add to Home Screen.'
+        <strong>Get the app</strong>
+        <p aria-live="polite">{!android ? 'Free, for iPhone'
           : started ? 'Open the file when it finishes. If Android asks, allow your browser to install it.' : 'Free, for Android'}</p>
       </div>
-      {android && <a href={APK_URL} onClick={() => setStarted(true)}>Download</a>}
+      {android ? <a href={APK_URL} onClick={() => setStarted(true)}>Download</a>
+        : <button type="button" aria-haspopup="dialog" onClick={() => setStarted(true)}>Add</button>}
+      {!android && started && <IphoneSteps onClose={() => setStarted(false)} />}
     </section>
   )
 }
