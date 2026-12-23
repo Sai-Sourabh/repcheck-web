@@ -31,6 +31,8 @@
 
 .auth-main { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
 .auth-col { width: min(440px, 100%); }
+/* iPhone browsers shrink their bar when the page scrolls, and Share goes with it. Scrolling inside the page keeps it there. */
+.auth.keep-bar { height: 100dvh; min-height: 0; overflow: hidden auto; }
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .auth-logo { display: inline-flex; align-items: center; color: #d42a2f; }
 .auth-mode { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: background .4s, border-color .4s, color .4s; }
@@ -115,6 +117,8 @@
 .auth-form .auth-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Steps to add it to an iPhone home screen */
+.auth-steps header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.auth-steps header button { flex: none; width: 44px; height: 44px; margin: -9px -11px -9px 0; display: grid; place-items: center; border: 0; background: none; color: var(--mute); cursor: pointer; }
 .auth-steps h2 { font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .auth-steps > p { margin-top: 6px; font-size: 15px; color: var(--mute); }
 .auth-steps ol { list-style: none; margin: 18px 0 20px; padding: 0; display: grid; gap: 14px; }
@@ -122,7 +126,11 @@
 .auth-steps li > span:first-child { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--field); overflow: hidden; }
 .auth-steps li b { font-weight: 700; }
 .auth-steps .auth-go { width: 100%; }
-.auth-steps .auth-link { text-align: center; user-select: all; -webkit-user-select: all; }
+.auth-other { display: flex; align-items: center; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.auth-other p { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--mute); }
+.auth-other b { color: var(--ink); font-weight: 600; }
+.auth-other button { flex: none; height: 44px; min-width: 104px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.auth-steps .auth-link { margin-top: 14px; text-align: center; user-select: all; -webkit-user-select: all; }
 
 /* The code from an email, and a forgotten password */
 .auth-step { margin-top: 0; grid-template-columns: minmax(0, 1fr); }

@@ -6,16 +6,16 @@ export function appOffer({ native, standalone, ua }) {
   return null // a computer can't install it
 }
 
-const INSIDE = [[/LinkedInApp/i, 'LinkedIn'], [/Instagram/i, 'Instagram'], [/FBAN|FBAV/i, 'Facebook'], [/WhatsApp/i, 'WhatsApp'], [/Twitter/i, 'X'], [/Snapchat/i, 'Snapchat']]
+// Chrome, the Google app and the browsers inside other apps don't give a Safari version. These do, but aren't Safari.
+const NOT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Brave|LinkedInApp|Instagram|FBAN|FBAV|WhatsApp|Twitter|Snapchat/i
 
 /**
- * How to add it on this iPhone. Apple has no install button, and every browser hides Share somewhere else.
- * how: 'menu' (Safari since iOS 26: behind the three dots), 'share' (older Safari), 'browser' (Chrome and others),
- * 'inside' (a page opened inside LinkedIn and the like, which can't add anything).
+ * How to add it on this iPhone. Apple has no install button, so it is always done from Safari: one path to explain.
+ * 'menu' (Safari since iOS 26: Share is behind the three dots), 'share' (older Safari), or 'elsewhere' (not Safari:
+ * the link has to go there first).
  */
 export function iphoneGuide(ua) {
-  const app = INSIDE.find(([pattern]) => pattern.test(ua))?.[1]
-  if (app || !/Safari\//i.test(ua)) return { how: 'inside', app: app || 'This app' }
-  if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|Brave/i.test(ua)) return { how: 'browser' }
-  return { how: Number(/Version\/(\d+)/.exec(ua)?.[1]) >= 26 ? 'menu' : 'share' }
+  const version = Number(/Version\/(\d+)/.exec(ua)?.[1])
+  if (!version || !/Safari\//i.test(ua) || NOT_SAFARI.test(ua)) return 'elsewhere'
+  return version >= 26 ? 'menu' : 'share'
 }

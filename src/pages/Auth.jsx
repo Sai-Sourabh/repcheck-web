@@ -7,7 +7,7 @@ import { GENDERS } from '../lib/figure'
 import { EnterCode, ForgotPassword } from '../components/EmailCode'
 import IphoneSteps from '../components/IphoneSteps'
 import { clearFlow, readFlow, saveFlow } from '../lib/codeFlow'
-import { appOffer } from '../lib/getApp'
+import { appOffer, iphoneGuide } from '../lib/getApp'
 import { APK_URL, NATIVE } from '../native/health'
 import { useAuth, usePrefs } from '../store'
 import './auth.css'
@@ -85,7 +85,8 @@ function useFreeSpace() {
       if (!root || !col) return
       const h = root.clientHeight, r = col.getBoundingClientRect(), top = root.getBoundingClientRect().top
       root.style.setProperty('--top', `${Math.max(0, ((r.top - top - 28) / h) * 100)}%`)
-      root.style.setProperty('--bottom', `${Math.max(0, ((top + h - r.bottom - 28) / h) * 100)}%`)
+      const below = ((top + h - r.bottom - 28) / h) * 100
+      root.style.setProperty('--bottom', `${below > 0 ? below : -6}%`) // -6 takes the fade off the screen too
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -95,26 +96,28 @@ function useFreeSpace() {
   }, [])
 }
 
+const findOffer = () => appOffer({
+  native: NATIVE, ua: navigator.userAgent,
+  standalone: navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches,
+})
+
 /** Opened in a phone browser: offer the app itself, in the live row's place so the login stays where it was. */
-function GetApp() {
-  const offer = useMemo(() => appOffer({
-    native: NATIVE, ua: navigator.userAgent,
-    standalone: navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches,
-  }), [])
+function GetApp({ offer }) {
   const [started, setStarted] = useState(false)
   if (!offer) return <LiveRow />
   const android = offer === 'android'
+  const guide = iphoneGuide(navigator.userAgent)
   return (
     <section className="auth-app up-in" style={{ animationDelay: '.2s' }} aria-label="Get the app">
       <img src="/icon-192.png" alt="" width="46" height="46" />
       <div>
         <strong>Get the app</strong>
-        <p aria-live="polite">{!android ? 'Free, for iPhone'
+        <p aria-live="polite">{!android ? (guide === 'elsewhere' ? 'Free. Add it from Safari' : 'Free, for iPhone')
           : started ? 'Open the file when it finishes. If Android asks, allow your browser to install it.' : 'Free, for Android'}</p>
       </div>
       {android ? <a href={APK_URL} onClick={() => setStarted(true)}>Download</a>
         : <button type="button" aria-haspopup="dialog" onClick={() => setStarted(true)}>Add</button>}
-      {!android && started && <IphoneSteps onClose={() => setStarted(false)} />}
+      {!android && started && <IphoneSteps guide={guide} onClose={() => setStarted(false)} />}
     </section>
   )
 }
@@ -158,6 +161,7 @@ export default function Auth() {
   const [form, setForm] = useState({ email: '', password: '', displayName: '', gender: '' })
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   const signup = tab === 'register'
+  const [offer] = useState(findOffer)
   useFreeSpace()
 
   const options = useQuery({ queryKey: ['auth-options'], queryFn: api.authOptions, retry: false })
@@ -186,7 +190,7 @@ export default function Auth() {
   const next = mode === 'light' ? 'dark' : 'light'
 
   return (
-    <div className="auth" data-mode={mode}>
+    <div className={`auth ${offer === 'iphone' ? 'keep-bar' : ''}`} data-mode={mode}>
       <Board />
       <main className="auth-main">
         <div className="auth-col">
@@ -198,7 +202,7 @@ export default function Auth() {
             </button>
           </div>
           <h1 className="up-in" style={{ animationDelay: '.1s' }}>Your lifts, on the board.</h1>
-          <GetApp />
+          <GetApp offer={offer} />
           {flow || forgot ? (
             <section className="auth-card">
               {flow ? <EnterCode key={flow.kind} flow={flow} password={flow.kind === 'signup' ? form.password : ''} onFlow={setFlow} onDone={done} onBack={back} />
