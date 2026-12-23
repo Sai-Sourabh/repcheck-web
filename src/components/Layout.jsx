@@ -1,11 +1,10 @@
 import Wordmark from './Wordmark'
 import { ask } from './Confirm'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { DEMO, LIVE, leaveDemo } from '../api'
 import { resetDemo } from '../api/demo'
 import { useDraft } from '../store'
-import SettingsDrawer from './SettingsDrawer'
 import UpdateBanner from './UpdateBanner'
 import { FlagHost } from './Flag'
 import { useHealthAutoSync } from '../native/health'
@@ -58,7 +57,9 @@ export default function Layout({ children }) {
 
       {!training && <header className={`mx-auto flex w-full max-w-5xl items-center justify-between px-4 ${DEMO ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'} md:px-8 md:pt-[calc(env(safe-area-inset-top)+24px)]`}>
         <Logo />
-        <SettingsDrawer />
+        <Link to="/settings" aria-label="Settings" className="press flex h-11 w-11 items-center justify-center rounded-xl bg-panel text-ink ring-1 ring-line">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </Link>
       </header>}
 
       <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-32 md:px-8 md:pt-6"><UpdateBanner />{children}</main>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { usePrefs } from '../store'
 import { useFigure } from '../lib/figure'
 
 const SRC = (name) => `${import.meta.env.BASE_URL}figures/${name}.webp`
@@ -52,15 +51,3 @@ export default function BodyFigure({ upperPct, lowerPct, tones }) {
   )
 }
 
-export function FigureToggle() {
-  const sex = useFigure()
-  const setFigure = usePrefs((s) => s.setFigure)
-  return (
-    <div role="radiogroup" aria-label="Body figure" className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-chalk p-0.5">
-      {[['male', 'Male'], ['female', 'Female']].map(([id, label]) => (
-        <button key={id} type="button" role="radio" aria-checked={sex === id} onClick={() => setFigure(id)}
-          className={`press h-7 rounded-md px-3 text-xs font-semibold ${sex === id ? 'bg-panel text-ink shadow-sm' : 'text-mute'}`}>{label}</button>
-      ))}
-    </div>
-  )
-}

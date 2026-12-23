@@ -21,6 +21,8 @@ const Progress = lazyPage(() => import('./pages/Progress'))
 const Activity = lazyPage(() => import('./pages/Activity'))
 const Admin = lazyPage(() => import('./pages/Admin'))
 const BuildWorkout = lazyPage(() => import('./pages/BuildWorkout'))
+const Settings = lazyPage(() => import('./pages/Settings'))
+const Watch = lazyPage(() => import('./pages/Settings').then((m) => ({ default: m.Watch })))
 
 // A crash in one page shows its error there; moving to another page clears it.
 function Safe({ children }) {
@@ -51,8 +53,10 @@ export default function App() {
       </Routes>
     )
   }
-  // Its own full screen: no tab bar while you pick.
+  // Their own full screens: no tab bar.
   if (pathname === '/build') return <Safe><Suspense fallback={<Loading />}><BuildWorkout /></Suspense></Safe>
+  if (pathname === '/settings') return <Safe><Suspense fallback={<Loading />}><Settings /></Suspense></Safe>
+  if (pathname === '/settings/watch') return <Safe><Suspense fallback={<Loading />}><Watch /></Suspense></Safe>
   return (
     <Layout>
       <Suspense fallback={<Loading />}>

@@ -23,7 +23,7 @@ try {
   }
   const phone = { width: 390, height: 844 }, desktop = { width: 1440, height: 900 }
 
-  for (const path of ['/', '/log', '/history', '/progress', '/plans', '/activity']) {
+  for (const path of ['/', '/log', '/history', '/progress', '/plans', '/activity', '/settings', '/settings/watch']) {
     await run(`opens ${path}`, desktop, async (p) => { await p.goto(BASE + path); await p.waitForTimeout(1200) })
   }
   await run('starts an empty workout', phone, async (p) => {
@@ -51,9 +51,10 @@ try {
     await p.getByRole('status').filter({ hasText: /\w/ }).first().waitFor({ timeout: 3000 })
   })
   await run('switches to pounds and logs a set', phone, async (p) => {
-    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
-    await p.getByRole('radio', { name: 'Lbs' }).click(); await p.getByRole('radio', { name: '10 lbs' }).click()
-    await p.getByRole('button', { name: 'Close settings' }).click()
+    await p.goto(BASE); await p.getByRole('link', { name: 'Settings' }).click()
+    await p.getByRole('radio', { name: 'Lbs' }).click(); await p.getByRole('button', { name: /^One pin/ }).click(); await p.getByRole('radio', { name: '10 lbs' }).click()
+    await p.getByRole('button', { name: 'Done' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 })
+    await p.getByRole('button', { name: 'Back' }).click()
     await p.getByText(/lbs ×/).first().waitFor({ timeout: 3000 })
     await p.getByRole('button', { name: /^Start / }).first().click(); await p.waitForURL('**/log', { timeout: 4000 })
     await p.getByLabel('Set 1 weight in lbs', { exact: true }).fill('137.5'); await p.getByLabel('Set 1 reps', { exact: true }).fill('8')
@@ -101,7 +102,7 @@ try {
     await p.getByRole('button', { name: 'Start an empty workout' }).waitFor({ timeout: 5000 })
   })
   await run('switches dark and light mode from settings', phone, async (p) => {
-    await p.goto(BASE); await p.getByRole('button', { name: 'Open settings' }).click()
+    await p.goto(BASE); await p.getByRole('link', { name: 'Settings' }).click()
     await p.getByRole('radio', { name: 'Light' }).click()
     await p.waitForFunction(() => document.documentElement.dataset.theme === 'light')
   })
@@ -109,9 +110,9 @@ try {
     await p.goto(BASE + '/progress'); await p.getByRole('tab', { name: 'Upper/Lower' }).click()
     await p.getByText('Upper vs lower').waitFor({ timeout: 10000 })
     await p.getByRole('img', { name: /^Male figure/ }).waitFor({ timeout: 10000 })
-    await p.getByRole('button', { name: 'Open settings' }).click()
+    await p.getByRole('link', { name: 'Settings' }).click()
     await p.getByRole('radio', { name: 'Female' }).click()
-    await p.getByRole('button', { name: 'Close settings' }).click()
+    await p.getByRole('button', { name: 'Back' }).click()
     await p.getByRole('img', { name: /^Female figure/ }).waitFor({ timeout: 10000 })
   })
   await browser.close()
