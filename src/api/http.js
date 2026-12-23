@@ -66,6 +66,16 @@ const query = (params) => {
 export const httpApi = {
   register: (body) => request('POST', '/api/auth/register', body),
   login: (body) => request('POST', '/api/auth/login', body),
+  authOptions: () => get('/api/auth/options'),
+  // Answers { codeSent } when a code was emailed, or { session } when this server can't send any.
+  signup: (body) => request('POST', '/api/auth/signup', body).catch(async (error) => {
+    // A server from before codes existed.
+    if (error.status !== 404 && error.status !== 405) throw error
+    return { codeSent: false, session: await request('POST', '/api/auth/register', body) }
+  }),
+  confirmSignup: (body) => request('POST', '/api/auth/signup/confirm', body),
+  forgotPassword: (email) => request('POST', '/api/auth/password/forgot', { email }),
+  resetPassword: (body) => request('POST', '/api/auth/password/reset', body),
   me: () => get('/api/users/me'),
   updateProfile: (body) => request('PATCH', '/api/users/me', body),
 

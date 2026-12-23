@@ -1,10 +1,12 @@
 import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, enterDemo } from '../api'
 import { GENDERS } from '../lib/figure'
+import { EnterCode, ForgotPassword } from '../components/EmailCode'
 import IphoneSteps from '../components/IphoneSteps'
+import { clearFlow, readFlow, saveFlow } from '../lib/codeFlow'
 import { appOffer } from '../lib/getApp'
 import { APK_URL, NATIVE } from '../native/health'
 import { useAuth, usePrefs } from '../store'
@@ -158,9 +160,18 @@ export default function Auth() {
   const signup = tab === 'register'
   useFreeSpace()
 
+  const options = useQuery({ queryKey: ['auth-options'], queryFn: api.authOptions, retry: false })
+  const [flow, setFlow] = useState(readFlow) // waiting for a code from an email
+  const [forgot, setForgot] = useState(false)
+  const done = (session) => { clearFlow(); signIn(session) }
+  const back = () => { clearFlow(); setFlow(null); setForgot(false); submit.reset() }
+
   const submit = useMutation({
-    mutationFn: () => (signup ? api.register(form) : api.login({ email: form.email, password: form.password })),
-    onSuccess: signIn,
+    mutationFn: () => (signup ? api.signup({ ...form, gender: form.gender || null }) : api.login({ email: form.email, password: form.password })),
+    onSuccess: (answer) => {
+      if (answer.codeSent) setFlow(saveFlow({ kind: 'signup', ...form }))
+      else done(answer.session || answer)
+    },
   })
 
   // Match the page behind the login screen (overscroll, status bar) to the mode.
@@ -188,6 +199,12 @@ export default function Auth() {
           </div>
           <h1 className="up-in" style={{ animationDelay: '.1s' }}>Your lifts, on the board.</h1>
           <GetApp />
+          {flow || forgot ? (
+            <section className="auth-card">
+              {flow ? <EnterCode key={flow.kind} flow={flow} password={flow.kind === 'signup' ? form.password : ''} onFlow={setFlow} onDone={done} onBack={back} />
+                : <ForgotPassword email={form.email} onSent={setFlow} onBack={back} />}
+            </section>
+          ) : (
           <section className="auth-card up-in" style={{ animationDelay: '.3s' }}>
             <div className="auth-tabs" role="tablist" aria-label="Account">
               <button type="button" role="tab" aria-selected={!signup} onClick={() => chooseTab('login')}>Log in</button>
@@ -210,6 +227,7 @@ export default function Auth() {
                   ))}
                 </fieldset>
               )}
+              {!signup && options.data?.emailCodes && <div className="auth-links end"><button type="button" onClick={() => setForgot(true)}>Forgot password?</button></div>}
               {submit.isError && <p className="auth-error" role="alert">{submit.error.message}</p>}
               <button className="auth-go" type="submit" disabled={submit.isPending}>
                 {submit.isPending ? (signup ? 'Creating account…' : 'Logging in…') : (signup ? 'Create account' : 'Log in')}
@@ -217,6 +235,7 @@ export default function Auth() {
             </form>
             <p className="auth-fine">Green: new best. Yellow: none for a while. Red: down twice.</p>
           </section>
+          )}
           <DemoEntry />
         </div>
       </main>

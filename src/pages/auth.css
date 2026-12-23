@@ -123,3 +123,16 @@
 .auth-steps li b { font-weight: 700; }
 .auth-steps .auth-go { width: 100%; }
 .auth-steps .auth-link { text-align: center; user-select: all; -webkit-user-select: all; }
+
+/* The code from an email, and a forgotten password */
+.auth-step { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+.auth-step h2 { font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; }
+.auth-step h2 + p { margin-top: -6px; margin-bottom: 4px; font-size: 15px; line-height: 1.45; color: var(--mute); }
+.auth-step h2 + p b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.auth-form .auth-code input { width: 100%; min-width: 0; height: 60px; padding: 0 0 0 .35em; text-align: center; font: 700 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+.auth-form .auth-code input::placeholder { opacity: .3; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; margin: -4px 0; }
+.auth-links.end { justify-content: flex-end; margin: -8px 0 -4px; }
+.auth-links button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.auth-links button:disabled { color: var(--mute); cursor: default; font-variant-numeric: tabular-nums; }
+.auth-step .auth-fine { margin-top: 0; }
