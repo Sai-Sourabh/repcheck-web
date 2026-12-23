@@ -46,7 +46,7 @@ export default function Layout({ children }) {
     <div id="page-root" className="min-h-dvh bg-chalk">
       {DEMO && (
         <div className="flex items-center justify-between gap-3 bg-panel px-4 pt-[calc(env(safe-area-inset-top)+8px)] pb-2 text-sm text-mute">
-          <span>Demo data, saved in this browser only.</span>
+          <span>{LIVE ? 'Demo. It clears when you leave.' : 'Demo data, saved in this browser only.'}</span>
           <span className="flex shrink-0 gap-3">
             <button type="button" onClick={reset} className="font-semibold text-ink underline underline-offset-2">Reset</button>
             {LIVE && <button type="button" onClick={leaveDemo} className="font-semibold text-ink underline underline-offset-2">Create account</button>}

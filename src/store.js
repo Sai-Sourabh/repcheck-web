@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEMO, DEMO_DRAFT_KEY } from './api/mode'
 
 export const useAuth = create(
   persist(
@@ -58,7 +59,8 @@ export const useDraft = create(
       startRest: (seconds) => set({ restEndsAt: Date.now() + seconds * 1000 }),
       stopRest: () => set({ restEndsAt: null }),
     }),
-    { name: 'repcheck-draft' },
+    // Apart from the real one: a workout tried out in the demo must not turn up in someone's account.
+    { name: DEMO ? DEMO_DRAFT_KEY : 'repcheck-draft' },
   ),
 )
 

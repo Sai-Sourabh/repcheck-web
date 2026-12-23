@@ -11,8 +11,9 @@ import { gripName, sidesOf, variantKey } from './variants'
 import { partNote, partOf, shoulderNote } from './muscleParts'
 import { EXERCISES, buildDemoState } from './seed'
 import { normalizeFocus } from './splits'
+import { DEMO_DATA_KEY, DEMO_NAME_KEY } from './mode'
 
-const KEY = 'repcheck-demo-v3'
+const KEY = DEMO_DATA_KEY
 let state = null
 
 function load() {
@@ -300,7 +301,7 @@ export const demoApi = {
   me: () => later(() => {
     const user = load().user
     let name = null
-    try { name = localStorage.getItem('repcheck-demo-name') } catch { /* none stored */ }
+    try { name = localStorage.getItem(DEMO_NAME_KEY) } catch { /* none stored */ }
     return name ? { ...user, displayName: name } : user
   }),
   updateProfile: (body) => later(() => {

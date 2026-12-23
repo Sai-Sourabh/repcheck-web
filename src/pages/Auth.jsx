@@ -2,7 +2,7 @@ import Wordmark from '../components/Wordmark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api, enterDemo } from '../api'
+import { api, enterDemo, forgetDemoAsked } from '../api'
 import { GENDERS } from '../lib/figure'
 import { EnterCode, ForgotPassword } from '../components/EmailCode'
 import IphoneSteps from '../components/IphoneSteps'
@@ -163,7 +163,7 @@ export default function Auth() {
   const options = useQuery({ queryKey: ['auth-options'], queryFn: api.authOptions, retry: false })
   const [flow, setFlow] = useState(readFlow) // waiting for a code from an email
   const [forgot, setForgot] = useState(false)
-  const done = (session) => { clearFlow(); signIn(session) }
+  const done = (session) => { clearFlow(); forgetDemoAsked(); signIn(session) }
   const back = () => { clearFlow(); setFlow(null); setForgot(false); submit.reset() }
 
   const submit = useMutation({

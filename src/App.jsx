@@ -31,7 +31,7 @@ function Safe({ children }) {
 export default function App() {
   const token = useAuth((s) => s.token)
   const setUser = useAuth((s) => s.setUser)
-  // A shared /?demo link always opens the demo's name step, even for someone logged in.
+  // A shared /?demo link always opens the login page, even for someone logged in.
   const signedIn = DEMO || (!!token && !demoAsked())
   useApplyTheme()
 
