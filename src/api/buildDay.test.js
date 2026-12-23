@@ -69,7 +69,7 @@ describe('buildDay', () => {
   it('spreads six exercises over the muscles picked', () => {
     expect(names(['chest', 'legs', 'shoulders'])).toEqual(['Chest Press Machine', 'Pec Deck', 'Leg Press', 'Leg Curl', 'Shoulder Press Machine', 'Dumbbell Lateral Raise'])
     expect(names(keys)).toHaveLength(6)
-    expect(names(['chest', 'back', 'arms', 'shoulders'])).toEqual(['Chest Press Machine', 'Upper Back Row', 'Lat Pulldown', 'Cable Curl', 'Triceps Pushdown', 'Shoulder Press Machine'])
+    expect(names(['chest', 'back', 'arms', 'shoulders'])).toEqual(['Chest Press Machine', 'Row Machine', 'Lat Pulldown', 'Cable Curl', 'Triceps Pushdown', 'Shoulder Press Machine'])
   })
 
   describe('arms follow what they are trained with', () => {
@@ -82,7 +82,7 @@ describe('buildDay', () => {
       expect(count(['arms', 'chest'], ALL_KIT)).toEqual([1, 2])
     })
     it('back and arms: four for the back, two curls, no triceps', () => {
-      expect(names(['back', 'arms'])).toEqual(['Upper Back Row', 'T-Bar Row', 'Lat Pulldown', 'Back Extension', 'Cable Curl', 'Hammer Curl'])
+      expect(names(['back', 'arms'])).toEqual(['Upper Back Row', 'Row Machine', 'Lat Pulldown', 'Back Extension', 'Cable Curl', 'Hammer Curl'])
     })
     it('holds whatever the gym has', () => {
       for (let k = 0; k < 2 ** ALL_KIT.length; k++) {
@@ -102,9 +102,15 @@ describe('buildDay', () => {
   })
 
   describe('back is always four exercises', () => {
-    const FOUR = ['Upper Back Row', 'T-Bar Row', 'Lat Pulldown', 'Back Extension']
+    const FOUR = ['Upper Back Row', 'Row Machine', 'Lat Pulldown', 'Back Extension']
     const backOf = (regions, kit) => buildDay({ regions, kit, exercises }).filter((e) => e.slot.startsWith('back'))
-    it('two rows, a vertical pull and the lower back', () => {
+    it('an upper back row and a T-bar row are one movement: a swap, never both', () => {
+      const [upper, ...rest] = buildDay({ regions: ['back'], kit: ALL_KIT, exercises })
+      expect(upper.options.slice(0, 2)).toEqual(['Upper Back Row', 'T-Bar Row'])
+      for (const e of rest) expect(e.options).not.toContain('T-Bar Row')
+      expect(buildDay({ regions: ['back'], kit: ALL_KIT, exercises, swaps: { back0: 'T-Bar Row' } }).map((e) => e.name)).toEqual(['T-Bar Row', 'Row Machine', 'Lat Pulldown', 'Back Extension'])
+    })
+    it('upper back, a horizontal pull, a vertical pull and the lower back', () => {
       expect(names(['back'])).toEqual(FOUR)
       expect(names(['back', 'chest'])).toEqual(['Chest Press Machine', 'Pec Deck', ...FOUR])
       expect(names(['back', 'legs'])).toEqual([...FOUR, 'Leg Press', 'Leg Curl'])

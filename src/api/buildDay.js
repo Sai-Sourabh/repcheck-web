@@ -31,13 +31,12 @@ export const SLOTS = {
     [['Incline Press Machine', 'Pin-Loaded Incline Chest Press', 'Plate-Loaded Incline Chest Press'], ['Incline Smith Press', 'Smith Machine Incline Press'],
       ['Incline Dumbbell Press'], ['Incline Barbell Press', 'Incline Barbell Bench Press'], ['Decline Push Up']],
   ],
-  // Two rows, a vertical pull and the lower back.
+  // Upper back, a horizontal pull, a vertical pull and the lower back. A T-bar row is another way to do the first.
   back: [
-    [['Upper Back Row', 'Chest Supported Row', 'Pin-Loaded Seated Row', 'Plate-Loaded High Row', 'Wide Grip Cable Row'], ['Cable Row', 'Seated Cable Row'],
-      ['Chest Supported Dumbbell Row'], ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row']],
-    [['T-Bar Row', 'T-Bar Row', 'Chest Supported T-Bar Row'], ['Row Machine', 'Pin-Loaded Seated Row', 'Plate-Loaded Low Row'], ['Cable Row', 'Seated Cable Row'],
-      ['One Arm Dumbbell Row', 'Single Arm Dumbbell Row'], ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row'],
-      ['Neutral Grip Pull Up']],
+    [['Upper Back Row', 'Chest Supported Row', 'Plate-Loaded High Row', 'Wide Grip Cable Row'], ['T-Bar Row', 'T-Bar Row', 'Chest Supported T-Bar Row'],
+      ['Chest Supported Dumbbell Row'], ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Inverted Row']],
+    [['Row Machine', 'Pin-Loaded Seated Row', 'Plate-Loaded Low Row'], ['Cable Row', 'Seated Cable Row'], ['One Arm Dumbbell Row', 'Single Arm Dumbbell Row'],
+      ['Smith Row', 'Smith Machine Row'], ['Kettlebell Row', 'Single Arm Kettlebell Row'], ['Barbell Row'], ['Inverted Row'], ['Neutral Grip Pull Up']],
     [['Lat Pulldown', 'Lat Pulldown', 'Plate-Loaded Lat Pulldown'], ['Assisted Pull Up'], ['Pull Up']],
     [['Back Extension']],
   ],
@@ -82,7 +81,7 @@ const BACK_EXERCISES = 4
 // Which slots a muscle uses. pick: the order they are given out; show: the order in the workout.
 // Arms follow what they are trained with: after chest two triceps and a curl, after back curls only (push and pull stay apart).
 const ORDER = {
-  back: { pick: [2, 0, 1, 3], show: [0, 1, 2, 3] },
+  back: { pick: [2, 1, 0, 3], show: [0, 1, 2, 3] },
   afterChest: { pick: [0, 1, 3], show: [1, 3, 0] },
   afterBack: { pick: [0, 2], show: [0, 2] },
 }
@@ -128,14 +127,15 @@ export function buildDay({ regions, kit, exercises, swaps = {}, lifts = [] }) {
   const slotsOf = (key) => {
     const { pick, show } = orderOf(key, picked)
     const taken = new Set() // a slot that could only repeat an earlier one is left out, so its place goes to something else
-    return pick.map((i) => {
+    const made = show.map((i, order) => {
       const all = SLOTS[key][i].map(choice).filter(Boolean)
       const usual = all.filter((o) => !LAST_RESORT.has(o.label))
       const options = usual.some((o) => !taken.has(o.exercise.id)) ? usual : all
       const first = options.find((o) => !taken.has(o.exercise.id))
       if (first) taken.add(first.exercise.id)
-      return first && { slot: `${key}${i}`, region: key, order: show.indexOf(i), options }
-    }).filter(Boolean)
+      return first && { slot: `${key}${i}`, region: key, order, options }
+    })
+    return pick.map((i) => made[show.indexOf(i)]).filter(Boolean)
   }
   const slots = new Map(picked.map((key) => [key, slotsOf(key)]))
 
