@@ -11,11 +11,11 @@ const NOT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Br
 
 /**
  * How to add it on this iPhone. Apple has no install button, so it is always done from Safari: one path to explain.
- * 'menu' (Safari since iOS 26: Share is behind the three dots), 'share' (older Safari), or 'elsewhere' (not Safari:
- * the link has to go there first).
+ * 'page' (Safari since iOS 27: Share is behind the page menu, left of the address), 'menu' (iOS 26: behind the three
+ * dots, right of it), 'share' (older Safari), or 'elsewhere' (not Safari: the link has to go there first).
  */
 export function iphoneGuide(ua) {
   const version = Number(/Version\/(\d+)/.exec(ua)?.[1])
   if (!version || !/Safari\//i.test(ua) || NOT_SAFARI.test(ua)) return 'elsewhere'
-  return version >= 26 ? 'menu' : 'share'
+  return version >= 27 ? 'page' : version >= 26 ? 'menu' : 'share'
 }
