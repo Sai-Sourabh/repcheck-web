@@ -24,6 +24,10 @@ date >> "$OUT/times.txt"
 (while sleep 100; do ../iphone/keep.sh "$3"; done) > /dev/null 2>&1 &
 KEEP=$!
 TEST_RUNNER_OUT="$OUT" limit 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild.log" 2>&1
-kill $KEEP; limit 30 xcrun simctl io "$ID" screenshot "$OUT/99-last.png"
+kill $KEEP
+# The home screen as a person has it, without the helper that did the tapping.
+for A in $(xcrun simctl listapps "$ID" | grep -o '"app.repcheck.video[^"]*"' | tr -d '"' | sort -u); do xcrun simctl uninstall "$ID" "$A"; done
+limit 30 xcrun simctl launch "$ID" com.apple.springboard; sleep 6
+limit 30 xcrun simctl io "$ID" screenshot "$OUT/90-home-clean.png"
 date >> "$OUT/times.txt"
 grep -E "STEP|error|Executed|Test Case" "$OUT/xcodebuild.log" | tail -60 > "$OUT/log.txt"; tail -c 20000 "$OUT/xcodebuild.log" > "$OUT/log-end.txt"; rm "$OUT/xcodebuild.log"; ls -la "$OUT"

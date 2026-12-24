@@ -85,10 +85,11 @@ final class Screens: XCTestCase {
             share = find(safari, ["Share", "Share…", "ShareButton"])
         }
         if let share { tap(share, "share") } else { note("no share found") }
-        sleep(1)
+        _ = safari.cells["View More"].waitForExistence(timeout: 25)
+        sleep(6)
         shot("sheet", safari)
         var add = find(safari, ["Add to Home Screen"], wait: 1)
-        if add == nil, let more = find(safari, ["View More"], wait: 1) { tap(more, "view-more"); shot("sheet-more", safari); add = find(safari, ["Add to Home Screen"], wait: 1) }
+        if add == nil, let more = find(safari, ["View More"], wait: 1) { tap(more, "view-more"); sleep(4); shot("sheet-more", safari); add = find(safari, ["Add to Home Screen"], wait: 1) }
         var tries = 0
         while add == nil && tries < 5 {
             tries += 1
@@ -100,7 +101,8 @@ final class Screens: XCTestCase {
             add = find(safari, ["Add to Home Screen"], wait: 1)
         }
         if let add { tap(add, "add-to-home") } else { note("no add to home") }
-        sleep(2)
+        _ = safari.textFields.firstMatch.waitForExistence(timeout: 30)
+        sleep(8)
         shot("dialog", safari)
         let bar = safari.navigationBars.buttons["Add"].firstMatch
         if let ok = bar.waitForExistence(timeout: 4) ? bar : find(safari, ["Add"]) { tap(ok, "add") } else { note("no add button") }
