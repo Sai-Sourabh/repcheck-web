@@ -1,0 +1,322 @@
+ t =    34.95s Checking existence of `StaticText (First Match)`
+STEP 1798097253.524 no share found
+
+    t =    36.65s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    37.25s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097255.465 shot 03-sheet
+
+    t =    37.34s Checking existence of `Button (First Match)`
+    t =    37.49s Checking existence of `Cell (First Match)`
+    t =    37.58s Checking existence of `MenuItem (First Match)`
+    t =    37.71s Checking existence of `Icon (First Match)`
+    t =    37.83s Checking existence of `StaticText (First Match)`
+    t =    38.23s Checking existence of `Button (First Match)`
+    t =    38.31s Checking existence of `Cell (First Match)`
+    t =    38.37s Checking existence of `MenuItem (First Match)`
+    t =    38.45s Checking existence of `Icon (First Match)`
+    t =    38.54s Checking existence of `StaticText (First Match)`
+    t =    38.98s Checking existence of `Button (First Match)`
+    t =    39.98s Checking existence of `Cell (First Match)`
+    t =    40.06s Checking existence of `MenuItem (First Match)`
+    t =    40.13s Checking existence of `Icon (First Match)`
+    t =    40.19s Checking existence of `StaticText (First Match)`
+    t =    40.29s Checking existence of `Button (First Match)`
+    t =    40.35s Find the Button (First Match)
+    t =    40.42s Checking existence of `Cell (First Match)`
+    t =    40.52s Checking existence of `MenuItem (First Match)`
+    t =    40.63s Checking existence of `Icon (First Match)`
+    t =    40.70s Checking existence of `StaticText (First Match)`
+    t =    40.78s Checking existence of `Button (First Match)`
+    t =    40.84s Checking existence of `Cell (First Match)`
+    t =    40.90s Checking existence of `MenuItem (First Match)`
+    t =    40.99s Checking existence of `Icon (First Match)`
+    t =    41.09s Checking existence of `StaticText (First Match)`
+STEP 1798097259.569 scroll
+
+    t =    41.46s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    41.46s     Wait for com.apple.mobilesafari to idle
+    t =    41.46s     Find the Application 'com.apple.mobilesafari'
+    t =    41.49s     Check for interrupting elements affecting "Safari" Application
+    t =    45.09s     Synthesize event
+    t =    45.10s         Find the Application 'com.apple.mobilesafari'
+    t =    45.13s         Find the Application 'com.apple.mobilesafari'
+    t =    45.17s         Find the Application 'com.apple.mobilesafari'
+    t =    45.20s         Find the Application 'com.apple.mobilesafari'
+    t =    45.27s         Find the Application 'com.apple.mobilesafari'
+    t =    46.46s     Wait for com.apple.mobilesafari to idle
+    t =    48.75s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    49.09s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097267.282 shot 04-sheet-scrolled
+
+    t =    49.16s Checking existence of `Button (First Match)`
+    t =    49.22s Checking existence of `Cell (First Match)`
+    t =    49.29s Checking existence of `MenuItem (First Match)`
+    t =    49.34s Checking existence of `Icon (First Match)`
+    t =    49.44s Checking existence of `StaticText (First Match)`
+    t =    49.81s Checking existence of `Button (First Match)`
+    t =    49.90s Checking existence of `Cell (First Match)`
+    t =    50.00s Checking existence of `MenuItem (First Match)`
+    t =    50.09s Checking existence of `Icon (First Match)`
+    t =    50.14s Checking existence of `StaticText (First Match)`
+STEP 1798097268.633 scroll
+
+    t =    50.51s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    50.51s     Wait for com.apple.mobilesafari to idle
+    t =    50.51s     Find the Application 'com.apple.mobilesafari'
+    t =    50.55s     Check for interrupting elements affecting "Safari" Application
+    t =    50.59s     Synthesize event
+    t =    50.59s         Find the Application 'com.apple.mobilesafari'
+    t =    50.64s         Find the Application 'com.apple.mobilesafari'
+    t =    50.67s         Find the Application 'com.apple.mobilesafari'
+    t =    50.70s         Find the Application 'com.apple.mobilesafari'
+    t =    50.75s         Find the Application 'com.apple.mobilesafari'
+    t =    51.78s     Wait for com.apple.mobilesafari to idle
+    t =    54.06s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    54.49s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097272.708 shot 05-sheet-scrolled
+
+    t =    54.59s Checking existence of `Button (First Match)`
+    t =    54.69s Checking existence of `Cell (First Match)`
+    t =    54.76s Checking existence of `MenuItem (First Match)`
+    t =    54.85s Checking existence of `Icon (First Match)`
+    t =    54.94s Checking existence of `StaticText (First Match)`
+    t =    55.35s Checking existence of `Button (First Match)`
+    t =    55.45s Checking existence of `Cell (First Match)`
+    t =    55.54s Checking existence of `MenuItem (First Match)`
+    t =    55.61s Checking existence of `Icon (First Match)`
+    t =    55.66s Checking existence of `StaticText (First Match)`
+STEP 1798097274.143 scroll
+
+    t =    56.02s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    56.02s     Wait for com.apple.mobilesafari to idle
+    t =    56.03s     Find the Application 'com.apple.mobilesafari'
+    t =    56.07s     Check for interrupting elements affecting "Safari" Application
+    t =    56.25s     Synthesize event
+    t =    56.27s         Find the Application 'com.apple.mobilesafari'
+    t =    56.34s         Find the Application 'com.apple.mobilesafari'
+    t =    56.39s         Find the Application 'com.apple.mobilesafari'
+    t =    56.43s         Find the Application 'com.apple.mobilesafari'
+    t =    56.47s         Find the Application 'com.apple.mobilesafari'
+    t =    57.49s     Wait for com.apple.mobilesafari to idle
+    t =    59.75s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    60.05s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097278.257 shot 06-sheet-scrolled
+
+    t =    60.14s Checking existence of `Button (First Match)`
+    t =    60.19s Checking existence of `Cell (First Match)`
+    t =    60.25s Checking existence of `MenuItem (First Match)`
+    t =    60.35s Checking existence of `Icon (First Match)`
+    t =    60.41s Checking existence of `StaticText (First Match)`
+    t =    60.80s Checking existence of `Button (First Match)`
+    t =    60.85s Checking existence of `Cell (First Match)`
+    t =    60.91s Checking existence of `MenuItem (First Match)`
+    t =    60.98s Checking existence of `Icon (First Match)`
+    t =    61.03s Checking existence of `StaticText (First Match)`
+STEP 1798097279.495 scroll
+
+    t =    61.37s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    61.37s     Wait for com.apple.mobilesafari to idle
+    t =    61.38s     Find the Application 'com.apple.mobilesafari'
+    t =    61.44s     Check for interrupting elements affecting "Safari" Application
+    t =    61.51s     Synthesize event
+    t =    61.51s         Find the Application 'com.apple.mobilesafari'
+    t =    61.57s         Find the Application 'com.apple.mobilesafari'
+    t =    61.61s         Find the Application 'com.apple.mobilesafari'
+    t =    61.65s         Find the Application 'com.apple.mobilesafari'
+    t =    61.72s         Find the Application 'com.apple.mobilesafari'
+    t =    62.76s     Wait for com.apple.mobilesafari to idle
+    t =    65.06s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    65.43s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097283.611 shot 07-sheet-scrolled
+
+    t =    65.49s Checking existence of `Button (First Match)`
+    t =    65.57s Checking existence of `Cell (First Match)`
+    t =    65.64s Checking existence of `MenuItem (First Match)`
+    t =    65.68s Checking existence of `Icon (First Match)`
+    t =    65.76s Checking existence of `StaticText (First Match)`
+    t =    66.16s Checking existence of `Button (First Match)`
+    t =    66.24s Checking existence of `Cell (First Match)`
+    t =    66.33s Checking existence of `MenuItem (First Match)`
+    t =    66.39s Checking existence of `Icon (First Match)`
+    t =    66.46s Checking existence of `StaticText (First Match)`
+STEP 1798097284.970 scroll
+
+    t =    66.85s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    66.85s     Wait for com.apple.mobilesafari to idle
+    t =    66.85s     Find the Application 'com.apple.mobilesafari'
+    t =    66.89s     Check for interrupting elements affecting "Safari" Application
+    t =    66.94s     Synthesize event
+    t =    66.95s         Find the Application 'com.apple.mobilesafari'
+    t =    66.99s         Find the Application 'com.apple.mobilesafari'
+    t =    67.01s         Find the Application 'com.apple.mobilesafari'
+    t =    67.05s         Find the Application 'com.apple.mobilesafari'
+    t =    67.08s         Find the Application 'com.apple.mobilesafari'
+    t =    68.09s     Wait for com.apple.mobilesafari to idle
+    t =    70.37s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    70.68s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097288.882 shot 08-sheet-scrolled
+
+    t =    70.76s Checking existence of `Button (First Match)`
+    t =    70.81s Checking existence of `Cell (First Match)`
+    t =    70.86s Checking existence of `MenuItem (First Match)`
+    t =    70.92s Checking existence of `Icon (First Match)`
+    t =    71.00s Checking existence of `StaticText (First Match)`
+    t =    71.38s Checking existence of `Button (First Match)`
+    t =    71.48s Checking existence of `Cell (First Match)`
+    t =    71.56s Checking existence of `MenuItem (First Match)`
+    t =    71.63s Checking existence of `Icon (First Match)`
+    t =    71.70s Checking existence of `StaticText (First Match)`
+STEP 1798097290.227 no add to home
+
+    t =    74.32s Requesting snapshot of accessibility hierarchy for app with pid 4546
+    t =    74.69s Requesting snapshot of accessibility hierarchy for app with pid 4546
+STEP 1798097292.865 shot 09-dialog
+
+    t =    74.74s Checking existence of `Button (First Match)`
+    t =    74.82s Checking existence of `Cell (First Match)`
+    t =    74.92s Checking existence of `MenuItem (First Match)`
+    t =    75.04s Checking existence of `Icon (First Match)`
+    t =    75.09s Checking existence of `StaticText (First Match)`
+    t =    75.53s Checking existence of `Button (First Match)`
+    t =    75.62s Checking existence of `Cell (First Match)`
+    t =    75.71s Checking existence of `MenuItem (First Match)`
+    t =    75.78s Checking existence of `Icon (First Match)`
+    t =    75.88s Checking existence of `StaticText (First Match)`
+    t =    76.28s Checking existence of `Button (First Match)`
+    t =    76.37s Checking existence of `Cell (First Match)`
+    t =    76.46s Checking existence of `MenuItem (First Match)`
+    t =    76.54s Checking existence of `Icon (First Match)`
+    t =    76.65s Checking existence of `StaticText (First Match)`
+    t =    77.03s Checking existence of `Button (First Match)`
+    t =    77.12s Checking existence of `Cell (First Match)`
+    t =    77.21s Checking existence of `MenuItem (First Match)`
+    t =    77.28s Checking existence of `Icon (First Match)`
+    t =    77.33s Checking existence of `StaticText (First Match)`
+    t =    77.71s Checking existence of `Button (First Match)`
+    t =    77.81s Checking existence of `Cell (First Match)`
+    t =    77.88s Checking existence of `MenuItem (First Match)`
+    t =    78.00s Checking existence of `Icon (First Match)`
+    t =    78.11s Checking existence of `StaticText (First Match)`
+    t =    78.49s Checking existence of `Button (First Match)`
+    t =    78.53s Checking existence of `Cell (First Match)`
+    t =    78.61s Checking existence of `MenuItem (First Match)`
+    t =    78.72s Checking existence of `Icon (First Match)`
+    t =    78.78s Checking existence of `StaticText (First Match)`
+STEP 1798097297.296 no add button
+
+    t =    82.53s Requesting snapshot of accessibility hierarchy for app with pid 1558
+    t =    84.17s Requesting snapshot of accessibility hierarchy for app with pid 1558
+STEP 1798097302.746 shot 10-home
+
+    t =    84.62s Checking existence of `Button (First Match)`
+    t =    84.71s Checking existence of `Cell (First Match)`
+    t =    84.81s Checking existence of `MenuItem (First Match)`
+    t =    84.89s Checking existence of `Icon (First Match)`
+    t =    84.96s Checking existence of `StaticText (First Match)`
+    t =    85.32s Checking existence of `Button (First Match)`
+    t =    85.40s Checking existence of `Cell (First Match)`
+    t =    85.46s Checking existence of `MenuItem (First Match)`
+    t =    85.52s Checking existence of `Icon (First Match)`
+    t =    85.59s Checking existence of `StaticText (First Match)`
+    t =    85.95s Checking existence of `Button (First Match)`
+    t =    86.02s Checking existence of `Cell (First Match)`
+    t =    86.09s Checking existence of `MenuItem (First Match)`
+    t =    86.16s Checking existence of `Icon (First Match)`
+    t =    86.25s Checking existence of `StaticText (First Match)`
+    t =    86.65s Checking existence of `Button (First Match)`
+    t =    86.76s Checking existence of `Cell (First Match)`
+    t =    86.89s Checking existence of `MenuItem (First Match)`
+    t =    87.02s Checking existence of `Icon (First Match)`
+    t =    87.10s Checking existence of `StaticText (First Match)`
+    t =    87.50s Checking existence of `Button (First Match)`
+    t =    87.59s Checking existence of `Cell (First Match)`
+    t =    87.66s Checking existence of `MenuItem (First Match)`
+    t =    87.75s Checking existence of `Icon (First Match)`
+    t =    87.83s Checking existence of `StaticText (First Match)`
+    t =    88.22s Swipe left Application 'com.apple.springboard'
+    t =    88.22s     Wait for com.apple.springboard to idle
+    t =    88.23s     Find the Application 'com.apple.springboard'
+    t =    88.28s     Check for interrupting elements affecting " " Application
+    t =    88.29s         Wait for com.apple.mobilesafari to idle
+    t =    88.38s     Synthesize event
+    t =    88.85s     Wait for com.apple.springboard to idle
+    t =    91.13s Requesting snapshot of accessibility hierarchy for app with pid 1558
+    t =    91.66s Requesting snapshot of accessibility hierarchy for app with pid 1558
+STEP 1798097309.909 shot 11-home-next
+
+    t =    91.79s Checking existence of `Button (First Match)`
+    t =    91.89s Checking existence of `Cell (First Match)`
+    t =    91.95s Checking existence of `MenuItem (First Match)`
+    t =    92.03s Checking existence of `Icon (First Match)`
+    t =    92.13s Checking existence of `StaticText (First Match)`
+    t =    92.52s Checking existence of `Button (First Match)`
+    t =    92.58s Checking existence of `Cell (First Match)`
+    t =    92.64s Checking existence of `MenuItem (First Match)`
+    t =    92.74s Checking existence of `Icon (First Match)`
+    t =    92.79s Checking existence of `StaticText (First Match)`
+    t =    93.18s Swipe left Application 'com.apple.springboard'
+    t =    93.18s     Wait for com.apple.springboard to idle
+    t =    93.19s     Find the Application 'com.apple.springboard'
+    t =    93.22s     Check for interrupting elements affecting " " Application
+    t =    93.22s         Wait for com.apple.mobilesafari to idle
+    t =    93.26s     Synthesize event
+    t =    93.69s     Wait for com.apple.springboard to idle
+    t =    95.86s Requesting snapshot of accessibility hierarchy for app with pid 1558
+    t =    96.13s Requesting snapshot of accessibility hierarchy for app with pid 1558
+STEP 1798097314.299 shot 12-home-next
+
+    t =    96.18s Checking existence of `Button (First Match)`
+    t =    96.22s Checking existence of `Cell (First Match)`
+    t =    96.26s Checking existence of `MenuItem (First Match)`
+    t =    96.32s Checking existence of `Icon (First Match)`
+    t =    96.36s Checking existence of `StaticText (First Match)`
+    t =    96.69s Checking existence of `Button (First Match)`
+    t =    96.73s Checking existence of `Cell (First Match)`
+    t =    96.77s Checking existence of `MenuItem (First Match)`
+    t =    96.81s Checking existence of `Icon (First Match)`
+    t =    96.84s Checking existence of `StaticText (First Match)`
+    t =    97.18s Swipe left Application 'com.apple.springboard'
+    t =    97.18s     Wait for com.apple.springboard to idle
+    t =    97.19s     Find the Application 'com.apple.springboard'
+    t =    97.23s     Check for interrupting elements affecting " " Application
+    t =    97.24s         Wait for com.apple.mobilesafari to idle
+    t =    97.27s     Synthesize event
+    t =    97.71s     Wait for com.apple.springboard to idle
+    t =    99.94s Requesting snapshot of accessibility hierarchy for app with pid 1558
+    t =   100.33s Requesting snapshot of accessibility hierarchy for app with pid 1558
+STEP 1798097318.516 shot 13-home-next
+
+    t =   100.39s Checking existence of `Button (First Match)`
+    t =   100.43s Checking existence of `Cell (First Match)`
+    t =   100.47s Checking existence of `MenuItem (First Match)`
+    t =   100.50s Checking existence of `Icon (First Match)`
+    t =   100.58s Checking existence of `StaticText (First Match)`
+    t =   100.93s Checking existence of `Button (First Match)`
+    t =   101.03s Checking existence of `Cell (First Match)`
+    t =   101.09s Checking existence of `MenuItem (First Match)`
+    t =   101.14s Checking existence of `Icon (First Match)`
+    t =   101.20s Checking existence of `StaticText (First Match)`
+STEP 1798097319.699 no icon
+
+    t =   108.79s Requesting snapshot of accessibility hierarchy for app with pid 1558
+    t =   109.14s Requesting snapshot of accessibility hierarchy for app with pid 1558
+STEP 1798097327.331 shot 14-app
+
+    t =   109.22s Tear Down
+Test Case '-[UITests.Screens testAdd]' passed (109.342 seconds).
+Test Suite 'Screens' passed at 2026-12-24 07:28:47.469.
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.346) seconds
+Test Suite 'UITests.xctest' passed at 2026-12-24 07:28:47.470.
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.347) seconds
+Test Suite 'All tests' passed at 2026-12-24 07:28:47.470.
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.349) seconds
+2026-12-24 07:28:49.801 xcodebuild[6226:23381] [MT] IDETestOperationsObserverDebug: 239.562 elapsed -- Testing started completed.
+2026-12-24 07:28:49.801 xcodebuild[6226:23381] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 07:28:49.801 xcodebuild[6226:23381] [MT] IDETestOperationsObserverDebug: 239.562 sec, +239.562 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Logs/Test/Test-UITests-2026.12.24_07-24-43-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

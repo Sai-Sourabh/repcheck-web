@@ -1,0 +1,30 @@
+Test Case '-[UITests.Screens testAdd]' started.
+STEP 1798097218.675 screen 402.0x874.0
+STEP 1798097239.348 shot 01-page
+STEP 1798097247.387 no menu button found
+STEP 1798097248.172 shot 02-menu
+STEP 1798097253.524 no share found
+STEP 1798097255.465 shot 03-sheet
+STEP 1798097259.569 scroll
+STEP 1798097267.282 shot 04-sheet-scrolled
+STEP 1798097268.633 scroll
+STEP 1798097272.708 shot 05-sheet-scrolled
+STEP 1798097274.143 scroll
+STEP 1798097278.257 shot 06-sheet-scrolled
+STEP 1798097279.495 scroll
+STEP 1798097283.611 shot 07-sheet-scrolled
+STEP 1798097284.970 scroll
+STEP 1798097288.882 shot 08-sheet-scrolled
+STEP 1798097290.227 no add to home
+STEP 1798097292.865 shot 09-dialog
+STEP 1798097297.296 no add button
+STEP 1798097302.746 shot 10-home
+STEP 1798097309.909 shot 11-home-next
+STEP 1798097314.299 shot 12-home-next
+STEP 1798097318.516 shot 13-home-next
+STEP 1798097319.699 no icon
+STEP 1798097327.331 shot 14-app
+Test Case '-[UITests.Screens testAdd]' passed (109.342 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.346) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.347) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 109.342 (109.349) seconds

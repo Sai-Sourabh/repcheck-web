@@ -1,0 +1,114 @@
++ OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest
++ mkdir -p /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest
+++ xcrun simctl list runtimes available
+++ grep '^iOS 27'
+++ tail -1
+++ grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*'
++ RUNTIME=
++ '[' -z '' ']'
++ echo 'no iOS 27'
+++ xcrun simctl list runtimes available
+++ grep '^iOS'
+++ tail -1
+++ grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*'
++ RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-26-5
++ for D in '"$2"' '"iPhone 17"' '"iPhone 16"'
+++ xcrun simctl list devicetypes
+++ grep '^iPhone 17 ('
+++ head -1
+++ sed 's/.*(\(com[^)]*\)).*/\1/'
++ TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
++ '[' -n com.apple.CoreSimulator.SimDeviceType.iPhone-17 ']'
++ break
++ xcodebuild build-for-testing -project Screens.xcodeproj -scheme UITests -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
++ tail -15
+++ xcrun simctl create video com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5
++ ID=A1986C13-B106-4204-AD02-72F703C575A3
++ date
++ limit 480 xcrun simctl bootstatus A1986C13-B106-4204-AD02-72F703C575A3 -b
++ perl -e 'alarm shift; exec @ARGV' 480 xcrun simctl bootstatus A1986C13-B106-4204-AD02-72F703C575A3 -b
++ tail -3
+[2026-12-24 07:22:14 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:57.
+	Finished
+
++ date
++ xcrun simctl status_bar A1986C13-B106-4204-AD02-72F703C575A3 override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
++ limit 60 xcrun simctl openurl A1986C13-B106-4204-AD02-72F703C575A3 https://repcheck-web-gamma.vercel.app/
++ perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl openurl A1986C13-B106-4204-AD02-72F703C575A3 https://repcheck-web-gamma.vercel.app/
++ sleep 30
++ limit 30 xcrun simctl io A1986C13-B106-4204-AD02-72F703C575A3 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/00-first.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io A1986C13-B106-4204-AD02-72F703C575A3 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/00-first.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: CEB05DFA-CC3A-4DA8-9CDD-E3E445FA4F43 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/00-first.png
++ wait
++ date
++ date +%s
++ REC=6082
++ sleep 2
++ xcrun simctl io A1986C13-B106-4204-AD02-72F703C575A3 recordVideo --codec h264 --force /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/screen.mp4
+Note: No display specified. Defaulting to display: CEB05DFA-CC3A-4DA8-9CDD-E3E445FA4F43 (screenID: 1, name: LCD)
++ TEST_RUNNER_OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest
++ limit 600 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=A1986C13-B106-4204-AD02-72F703C575A3 -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+Recording started
++ sleep 2
++ kill -INT 6082
++ sleep 5
+Recording completed. Writing to disk.
+
+Wrote video to: /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/screen.mp4
++ limit 30 xcrun simctl io A1986C13-B106-4204-AD02-72F703C575A3 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/99-last.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io A1986C13-B106-4204-AD02-72F703C575A3 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/99-last.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: CEB05DFA-CC3A-4DA8-9CDD-E3E445FA4F43 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/99-last.png
++ date
++ grep -E 'STEP|error|Executed|Test Case' /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/xcodebuild.log
++ tail -60
++ tail -c 20000 /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/xcodebuild.log
++ rm /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest/xcodebuild.log
++ ls -la /Users/runner/work/repcheck-web/repcheck-web/iphone/out/latest
+total 12256
+drwxr-xr-x  43 runner  staff     1376 Dec 24 07:29 .
+drwxr-xr-x   3 runner  staff       96 Dec 24 07:20 ..
+-rw-r--r--@  1 runner  staff   106633 Dec 24 07:24 00-first.png
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 01-page.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 01-page.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 02-menu.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 02-menu.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 03-sheet.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 03-sheet.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 04-sheet-scrolled.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 04-sheet-scrolled.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 05-sheet-scrolled.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 05-sheet-scrolled.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:27 06-sheet-scrolled.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:27 06-sheet-scrolled.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:28 07-sheet-scrolled.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:28 07-sheet-scrolled.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:28 08-sheet-scrolled.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:28 08-sheet-scrolled.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:28 09-dialog.png
+-rw-r--r--@  1 runner  staff     9780 Dec 24 07:28 09-dialog.txt
+-rw-r--r--   1 runner  staff   220002 Dec 24 07:28 10-home.png
+-rw-r--r--@  1 runner  staff     8626 Dec 24 07:28 10-home.txt
+-rw-r--r--   1 runner  staff   109227 Dec 24 07:28 11-home-next.png
+-rw-r--r--@  1 runner  staff     8626 Dec 24 07:28 11-home-next.txt
+-rw-r--r--   1 runner  staff   109227 Dec 24 07:28 12-home-next.png
+-rw-r--r--@  1 runner  staff     8626 Dec 24 07:28 12-home-next.txt
+-rw-r--r--   1 runner  staff   109227 Dec 24 07:28 13-home-next.png
+-rw-r--r--@  1 runner  staff     8626 Dec 24 07:28 13-home-next.txt
+-rw-r--r--   1 runner  staff   109227 Dec 24 07:28 14-app.png
+-rw-r--r--@  1 runner  staff     8626 Dec 24 07:28 14-app.txt
+-rw-r--r--@  1 runner  staff   128002 Dec 24 07:29 99-last.png
+-rw-r--r--   1 runner  staff     1699 Dec 24 07:23 build.txt
+-rw-r--r--   1 runner  staff    20000 Dec 24 07:29 log-end.txt
+-rw-r--r--   1 runner  staff     1226 Dec 24 07:29 log.txt
+-rw-r--r--   1 runner  staff     1860 Dec 24 07:20 machine.txt
+-rw-r--r--   1 runner  staff       10 Dec 24 07:20 missing.txt
+-rw-r--r--   1 runner  staff        0 Dec 24 07:20 run.txt
+-rw-r--r--@  1 runner  staff  2436194 Dec 24 07:28 screen.mp4
+-rw-r--r--@  1 runner  staff      751 Dec 24 07:28 steps.txt
+-rw-r--r--   1 runner  staff      116 Dec 24 07:29 times.txt
+-rw-r--r--   1 runner  staff       42 Dec 24 07:20 vercel.json
+-rw-r--r--   1 runner  staff       11 Dec 24 07:24 video-start.txt
