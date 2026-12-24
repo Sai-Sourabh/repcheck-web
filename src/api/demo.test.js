@@ -20,9 +20,10 @@ describe('demo api', () => {
     const directions = new Set(lifts.map((l) => l.deltaDirection))
     expect(directions).toContain('UP')
     expect(directions).toContain('SAME')
-    expect(directions).toContain('HOLD')
     const past = (await Promise.all(lifts.map((l) => demoApi.exerciseHistory(l.exerciseId)))).flat()
+    // Which lift is stuck right now changes with the weekday, so yellow is looked for in the whole history.
     const share = (d) => past.filter((p) => p.deltaDirection === d).length / past.length
+    expect(share('HOLD')).toBeGreaterThan(0)
     expect(share('DOWN')).toBeGreaterThan(0)
     expect(share('DOWN')).toBeLessThan(0.05)
     const workouts = await demoApi.listWorkouts(0, 5)
