@@ -9,8 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-27, ios: "iOS 27", device: "iPhone 17", out: ios27, look: dark }
-          - { os: macos-27-intel, ios: "iOS 27", device: "iPhone 17", out: ios27b, look: light }
+          - { os: xcode-27, ios: "iOS 27", device: "iPhone 17", out: ios27, look: dark }
+          - { os: xcode-27, ios: "iOS 27", device: "iPhone 17", out: ios27light, look: light }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     continue-on-error: true
