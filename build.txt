@@ -1,0 +1,15 @@
+
+Copy /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'UITests' from project 'Screens')
+    cd /Users/runner/work/repcheck-web/repcheck-web/iphone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+RegisterExecutionPolicyException /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Screens')
+    cd /Users/runner/work/repcheck-web/repcheck-web/iphone
+    builtin-RegisterExecutionPolicyException /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+Touch /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Screens')
+    cd /Users/runner/work/repcheck-web/repcheck-web/iphone
+    /usr/bin/touch -c /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+** TEST BUILD SUCCEEDED **
+

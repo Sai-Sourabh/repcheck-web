@@ -1,0 +1,18 @@
+Test Case '-[UITests.Screens testAdd]' started.
+STEP 1798100921.441 screen 392.6666666666667x852.0
+STEP 1798100928.845 shot 01-page
+STEP 1798100929.082 tap share label=Share id=ShareButton frame=166.66666666666666,774.0,60.0,44.0
+STEP 1798100936.103 shot 02-sheet
+STEP 1798100939.373 scroll
+STEP 1798100944.153 shot 03-sheet-scrolled
+STEP 1798100944.950 tap add-to-home label=Add to Home Screen id=actionGroupCell frame=16.0,577.6666666666667,361.0,50.33333333333337
+STEP 1798100969.803 shot 04-dialog
+STEP 1798100971.506 tap add label=Add id= frame=345.0,75.0,40.0,44.0
+STEP 1798100982.191 shot 05-home
+STEP 1798100982.975 tap icon label=RepCheck id=RepCheck frame=202.0,176.0,79.0,86.66666666666669
+STEP 1798100999.754 shot 06-app
+STEP 1798101020.365 shot 07-app-later
+Test Case '-[UITests.Screens testAdd]' passed (100.238 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.240) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.241) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.243) seconds

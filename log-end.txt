@@ -1,0 +1,160 @@
++ perl -e 'alarm shift; exec @ARGV' 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=01A36814-3E57-4168-8517-5DE8A10AF906 -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=01A36814-3E57-4168-8517-5DE8A10AF906 -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:01A36814-3E57-4168-8517-5DE8A10AF906, OS:18.6, name:video }
+{ platform:iOS Simulator, arch:x86_64, id:01A36814-3E57-4168-8517-5DE8A10AF906, OS:18.6, name:video }
+2026-12-24 08:28:31.287994+0000 UITests-Runner[8788:29970] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-24 08:28:40.255.
+Test Suite 'UITests.xctest' started at 2026-12-24 08:28:40.257.
+Test Suite 'Screens' started at 2026-12-24 08:28:40.257.
+Test Case '-[UITests.Screens testAdd]' started.
+    t =     0.00s Start Test at 2026-12-24 08:28:40.258
+    t =     0.93s Set Up
+STEP 1798100921.441 screen 392.6666666666667x852.0
+
+    t =     1.19s Open com.apple.mobilesafari
+    t =     1.19s     Activate com.apple.mobilesafari
+    t =     1.33s         Wait for com.apple.mobilesafari to idle
+    t =     4.48s Waiting 20.0s for "Get the app" StaticText to exist
+    t =     5.57s     Checking `Expect predicate `existsNoRetry == 1` for object "Get the app" StaticText`
+    t =     5.58s         Checking existence of `"Get the app" StaticText`
+    t =     5.83s Checking existence of `"Close" Button`
+    t =     8.06s Requesting snapshot of accessibility hierarchy for app with pid 4827
+    t =     8.52s Requesting snapshot of accessibility hierarchy for app with pid 4827
+STEP 1798100928.845 shot 01-page
+
+    t =     8.59s Checking existence of `Button (First Match)`
+    t =     8.63s Find the Button (First Match)
+    t =     8.68s Find the "ShareButton" Button
+    t =     8.74s Find the "ShareButton" Button
+    t =     8.79s Find the "ShareButton" Button
+STEP 1798100929.082 tap share label=Share id=ShareButton frame=166.66666666666666,774.0,60.0,44.0
+
+    t =     9.84s Tap "ShareButton" Button
+    t =     9.84s     Wait for com.apple.mobilesafari to idle
+    t =     9.84s     Find the "ShareButton" Button
+    t =     9.89s     Check for interrupting elements affecting "ShareButton" Button
+    t =     9.99s     Synthesize event
+    t =    10.43s     Wait for com.apple.mobilesafari to idle
+    t =    14.60s Requesting snapshot of accessibility hierarchy for app with pid 4827
+    t =    15.67s Requesting snapshot of accessibility hierarchy for app with pid 4827
+STEP 1798100936.103 shot 02-sheet
+
+    t =    15.85s Checking existence of `Button (First Match)`
+    t =    16.02s Checking existence of `Cell (First Match)`
+    t =    16.15s Find the Cell (First Match)
+    t =    16.31s Checking existence of `MenuItem (First Match)`
+    t =    16.44s Checking existence of `Icon (First Match)`
+    t =    16.59s Checking existence of `StaticText (First Match)`
+    t =    16.76s Find the StaticText (First Match)
+    t =    17.22s Checking existence of `Button (First Match)`
+    t =    17.34s Checking existence of `Cell (First Match)`
+    t =    17.48s Checking existence of `MenuItem (First Match)`
+    t =    17.61s Checking existence of `Icon (First Match)`
+    t =    17.76s Checking existence of `StaticText (First Match)`
+    t =    18.22s Checking existence of `Button (First Match)`
+    t =    18.34s Checking existence of `Cell (First Match)`
+    t =    18.46s Checking existence of `MenuItem (First Match)`
+    t =    18.58s Checking existence of `Icon (First Match)`
+    t =    18.70s Checking existence of `StaticText (First Match)`
+STEP 1798100939.373 scroll
+
+    t =    19.12s Press Application 'com.apple.mobilesafari'[0.50, 0.85] for 0.1 seconds, then drag to Application 'com.apple.mobilesafari'[0.50, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    19.12s     Wait for com.apple.mobilesafari to idle
+    t =    19.12s     Find the Application 'com.apple.mobilesafari'
+    t =    19.20s     Check for interrupting elements affecting "Safari" Application
+    t =    19.30s     Synthesize event
+    t =    19.32s         Find the Application 'com.apple.mobilesafari'
+    t =    19.43s         Find the Application 'com.apple.mobilesafari'
+    t =    19.50s         Find the Application 'com.apple.mobilesafari'
+    t =    19.58s         Find the Application 'com.apple.mobilesafari'
+    t =    19.67s         Find the Application 'com.apple.mobilesafari'
+    t =    20.72s     Wait for com.apple.mobilesafari to idle
+    t =    22.96s Requesting snapshot of accessibility hierarchy for app with pid 4827
+    t =    23.70s Requesting snapshot of accessibility hierarchy for app with pid 4827
+STEP 1798100944.153 shot 03-sheet-scrolled
+
+    t =    23.90s Checking existence of `Button (First Match)`
+    t =    24.08s Checking existence of `Cell (First Match)`
+    t =    24.21s Find the Cell (First Match)
+    t =    24.35s Find the "actionGroupCell" Cell
+    t =    24.46s Find the "actionGroupCell" Cell
+    t =    24.57s Find the "actionGroupCell" Cell
+STEP 1798100944.950 tap add-to-home label=Add to Home Screen id=actionGroupCell frame=16.0,577.6666666666667,361.0,50.33333333333337
+
+    t =    25.71s Tap "actionGroupCell" Cell
+    t =    25.71s     Wait for com.apple.mobilesafari to idle
+    t =    25.71s     Find the "actionGroupCell" Cell
+    t =    25.87s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =    25.96s     Synthesize event
+    t =    26.31s     Wait for com.apple.mobilesafari to idle
+    t =    32.01s Requesting snapshot of accessibility hierarchy for app with pid 4827
+    t =    49.17s Requesting snapshot of accessibility hierarchy for app with pid 4827
+STEP 1798100969.803 shot 04-dialog
+
+    t =    49.55s Waiting 4.0s for "Add" Button to exist
+    t =    50.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Add" Button`
+    t =    50.58s         Checking existence of `"Add" Button`
+    t =    50.75s Find the "Add" Button
+    t =    50.92s Find the "Add" Button
+    t =    51.08s Find the "Add" Button
+STEP 1798100971.506 tap add label=Add id= frame=345.0,75.0,40.0,44.0
+
+    t =    52.26s Tap "Add" Button
+    t =    52.26s     Wait for com.apple.mobilesafari to idle
+    t =    52.30s     Find the "Add" Button
+    t =    52.51s     Check for interrupting elements affecting "Add" Button
+    t =    52.63s     Synthesize event
+    t =    53.39s     Wait for com.apple.mobilesafari to idle
+    t =    60.91s Requesting snapshot of accessibility hierarchy for app with pid 2617
+    t =    61.52s Requesting snapshot of accessibility hierarchy for app with pid 2617
+STEP 1798100982.191 shot 05-home
+
+    t =    61.93s Checking existence of `Button (First Match)`
+    t =    62.05s Checking existence of `Cell (First Match)`
+    t =    62.14s Checking existence of `MenuItem (First Match)`
+    t =    62.26s Checking existence of `Icon (First Match)`
+    t =    62.34s Find the Icon (First Match)
+    t =    62.44s Find the "RepCheck" Icon
+    t =    62.53s Find the "RepCheck" Icon
+    t =    62.62s Find the "RepCheck" Icon
+STEP 1798100982.975 tap icon label=RepCheck id=RepCheck frame=202.0,176.0,79.0,86.66666666666669
+
+    t =    63.72s Tap "RepCheck" Icon
+    t =    63.72s     Wait for com.apple.springboard to idle
+    t =    63.73s     Find the "RepCheck" Icon
+    t =    63.81s     Check for interrupting elements affecting "RepCheck" Icon
+    t =    63.87s     Synthesize event
+    t =    64.94s     Wait for com.apple.springboard to idle
+    t =    79.10s Requesting snapshot of accessibility hierarchy for app with pid 2617
+    t =    79.42s Requesting snapshot of accessibility hierarchy for app with pid 2617
+STEP 1798100999.754 shot 06-app
+
+    t =    99.67s Requesting snapshot of accessibility hierarchy for app with pid 2617
+    t =   100.05s Requesting snapshot of accessibility hierarchy for app with pid 2617
+STEP 1798101020.365 shot 07-app-later
+
+    t =   100.12s Tear Down
+Test Case '-[UITests.Screens testAdd]' passed (100.238 seconds).
+Test Suite 'Screens' passed at 2026-12-24 08:30:20.497.
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.240) seconds
+Test Suite 'UITests.xctest' passed at 2026-12-24 08:30:20.498.
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.241) seconds
+Test Suite 'All tests' passed at 2026-12-24 08:30:20.498.
+	 Executed 1 test, with 0 failures (0 unexpected) in 100.238 (100.243) seconds
+2026-12-24 08:30:21.795 xcodebuild[7301:26124] [MT] IDETestOperationsObserverDebug: 137.799 elapsed -- Testing started completed.
+2026-12-24 08:30:21.795 xcodebuild[7301:26124] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 08:30:21.795 xcodebuild[7301:26124] [MT] IDETestOperationsObserverDebug: 137.799 sec, +137.799 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Logs/Test/Test-UITests-2026.12.24_08-28-03-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
