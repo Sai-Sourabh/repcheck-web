@@ -1,18 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../api'
-import { RESEND_SECONDS, saveFlow } from '../lib/codeFlow'
-
-/** Seconds until another code can be asked for. */
-function useWait(sentAt) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [sentAt])
-  return Math.max(0, Math.ceil(RESEND_SECONDS - (now - sentAt) / 1000))
-}
+import { saveFlow } from '../lib/codeFlow'
+import { useWait } from '../lib/useWait'
 
 /** Asks for the email of the account whose password is forgotten. */
 export function ForgotPassword({ email: typed, onSent, onBack }) {

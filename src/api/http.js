@@ -109,6 +109,8 @@ export const httpApi = {
   forgotPassword: (email) => request('POST', '/api/auth/password/forgot', { email }),
   resetPassword: (body) => request('POST', '/api/auth/password/reset', body),
   me: () => together('me', '/api/users/me'),
+  sendEmailCode: (email) => request('POST', '/api/users/me/email/code', { email }),
+  confirmEmail: (body) => request('POST', '/api/users/me/email/confirm', body),
   updateProfile: (body) => request('PATCH', '/api/users/me', body),
 
   listExercises: () => together('exercises', '/api/exercises'),

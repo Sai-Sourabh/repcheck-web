@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, enterDemo, forgetDemoAsked } from '../api'
 import { GENDERS } from '../lib/figure'
+import { askNextTime } from '../components/ConfirmEmailPrompt'
 import { EnterCode, ForgotPassword } from '../components/EmailCode'
 import IphoneSteps from '../components/IphoneSteps'
 import { clearFlow, readFlow, saveFlow } from '../lib/codeFlow'
@@ -167,7 +168,11 @@ export default function Auth() {
   const options = useQuery({ queryKey: ['auth-options'], queryFn: api.authOptions, retry: false })
   const [flow, setFlow] = useState(readFlow) // waiting for a code from an email
   const [forgot, setForgot] = useState(false)
-  const done = (session) => { clearFlow(); forgetDemoAsked(); signIn(session) }
+  const done = (session) => {
+    clearFlow(); forgetDemoAsked()
+    if (session.user?.confirmEmail && (signup || flow)) askNextTime()
+    signIn(session)
+  }
   const back = () => { clearFlow(); setFlow(null); setForgot(false); submit.reset() }
 
   const submit = useMutation({

@@ -6,6 +6,7 @@ import { DEMO, api, demoAsked } from './api'
 import { useAuth } from './store'
 import Layout from './components/Layout'
 import ConfirmHost from './components/Confirm'
+import ConfirmEmailPrompt from './components/ConfirmEmailPrompt'
 import GenderPrompt from './components/GenderPrompt'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useApplyTheme } from './components/ThemePicker'
@@ -72,6 +73,7 @@ export default function App() {
       </Routes>
       </Suspense>
       <GenderPrompt />
+      <ConfirmEmailPrompt />
       <ConfirmHost />
     </Layout>
   )

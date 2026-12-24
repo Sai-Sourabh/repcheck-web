@@ -57,7 +57,11 @@ export default function SpringSheet({ open, onClose, label, glass = false, child
 
   useEffect(() => () => { state.current.anim?.stop(); apply(state.current.h || 1e9) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const close = (velocity = 0) => go(state.current.h, velocity, velocity ? 0.85 : 1, onClose)
+  const close = (velocity = 0) => {
+    const s = state.current
+    s.h = Math.max(s.h, sheet.current?.offsetHeight || 0) // it may have grown since it opened
+    go(s.h, velocity, velocity ? 0.85 : 1, onClose)
+  }
 
   const down = (e) => {
     if (e.target.closest('a,button,input,select')) return
