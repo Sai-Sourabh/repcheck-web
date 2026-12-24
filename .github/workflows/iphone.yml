@@ -1,18 +1,16 @@
 # Records the real Safari screens for the "add RepCheck to your iPhone" video. This branch is not part of the app.
-name: iPhone screens
-on: { push: { branches: [iphone-video] } }
+name: iPhone screens 27
+on: { push: { branches: [iphone-video-27] } }
 permissions: { contents: write }
-concurrency: { group: iphone, cancel-in-progress: true }
+concurrency: { group: iphone27, cancel-in-progress: true }
 jobs:
   record:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, ios: "iOS 27", device: "iPhone 17", out: latest }
-          - { os: macos-26-intel, ios: "iOS 27", device: "iPhone 17", out: intel26 }
-          - { os: macos-15-intel, ios: "iOS 26", device: "iPhone 17", out: intel15 }
-          - { os: macos-15, ios: "iOS 26", device: "iPhone 17", out: arm15 }
+          - { os: macos-27, ios: "iOS 27", device: "iPhone 17", out: ios27 }
+          - { os: macos-27-intel, ios: "iOS 27", device: "iPhone 17", out: ios27b }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     continue-on-error: true
