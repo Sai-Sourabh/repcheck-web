@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RepCheck</string>
+    <string name="title_activity_main">RepCheck</string>
+    <string name="package_name">app.repcheck</string>
+    <string name="custom_url_scheme">app.repcheck</string>
+    <string name="health_connect_privacy_policy_url">https://repcheck-web-gamma.vercel.app/privacy.html</string>
+</resources>

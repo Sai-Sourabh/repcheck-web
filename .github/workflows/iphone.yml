@@ -1,0 +1,14 @@
+# Records the real Safari screens for the "add RepCheck to your iPhone" video. This branch is not part of the app.
+name: iPhone screens
+on: { push: { branches: [iphone-video] } }
+permissions: { contents: read }
+jobs:
+  look:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-26, macos-27] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - run: |
+          sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[67]"; which maestro appium idb || true
+        continue-on-error: true

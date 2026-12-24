@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck: Chalk up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  html, body { background: #17181a; color: #efeee9; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #17181a; --panel: #222326; --field: #1b1c1e; --line: #3a3b3f; --ink: #efeee9; --mute: #a9a7a1; --accent: #efeee9; --on-accent: #17181a; --up: #6fd08c; --ease: cubic-bezier(.2,.8,.2,1); }
+  body { font: 16px/1.5 Barlow, system-ui, sans-serif; min-height: 100dvh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--ink); color: var(--bg); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  main { position: relative; z-index: 1; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 420px); gap: clamp(24px, 6vw, 96px); align-items: center; padding: 32px clamp(16px, 5vw, 72px); pointer-events: none; }
+  main > * { pointer-events: auto; min-width: 0; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 22px "Barlow Condensed", sans-serif; }
+  h1 { margin-top: 18px; font: 800 clamp(76px, 15vw, 190px)/.82 "Barlow Condensed", sans-serif; letter-spacing: -.01em; filter: url(#chalk); color: #f4f3ee; }
+  .lede { margin-top: 34px; max-width: 34ch; font-size: 18px; color: #cfcdc6; }
+  .lede b { color: var(--up); }
+  .card { background: rgba(34,35,38,.96); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card h2 { font: 700 28px/1 "Barlow Condensed", sans-serif; }
+  .tabs { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
+  .tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px Barlow, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--line); color: var(--ink); }
+  form { margin-top: 16px; display: grid; gap: 12px; }
+  label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
+  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px Barlow, sans-serif; }
+  input:hover { border-color: var(--mute); }
+  input::placeholder { color: var(--mute); opacity: .8; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .name { display: none; } form.signup .name { display: grid; }
+  .go { margin-top: 4px; height: 50px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 17px Barlow, sans-serif; cursor: pointer; transition: transform .15s var(--ease); }
+  .go:active { transform: scale(.98); }
+  .fine { margin-top: 12px; font-size: 14px; color: var(--mute); text-align: center; }
+  .up-in { opacity: 0; transform: translateY(12px); animation: upin .8s var(--ease) forwards; }
+  @keyframes upin { to { opacity: 1; transform: none; } }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; align-content: center; gap: 22px; } .lede { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .up-in { animation-duration: .01s; } }
+</style>
+</head>
+<body style="background:#17181a;color:#efeee9">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="noise" />
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -0.9 1.3" result="grain" />
+    <feComposite in="SourceGraphic" in2="grain" operator="in" result="rough" />
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="warp" />
+    <feDisplacementMap in="rough" in2="warp" scale="5" />
+  </filter>
+</svg>
+<canvas id="dust" aria-hidden="true"></canvas>
+<main>
+  <section>
+    <div class="logo up-in">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#efeee9"/><path d="M9.5 19.5l5-6.7 3.4 4.2 5-6.7" fill="none" stroke="#17181a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RepCheck
+    </div>
+    <h1 class="up-in" style="animation-delay:.5s">Chalk<br />up.</h1>
+    <p class="lede up-in" style="animation-delay:.7s">Log every set and RepCheck tells you if it beat last time: a <b>green arrow</b> when you moved more.</p>
+  </section>
+  <section class="card up-in" style="animation-delay:.6s">
+    <h2>Before you lift</h2>
+    <div class="tabs" role="tablist" aria-label="Account">
+      <button role="tab" aria-selected="true" data-mode="login">Log in</button>
+      <button role="tab" aria-selected="false" data-mode="signup">Create account</button>
+    </div>
+    <form id="form">
+      <label class="name">Name<input autocomplete="name" placeholder="Sai" /></label>
+      <label>Email<input type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+      <label>Password<input type="password" autocomplete="current-password" placeholder="Password" required /></label>
+      <button class="go" id="go" type="submit">Log in</button>
+    </form>
+    <p class="fine">Tap anywhere for more chalk.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const cv = document.getElementById('dust'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w, h, motes = [], haze = [];
+  const resize = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize(); addEventListener('resize', resize);
+
+  // A clap: a dense burst of fine chalk grains plus a few soft clouds that hang and drift.
+  const clap = (x, y, power = 1) => {
+    const grains = Math.round((w < 600 ? 160 : 260) * power);
+    for (let i = 0; i < grains; i++) {
+      const a = Math.random() * Math.PI * 2, s = (Math.random() ** 1.6) * 9 * power + 0.4;
+      motes.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.2, r: Math.random() * 1.8 + 0.4, life: 1, decay: 0.004 + Math.random() * 0.01 });
+    }
+    for (let i = 0; i < 9 * power; i++) {
+      const a = Math.random() * Math.PI * 2, s = Math.random() * 1.6;
+      haze.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.3, r: 30 + Math.random() * 70 * power, life: 1, decay: 0.0025 + Math.random() * 0.003 });
+    }
+  };
+  const step = () => {
+    ctx.clearRect(0, 0, w, h);
+    for (const c of haze) {
+      c.x += c.vx; c.y += c.vy; c.vx *= 0.985; c.vy *= 0.985; c.r += 0.35; c.life -= c.decay;
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+      g.addColorStop(0, `rgba(240,239,233,${0.09 * Math.max(c.life, 0)})`); g.addColorStop(1, 'rgba(240,239,233,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#f0efe9';
+    for (const m of motes) {
+      m.x += m.vx; m.y += m.vy; m.vx *= 0.93; m.vy = m.vy * 0.93 + 0.035; m.life -= m.decay;
+      ctx.globalAlpha = Math.max(m.life, 0) * 0.85;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    motes = motes.filter((m) => m.life > 0); haze = haze.filter((c) => c.life > 0);
+    requestAnimationFrame(step);
+  };
+  if (!reduce) {
+    requestAnimationFrame(step);
+    // Opening clap behind the headline, then a smaller one every few seconds.
+    setTimeout(() => clap(w < 860 ? w * 0.4 : w * 0.28, h * 0.42, 1.3), 250);
+    setInterval(() => { if (!document.hidden) clap(w * (0.15 + Math.random() * 0.7), h * (0.2 + Math.random() * 0.6), 0.55); }, 4200);
+    addEventListener('pointerdown', (e) => { if (!e.target.closest('input, button')) clap(e.clientX, e.clientY, 0.8); });
+    let last = 0;
+    addEventListener('pointermove', (e) => {
+      const now = performance.now(); if (now - last < 40) return; last = now;
+      for (let i = 0; i < 4; i++) motes.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 1.6, vy: (Math.random() - .5) * 1.6, r: Math.random() * 1.4 + .3, life: .7, decay: .015 });
+    });
+  }
+
+  const form = document.getElementById('form'), go = document.getElementById('go');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const r = go.getBoundingClientRect();
+    if (!reduce) clap(r.left + r.width / 2, r.top + r.height / 2, 1);
+  });
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const signup = b.dataset.mode === 'signup';
+    form.classList.toggle('signup', signup);
+    go.textContent = signup ? 'Create account' : 'Log in';
+    form.querySelector('input[type=password]').autocomplete = signup ? 'new-password' : 'current-password';
+    document.querySelectorAll('.tabs button').forEach((t) => t.setAttribute('aria-selected', String(t === b)));
+  }));
+})();
+</script>
+</body>
+</html>

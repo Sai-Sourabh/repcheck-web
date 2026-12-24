@@ -1,0 +1,84 @@
+name: Android app
+# Builds the RepCheck Android app (the site bundled with Capacitor plus Health Connect sync)
+# and publishes it as the latest GitHub release, so the download link always gets the newest APK.
+on:
+  push:
+    branches: [main]
+    # The app loads the live site, so web changes need no new APK. Only phone-side changes do,
+    # and each new APK makes the app's "Update available" banner appear.
+    paths: ['android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK platform 37
+        # The runner already has the Android SDK; add the platform Capacitor 9 compiles against.
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          # From API 36 Google names platforms with a minor version (android-36.1); take the newest 37.x.
+          PLATFORM=$("$SDKM" --list 2>/dev/null | grep -oE "platforms;android-37(\.[0-9]+)?" | sort -V | tail -1)
+          BUILD_TOOLS=$("$SDKM" --list 2>/dev/null | grep -oE "build-tools;37\.[0-9.]+" | grep -v rc | sort -V | tail -1)
+          echo "Installing $PLATFORM $BUILD_TOOLS"
+          "$SDKM" "$PLATFORM" ${BUILD_TOOLS:+"$BUILD_TOOLS"} > /dev/null
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+      - name: Build the site for the app
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_API_URL: https://repcheck-api.onrender.com
+      - name: Copy it into the Android project
+        run: npx cap sync android
+      - name: Unlock Samsung's SDK (kept encrypted in the repo; the key is a repo secret)
+        env:
+          SAMSUNG_SDK_KEY: ${{ secrets.SAMSUNG_SDK_KEY }}
+        run: |
+          if [ -z "$SAMSUNG_SDK_KEY" ]; then echo "No SAMSUNG_SDK_KEY: building without Samsung Health"; exit 0; fi
+          mkdir -p android/app/libs
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/vendor/samsung-health-data-api-1.1.0.aar.enc \
+            -out android/app/libs/samsung-health-data-api-1.1.0.aar -pass env:SAMSUNG_SDK_KEY
+      - name: Build the signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/repcheck.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/repcheck.jks"
+          fi
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/RepCheck.apk"
+      - name: Keep the APK of a branch build
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RepCheck-apk
+          path: ${{ runner.temp }}/RepCheck.apk
+      - name: Publish as the latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-${{ github.run_number }}"
+          gh release create "$tag" "$RUNNER_TEMP/RepCheck.apk" --title "RepCheck Android ${{ github.run_number }}" \
+            --notes "Android app built from ${{ github.sha }}. Install RepCheck.apk on your phone." --latest

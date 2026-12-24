@@ -1,0 +1,146 @@
+/* Login page: Ticker design. Dark mode is "Meet day", light mode is "Gym white".
+   Green / yellow / red only ever mean up / same / down. */
+.auth {
+  --bg: #121212; --panel: #1e1e1f; --field: #2a2a2c; --line: #313134; --ink: #f5f5f7; --mute: #a1a1a7;
+  --accent: #f5f5f7; --on-accent: #121212; --tab: #353535;
+  --up: #4cd07d; --down: #ff6b61; --same: #f2c14e; --bt: #202020; --bv: #343434;
+  --shadow: rgba(0, 0, 0, .7); --ease: cubic-bezier(.2, .8, .2, 1);
+  position: relative; min-height: 100dvh; overflow: hidden; isolation: isolate;
+  background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: background-color .4s, color .4s;
+  color-scheme: dark;
+}
+.auth[data-mode="light"] {
+  --bg: #f1f1ef; --panel: #ffffff; --field: #f4f4f2; --line: #e2e2de; --ink: #111113; --mute: #6c6c70;
+  --accent: #111113; --on-accent: #ffffff; --tab: #ffffff;
+  --up: #1a7f3c; --down: #c4281f; --same: #8f5a00; --bt: #e2e2de; --bv: #cdcdc8;
+  --shadow: rgba(0, 0, 0, .16);
+  color-scheme: light;
+}
+
+.auth .board { position: absolute; inset: 0; z-index: -1; display: grid; align-content: center; gap: clamp(6px, 1.4vh, 14px); overflow: hidden;
+  mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, transparent 35%, #000 85%); }
+.auth .row { display: flex; width: max-content; gap: 48px; font: 700 clamp(22px, 3.6vw, 46px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; opacity: 0;
+  animation: auth-in .8s var(--ease) forwards, auth-slide var(--t, 60s) linear infinite; }
+.auth .row:nth-child(even) { animation-direction: normal, reverse; }
+.auth .row > span { display: inline-flex; gap: .35em; align-items: baseline; color: var(--bt); font-variant-numeric: tabular-nums; transition: color .4s; }
+.auth .row b { color: var(--bv); font-weight: 700; transition: color .4s; }
+.auth .row .u, .auth .row .d, .auth .row .s { opacity: .45; }
+.auth[data-mode="light"] .row .u, .auth[data-mode="light"] .row .d, .auth[data-mode="light"] .row .s { opacity: .3; }
+.auth .u { color: var(--up); } .auth .d { color: var(--down); } .auth .s { color: var(--same); }
+
+.auth-main { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.auth-col { width: min(440px, 100%); }
+/* iPhone browsers shrink their bar when the page scrolls, and Share goes with it. Scrolling inside the page keeps it there. */
+.auth.keep-bar { height: 100dvh; min-height: 0; overflow: hidden auto; }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-logo { display: inline-flex; align-items: center; color: #d42a2f; }
+.auth-mode { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; transition: background .4s, border-color .4s, color .4s; }
+.auth-mode:hover { border-color: var(--mute); }
+.auth-mode svg { transition: transform .5s var(--ease); }
+.auth-mode:active svg { transform: rotate(-30deg); }
+.auth h1 { color: var(--ink); margin-top: 18px; font: 700 clamp(38px, 7vw, 56px)/1.02 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
+
+.auth-live { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.auth-live .lift { color: var(--mute); font-weight: 500; font-size: 14px; display: block; }
+.auth-live .val { font: 700 24px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: inline-block; animation: auth-flip .5s var(--ease); }
+.auth-live .delta { font-weight: 700; font-size: 16px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.auth .u-soft { background: color-mix(in srgb, var(--up) 16%, var(--panel)); color: var(--up); }
+.auth .d-soft { background: color-mix(in srgb, var(--down) 16%, var(--panel)); color: var(--down); }
+.auth .s-soft { background: color-mix(in srgb, var(--same) 16%, var(--panel)); color: var(--same); }
+
+.auth-app { margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); transition: background .4s, border-color .4s; }
+.auth-app img { flex: none; width: 46px; height: 46px; border-radius: 11px; }
+.auth-app > div { flex: 1; min-width: 0; }
+.auth-app strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.auth-app p { margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--mute); }
+.auth-app a, .auth-app button { flex: none; border: 0; cursor: pointer; display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .15s; }
+.auth-app a:active, .auth-app button:active { transform: scale(.97); }
+.auth-app a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.auth-card { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px -24px var(--shadow); transition: background .4s, border-color .4s; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; }
+.auth-tabs button { height: 38px; border: 0; border-radius: 8px; background: none; color: var(--mute); font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+.auth-tabs button[aria-selected="true"] { background: var(--tab); color: var(--ink); }
+.auth[data-mode="light"] .auth-tabs button[aria-selected="true"] { box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.auth-form { margin-top: 16px; display: grid; gap: 12px; }
+.auth-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 500; color: var(--mute); }
+.auth-form input { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 14px; font: 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.auth-form input:hover { border-color: var(--mute); }
+.auth-form input::placeholder { color: var(--mute); opacity: .8; }
+.auth input:focus-visible, .auth button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.auth[data-mode="dark"] input:focus-visible, .auth[data-mode="dark"] button:focus-visible { outline-color: var(--ink); }
+.auth-error { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--down) 14%, var(--panel)); color: var(--down); }
+.auth-go { margin-top: 4px; height: 50px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: 700 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: transform .15s var(--ease), filter .2s, background .4s; }
+.auth-go:hover { filter: brightness(1.08); } .auth-go:active { transform: scale(.98); }
+.auth-go:disabled { opacity: .7; cursor: progress; }
+.auth-fine { margin-top: 14px; font-size: 14px; color: var(--mute); text-align: center; }
+
+.auth .up-in { opacity: 0; transform: translateY(12px); animation: auth-up .7s var(--ease) forwards; }
+@keyframes auth-slide { to { transform: translateX(-50%); } }
+@keyframes auth-in { to { opacity: 1; } }
+@keyframes auth-up { to { opacity: 1; transform: none; } }
+@keyframes auth-flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .auth .row { animation: auth-in .01s forwards; }
+  .auth .up-in { animation-duration: .01s; }
+  .auth-live .val { animation: none; }
+}
+
+/* Phones: the form fills the middle, so the board runs in the free space above and below it,
+   with bigger contrast and smaller type so whole entries stay readable. */
+@media (max-width: 640px) {
+  .auth .board { align-content: space-between; gap: 0; padding: 8px 0;
+    mask-image: linear-gradient(to bottom, #000 0, #000 var(--top, 24%), transparent calc(var(--top, 24%) + 6%), transparent calc(100% - var(--bottom, 22%) - 6%), #000 calc(100% - var(--bottom, 22%)), #000 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--top, 24%), transparent calc(var(--top, 24%) + 6%), transparent calc(100% - var(--bottom, 22%) - 6%), #000 calc(100% - var(--bottom, 22%)), #000 100%); }
+  .auth .row { font-size: 26px; line-height: 1.25; gap: 32px; }
+  .auth { --bt: #48484c; --bv: #7a7a80; }
+  .auth[data-mode="light"] { --bt: #c4c4c0; --bv: #96968f; }
+  .auth .row .u, .auth .row .d, .auth .row .s { opacity: .85; }
+  .auth[data-mode="light"] .row .u, .auth[data-mode="light"] .row .d, .auth[data-mode="light"] .row .s { opacity: .7; }
+}
+.auth-demo { margin-top: 18px; width: 100%; height: 50px; border: 1.5px solid var(--line, rgba(127,127,127,.35)); border-radius: 14px; background: transparent; color: inherit; font: 700 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; transition: transform .15s var(--ease), background .2s; }
+.auth-demo:hover { background: rgba(127,127,127,.08); } .auth-demo:active { transform: scale(.98); }
+.auth-sheet { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); background: rgba(0,0,0,.5); animation: sheet-fade .2s ease-out; }
+.auth-sheet-card { width: 100%; max-width: 420px; animation: auth-sheet-up .28s cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 640px) { .auth-sheet { place-items: center; } }
+@keyframes sheet-fade { from { opacity: 0 } }
+@keyframes auth-sheet-up { from { transform: translateY(24px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .auth-sheet, .auth-sheet-card { animation: none; } }
+.auth-form .auth-seg { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-top: 22px; position: relative; }
+.auth-form .auth-seg legend { position: absolute; top: -22px; left: 0; padding: 0; font-size: 14px; font-weight: 500; color: var(--mute); }
+.auth-form .auth-seg label { position: relative; display: block; }
+.auth-form .auth-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.auth-form .auth-seg span { display: grid; place-items: center; height: 38px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--mute); transition: background .2s, color .2s; }
+.auth-form .auth-seg input:checked + span { background: var(--tab); color: var(--ink); }
+.auth[data-mode="light"] .auth-seg input:checked + span { box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.auth-form .auth-seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Steps to add it to an iPhone home screen */
+.auth-steps header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.auth-steps header button { flex: none; width: 44px; height: 44px; margin: -9px -11px -9px 0; display: grid; place-items: center; border: 0; background: none; color: var(--mute); cursor: pointer; }
+.auth-steps h2 { font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.auth-steps > p { margin-top: 6px; font-size: 15px; color: var(--mute); }
+.auth-steps ol { list-style: none; margin: 18px 0 20px; padding: 0; display: grid; gap: 14px; }
+.auth-steps li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; font-size: 17px; line-height: 1.35; }
+.auth-steps li > span:first-child { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--field); overflow: hidden; }
+.auth-steps li b { font-weight: 700; }
+.auth-steps .auth-go { width: 100%; }
+.auth-other { display: flex; align-items: center; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.auth-other p { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--mute); }
+.auth-other b { color: var(--ink); font-weight: 600; }
+.auth-other button { flex: none; height: 44px; min-width: 104px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.auth-steps .auth-link { margin-top: 14px; text-align: center; user-select: all; -webkit-user-select: all; }
+
+/* The code from an email, and a forgotten password */
+.auth-step { margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+.auth-step h2 { font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; }
+.auth-step h2 + p { margin-top: -6px; margin-bottom: 4px; font-size: 15px; line-height: 1.45; color: var(--mute); }
+.auth-step h2 + p b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.auth-form .auth-code input { width: 100%; min-width: 0; height: 60px; padding: 0 0 0 .35em; text-align: center; font: 700 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+.auth-form .auth-code input::placeholder { opacity: .3; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; margin: -4px 0; }
+.auth-links.end { justify-content: flex-end; margin: -8px 0 -4px; }
+.auth-links button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 600 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.auth-links button:disabled { color: var(--mute); cursor: default; font-variant-numeric: tabular-nums; }
+.auth-step .auth-fine { margin-top: 0; }

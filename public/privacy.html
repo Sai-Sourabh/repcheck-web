@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RepCheck privacy</title>
+<style>
+  html, body { background: #2b2b2e; color: #ece8f2; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2 { line-height: 1.2; } h2 { margin-top: 2rem; } a { color: #f2c14e; }
+</style>
+</head>
+<body>
+<h1>RepCheck privacy</h1>
+<p>RepCheck is a personal lifting tracker. This page explains what it does with your data.</p>
+<h2>Health data from your watch</h2>
+<p>With your permission, the RepCheck Android app reads two things from Health Connect: your daily step count and your sleep sessions with their stages. On iPhone, a Shortcut you set up sends the same from Apple Health. RepCheck reads nothing else and never writes to Health Connect or Apple Health.</p>
+<p>Steps and sleep are sent over HTTPS to the RepCheck server and stored with your account, so you can see your steps streak and your sleep heatmap. They are not sold, shared with anyone, used for ads or used to train anything.</p>
+<h2>Your account</h2>
+<p>Your email, display name, workouts, steps, sleep and other entries are stored in a Postgres database (Supabase) and used only to show you your own progress.</p>
+<h2>Control</h2>
+<p>You can stop reading at any time in Health Connect settings or by deleting the Shortcut. To delete your data, contact the developer at saisourabh012@gmail.com.</p>
+</body>
+</html>
