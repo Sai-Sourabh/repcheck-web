@@ -1,0 +1,60 @@
++ perl -e 'alarm shift; exec @ARGV' 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=43618773-984E-4563-B86E-C12647F77C9B -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=43618773-984E-4563-B86E-C12647F77C9B -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+2026-12-24 08:50:25.217678+0000 UITests-Runner[33332:92360] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-24 08:50:53.644.
+Test Suite 'UITests.xctest' started at 2026-12-24 08:50:53.646.
+Test Suite 'Screens' started at 2026-12-24 08:50:53.649.
+Test Case '-[UITests.Screens testAdd]' started.
+    t =     0.01s Start Test at 2026-12-24 08:50:53.661
+    t =     0.94s Set Up
+STEP 1798102256.003 screen 402.0x874.0
+
+    t =     2.38s Open com.apple.mobilesafari
+    t =     2.38s     Activate com.apple.mobilesafari
+    t =     2.47s         Wait for com.apple.mobilesafari to idle
+    t =     5.64s Waiting 20.0s for "Get the app" StaticText to exist
+    t =     6.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Get the app" StaticText`
+    t =     6.68s         Checking existence of `"Get the app" StaticText`
+    t =    25.91s         Capturing element debug description
+    t =    25.91s     Checking existence of `"Get the app" StaticText`
+    t =    56.94s     Checking existence of `"Get the app" StaticText` (retry 1)
+    t =    57.29s Checking existence of `"Close" Button`
+STEP 1798102310.998 closing a tip
+
+    t =    57.36s Tap "Close" Button
+    t =    57.36s     Wait for com.apple.mobilesafari to idle
+    t =    57.37s     Find the "Close" Button
+    t =    57.42s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =    57.66s     Synthesize event
+    t =    58.16s     Wait for com.apple.mobilesafari to idle
+    t =    63.45s Requesting snapshot of accessibility hierarchy for app with pid 28885
+    t =    66.91s Requesting snapshot of accessibility hierarchy for app with pid 28885
+STEP 1798102321.080 shot 01-page
+
+    t =    67.44s Checking existence of `Button (First Match)`
+    t =    67.66s Checking existence of `Cell (First Match)`
+    t =    67.86s Checking existence of `MenuItem (First Match)`
+    t =    68.07s Checking existence of `Icon (First Match)`
+    t =    68.30s Checking existence of `StaticText (First Match)`
+    t =    68.81s Checking existence of `Button (First Match)`
+    t =    68.90s Find the Button (First Match)
+    t =    69.05s Find the "MoreMenuButton" Button
+    t =    69.17s Find the "MoreMenuButton" Button
+    t =    69.26s Find the "MoreMenuButton" Button
+STEP 1798102323.020 tap menu label=More id=MoreMenuButton frame=320.0,792.0,48.0,48.0
+
+    t =    70.39s Tap "MoreMenuButton" Button
+    t =    70.39s     Wait for com.apple.mobilesafari to idle
+    t =    70.40s     Find the "MoreMenuButton" Button
+    t =    70.49s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =    70.68s     Synthesize event
+    t =    71.11s     Wait for com.apple.mobilesafari to idle
+    t =   131.16s         App event loop idle notification not received, will attempt to continue.
+    t =   131.16s App animations complete notification not received, will attempt to continue.
+    t =   133.79s Requesting snapshot of accessibility hierarchy for app with pid 28885

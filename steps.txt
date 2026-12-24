@@ -1,0 +1,4 @@
+1798102256.003 screen 402.0x874.0
+1798102310.998 closing a tip
+1798102321.080 shot 01-page
+1798102323.020 tap menu label=More id=MoreMenuButton frame=320.0,792.0,48.0,48.0
