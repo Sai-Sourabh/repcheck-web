@@ -23,13 +23,14 @@ final class Screens: XCTestCase {
         note("shot " + base)
     }
 
+    /// Buttons, menu items and rows only: looking through the whole page is slow.
     func find(_ app: XCUIApplication, _ names: [String], wait: TimeInterval = 4) -> XCUIElement? {
         let until = Date().addingTimeInterval(wait)
         repeat {
             for name in names {
-                let all = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR identifier == %@", name, name))
-                for i in 0..<min(all.count, 6) {
-                    let e = all.element(boundBy: i)
+                let same = NSPredicate(format: "label ==[c] %@ OR identifier == %@", name, name)
+                for query in [app.buttons, app.cells, app.menuItems, app.icons, app.staticTexts] {
+                    let e = query.matching(same).firstMatch
                     if e.exists && e.isHittable { return e }
                 }
             }

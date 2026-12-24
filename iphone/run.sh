@@ -1,21 +1,26 @@
 #!/bin/bash
 # run.sh <runtime prefix, e.g. "iOS 27"> <device name> <out dir>
 set -x
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 OUT="$PWD/out/$3"; mkdir -p "$OUT"
 RUNTIME=$(xcrun simctl list runtimes available | grep "^$1" | tail -1 | grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*')
-[ -z "$RUNTIME" ] && { echo "no $1" > "$OUT/missing.txt"; exit 0; }
-TYPE=$(xcrun simctl list devicetypes | grep "^$2 (" | head -1 | sed 's/.*(\(com[^)]*\)).*/\1/')
+[ -z "$RUNTIME" ] && { echo "no $1" > "$OUT/missing.txt"; RUNTIME=$(xcrun simctl list runtimes available | grep "^iOS" | tail -1 | grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*'); }
+for D in "$2" "iPhone 17" "iPhone 16"; do TYPE=$(xcrun simctl list devicetypes | grep "^$D (" | head -1 | sed 's/.*(\(com[^)]*\)).*/\1/'); [ -n "$TYPE" ] && break; done
+xcodebuild build-for-testing -project Screens.xcodeproj -scheme UITests -destination "generic/platform=iOS Simulator" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tail -15 > "$OUT/build.txt" &
 ID=$(xcrun simctl create video "$TYPE" "$RUNTIME")
-xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -2
+date > "$OUT/times.txt"
+limit 480 xcrun simctl bootstatus "$ID" -b | tail -3
+date >> "$OUT/times.txt"
 xcrun simctl status_bar "$ID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-[ "$4" = dark ] && xcrun simctl ui "$ID" appearance dark
-xcrun simctl openurl "$ID" "https://repcheck-web-gamma.vercel.app/"
-sleep 25
-date +%s.%N > "$OUT/video-start.txt"
+limit 60 xcrun simctl openurl "$ID" "https://repcheck-web-gamma.vercel.app/"
+sleep 30; limit 30 xcrun simctl io "$ID" screenshot "$OUT/00-first.png"
+wait
+date >> "$OUT/times.txt"
+date +%s > "$OUT/video-start.txt"
 xcrun simctl io "$ID" recordVideo --codec h264 --force "$OUT/screen.mp4" &
 REC=$!
 sleep 2
-TEST_RUNNER_OUT="$OUT" xcodebuild test -project Screens.xcodeproj -scheme UITests -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild.log" 2>&1
-grep -E "STEP|error:|Executed|TEST" "$OUT/xcodebuild.log" | tail -60
-sleep 2; kill -INT $REC; wait $REC
-xcrun simctl shutdown "$ID"; tail -c 60000 "$OUT/xcodebuild.log" > "$OUT/log.txt"; rm "$OUT/xcodebuild.log"; ls -la "$OUT"
+TEST_RUNNER_OUT="$OUT" limit 600 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > "$OUT/xcodebuild.log" 2>&1
+sleep 2; kill -INT $REC; sleep 5; limit 30 xcrun simctl io "$ID" screenshot "$OUT/99-last.png"
+date >> "$OUT/times.txt"
+grep -E "STEP|error|Executed|Test Case" "$OUT/xcodebuild.log" | tail -60 > "$OUT/log.txt"; tail -c 20000 "$OUT/xcodebuild.log" > "$OUT/log-end.txt"; rm "$OUT/xcodebuild.log"; ls -la "$OUT"

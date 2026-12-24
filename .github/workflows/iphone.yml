@@ -9,30 +9,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-27, ios: "iOS 27", device: "iPhone 17", out: ios27 }
-          - { os: macos-26, ios: "iOS 26", device: "iPhone 17", out: ios26 }
-          - { os: macos-latest, ios: "iOS", device: "iPhone 16", out: latest }
+          - { os: macos-latest, ios: "iOS 27", device: "iPhone 17", out: latest }
+          - { os: macos-26-intel, ios: "iOS 27", device: "iPhone 17", out: intel26 }
+          - { os: macos-15-intel, ios: "iOS 26", device: "iPhone 17", out: intel15 }
+          - { os: macos-15, ios: "iOS 26", device: "iPhone 17", out: arm15 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     continue-on-error: true
+    env: { TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
       - name: What is here
         run: |
-          mkdir -p iphone/out/${{ matrix.out }}
-          (sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[67]") | tee iphone/out/${{ matrix.out }}/machine.txt
+          mkdir -p iphone/out/${{ matrix.out }}; chmod +x iphone/*.sh
+          (sw_vers; uname -m; ls /Applications | grep -i xcode; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[67]") > iphone/out/${{ matrix.out }}/machine.txt 2>&1
+          iphone/keep.sh ${{ matrix.out }}
         continue-on-error: true
       - name: Record
         working-directory: iphone
+        timeout-minutes: 35
         run: |
           brew install xcodegen > /dev/null 2>&1; xcodegen generate
-          ./run.sh "${{ matrix.ios }}" "${{ matrix.device }}" ${{ matrix.out }}
+          ./run.sh "${{ matrix.ios }}" "${{ matrix.device }}" ${{ matrix.out }} 2>&1 | tail -c 20000 > out/${{ matrix.out }}/run.txt
         continue-on-error: true
-      - name: Keep the pictures on a branch of their own
+      - name: Keep the pictures
         if: always()
-        run: |
-          cd iphone/out/${{ matrix.out }}
-          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
-          git init -q -b shots-${{ matrix.out }} && git add -A
-          git -c user.name=Sai-Sourabh -c user.email=108829432+Sai-Sourabh@users.noreply.github.com commit -q -m "iPhone screens for the video"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-${{ matrix.out }}
+        run: iphone/keep.sh ${{ matrix.out }}
+        continue-on-error: true
