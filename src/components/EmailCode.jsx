@@ -50,7 +50,10 @@ export function EnterCode({ flow, password: typed, onFlow, onDone, onBack }) {
   })
   const resend = useMutation({
     mutationFn: () => (signup ? api.signup({ email, password: password || 'not-used-yet', displayName, gender: gender || null }) : api.forgotPassword(email)),
-    onSuccess: () => { setCode(''); finish.reset(); onFlow(saveFlow(flow)) },
+    onSuccess: (answer) => {
+      if (answer?.session) { onDone(answer.session); return } // emails are down: the account exists without a code
+      setCode(''); finish.reset(); onFlow(saveFlow(flow))
+    },
   })
   const type = (e) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 6)
