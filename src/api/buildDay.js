@@ -26,7 +26,8 @@ const MAX_FOR_ONE = 5
 export const SLOTS = {
   chest: [
     [['Chest Press Machine', 'Pin-Loaded Vertical Chest Press', 'Plate-Loaded Vertical Chest Press', 'Pin-Loaded Horizontal Chest Press', 'Plate-Loaded Horizontal Chest Press'],
-      ['Smith Bench Press', 'Smith Machine Bench Press'], ['Dumbbell Bench Press'], ['Kettlebell Floor Press'], ['Barbell Bench Press'], ['Push Up']],
+      ['Smith Bench Press', 'Smith Machine Bench Press'], ['Dumbbell Bench Press'], ['Kettlebell Floor Press'], ['Barbell Bench Press'], ['Push Up'],
+      ['Bodyweight Dip', 'Chest Dip'], ['Weighted Dip', 'Weighted Chest Dip']],
     [['Pec Deck'], ['Cable Fly'], ['Dumbbell Fly']],
     [['Incline Press Machine', 'Pin-Loaded Incline Chest Press', 'Plate-Loaded Incline Chest Press'], ['Incline Smith Press', 'Smith Machine Incline Press'],
       ['Incline Dumbbell Press'], ['Incline Barbell Press', 'Incline Barbell Bench Press'], ['Decline Push Up']],

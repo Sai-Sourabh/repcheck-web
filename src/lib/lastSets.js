@@ -1,8 +1,14 @@
 import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import { CATALOG } from '../api/catalog'
 
+/** Whether the list kept on the phone has every built-in exercise this version of the app knows. */
+export function hasWholeCatalog(list) {
+  const names = new Set((list || []).map((e) => e.name))
+  return CATALOG.every(([name]) => names.has(name))
+}
 // The list only changes with a release, or when you add your own (which refreshes it).
-export const EXERCISES_STALE = 24 * 60 * 60_000
+export const EXERCISES_STALE = (query) => (hasWholeCatalog(query.state.data) ? 24 * 60 * 60_000 : 0)
 
 // On a signal this weak, start from the sets saved on the phone.
 const WAIT_MS = 4000

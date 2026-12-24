@@ -1,13 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onlineManager, QueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { lastSets, savedLastSets } from './lastSets'
+import { CATALOG } from '../api/catalog'
+import { hasWholeCatalog, lastSets, savedLastSets } from './lastSets'
 
 const p = (exerciseId, weightKg) => ({ exerciseId, sets: [{ weightKg, reps: 8 }] })
 let client
 beforeEach(() => {
   vi.restoreAllMocks(); vi.useRealTimers(); onlineManager.setOnline(true)
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+})
+
+it('knows when the saved exercise list misses one the app has', () => {
+  const list = CATALOG.map(([name]) => ({ name }))
+  expect(hasWholeCatalog([...list, { name: 'My own lift', custom: true }])).toBe(true)
+  expect(hasWholeCatalog(list.filter((e) => e.name !== 'Weighted Chest Dip'))).toBe(false)
+  expect(hasWholeCatalog(undefined)).toBe(false)
 })
 
 describe('last time’s sets', () => {

@@ -45,7 +45,7 @@ describe('buildDay', () => {
   })
 
   it('presses go machines, Smith, dumbbells, barbell, then bodyweight', () => {
-    expect(buildDay({ regions: ['chest'], kit: ALL_KIT, exercises })[0].options).toEqual(['Chest Press Machine', 'Smith Bench Press', 'Dumbbell Bench Press', 'Barbell Bench Press', 'Push Up'])
+    expect(buildDay({ regions: ['chest'], kit: ALL_KIT, exercises })[0].options).toEqual(['Chest Press Machine', 'Smith Bench Press', 'Dumbbell Bench Press', 'Barbell Bench Press', 'Push Up', 'Bodyweight Dip', 'Weighted Dip'])
     expect(names(['chest'], ['PLATE_LOADED', 'SMITH', 'DUMBBELL'])[0]).toBe('Chest Press Machine')
     expect(names(['chest'], ['SMITH', 'DUMBBELL', 'BARBELL'])[0]).toBe('Smith Bench Press')
     expect(names(['chest'], ['DUMBBELL', 'BARBELL'])[0]).toBe('Dumbbell Bench Press')
@@ -53,9 +53,15 @@ describe('buildDay', () => {
     expect(names(['chest'], [])[0]).toBe('Push Up')
   })
 
+  it('offers bodyweight and weighted dips for chest, logged apart', () => {
+    const press = (pick) => buildDay({ regions: ['chest'], kit: ALL_KIT, exercises, swaps: { chest0: pick } })[0]
+    expect(press('Bodyweight Dip')).toMatchObject({ name: 'Bodyweight Dip', exerciseId: id('Chest Dip'), muscleGroup: 'CHEST' })
+    expect(press('Weighted Dip')).toMatchObject({ name: 'Weighted Dip', exerciseId: id('Weighted Chest Dip'), muscleGroup: 'CHEST' })
+  })
+
   it('offers kettlebell copies of dumbbell lifts only without dumbbells', () => {
     expect(names(['chest'], ['KETTLEBELL'])[0]).toBe('Kettlebell Floor Press')
-    expect(buildDay({ regions: ['chest'], kit: ['KETTLEBELL', 'DUMBBELL'], exercises })[0].options).toEqual(['Dumbbell Bench Press', 'Push Up'])
+    expect(buildDay({ regions: ['chest'], kit: ['KETTLEBELL', 'DUMBBELL'], exercises })[0].options).toEqual(['Dumbbell Bench Press', 'Push Up', 'Bodyweight Dip', 'Weighted Dip'])
   })
 
   it('logs the version of a machine the lifter already uses, latest first', () => {

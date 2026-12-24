@@ -17,7 +17,7 @@ export default function TickGrid({ exercises, focus, selected, onToggle }) {
   const [open, setOpen] = useState(() => new Set([order[0]]))
   const q = search.trim().toLowerCase()
 
-  const pool = useMemo(() => exercises.filter((e) => (q ? e.name.toLowerCase().includes(q) : matchesFocus(e, focus))), [exercises, q, focus])
+  const pool = useMemo(() => exercises.filter((e) => (q ? searchName(e, q) : matchesFocus(e, focus))), [exercises, q, focus])
   const equipmentHere = useMemo(() => [...new Set(pool.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b)), [pool])
 
   const blocks = useMemo(() => {

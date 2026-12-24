@@ -57,6 +57,7 @@ export const CATALOG = [
   ['Incline Push Up', 'CHEST', 'TRICEPS', 'BODYWEIGHT', P],
   ['Decline Push Up', 'CHEST', 'SHOULDERS,TRICEPS', 'BODYWEIGHT', P],
   ['Chest Dip', 'CHEST', 'TRICEPS', 'BODYWEIGHT', P],
+  ['Weighted Chest Dip', 'CHEST', 'TRICEPS', 'BODYWEIGHT', P],
 
   // Triceps
   ['Close Grip Bench Press', 'TRICEPS', 'CHEST', 'BARBELL', P],

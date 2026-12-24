@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import { EXERCISES_STALE } from '../lib/lastSets'
+import { searchName } from '../lib/searchName'
 import { MUSCLES } from '../api/math'
 import { byMuscle, focusLabel, matchesFocus } from '../api/splits'
 import { EQUIPMENT, equipmentLabel } from '../api/catalog'
@@ -48,7 +49,7 @@ export default function ExercisePicker({ onPick, onClose, exclude = [], focus = 
     return (exercises.data || [])
       .filter((e) => multi || !exclude.includes(e.id))
       // A search always looks through everything, whatever the filter.
-      .filter((e) => (q ? e.name.toLowerCase().includes(q)
+      .filter((e) => (q ? searchName(e, q)
         : filter === FOCUS ? matchesFocus(e, focus)
           : !filter || e.muscleGroup === filter))
       .sort(filter === FOCUS && !q ? byMuscle : (a, b) => a.name.localeCompare(b.name))
