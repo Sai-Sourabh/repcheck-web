@@ -1,0 +1,15 @@
+    cd /Users/runner/work/repcheck-web/repcheck-web/iphone
+    builtin-RegisterExecutionPolicyException /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+Touch /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Screens')
+    cd /Users/runner/work/repcheck-web/repcheck-web/iphone
+    /usr/bin/touch -c /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+PruneExplicitPrecompiledModules /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/repcheck-web/repcheck-web/iphone/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+** TEST BUILD SUCCEEDED **
+

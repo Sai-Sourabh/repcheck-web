@@ -1,0 +1,70 @@
++ OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light
++ mkdir -p /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light
+++ xcrun simctl list runtimes available
+++ grep '^iOS 27'
+++ tail -1
+++ grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*'
++ RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ '[' -z com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 ']'
++ for D in '"$2"' '"iPhone 17"' '"iPhone 16"'
+++ xcrun simctl list devicetypes
+++ grep '^iPhone 17 ('
+++ head -1
+++ sed 's/.*(\(com[^)]*\)).*/\1/'
++ TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
++ '[' -n com.apple.CoreSimulator.SimDeviceType.iPhone-17 ']'
++ break
++ xcodebuild build-for-testing -project Screens.xcodeproj -scheme UITests -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
++ tail -15
+++ xcrun simctl create video com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=403):
+Incompatible device
++ ID='Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4'
++ date
++ limit 480 xcrun simctl bootstatus 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' -b
++ perl -e 'alarm shift; exec @ARGV' 480 xcrun simctl bootstatus 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' -b
++ tail -3
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ date
++ xcrun simctl status_bar 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ xcrun simctl ui 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' appearance light
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ xcrun simctl spawn 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ limit 60 xcrun simctl openurl 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' https://repcheck-web-gamma.vercel.app/
++ perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl openurl 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' https://repcheck-web-gamma.vercel.app/
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ sleep 30
++ limit 30 xcrun simctl io 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/00-first.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/00-first.png
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
++ curl -s -o /dev/null -m 20 -w 'host: %{http_code} in %{time_total}s\n' https://repcheck-web-gamma.vercel.app/
++ wait
++ date
++ KEEP=2703
++ TEST_RUNNER_OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light
++ limit 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination 'id=Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
++ kill 2703
++ limit 30 xcrun simctl io 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/99-last.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io 'Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/99-last.png
+Invalid device: Unable to create a device for device type: iPhone 17 (com.apple.CoreSimulator.SimDeviceType.iPhone-17), runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+./run.sh: line 4:  2703 Terminated: 15          ( while sleep 100; do
+    ../iphone/keep.sh "$3";
+done ) > /dev/null 2>&1
++ date
++ grep -E 'STEP|error|Executed|Test Case' /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/xcodebuild.log
++ tail -60
++ tail -c 20000 /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/xcodebuild.log
++ rm /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light/xcodebuild.log
++ ls -la /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27light
+total 80
+drwxr-xr-x  9 runner  staff    288 Dec 24 08:28 .
+drwxr-xr-x  3 runner  staff     96 Dec 24 08:27 ..
+-rw-r--r--  1 runner  staff   1077 Dec 24 08:27 build.txt
+-rw-r--r--  1 runner  staff  20000 Dec 24 08:28 log-end.txt
+-rw-r--r--  1 runner  staff    461 Dec 24 08:28 log.txt
+-rw-r--r--  1 runner  staff   1665 Dec 24 08:27 machine.txt
+-rw-r--r--  1 runner  staff      0 Dec 24 08:27 run.txt
+-rw-r--r--  1 runner  staff    139 Dec 24 08:28 times.txt
+-rw-r--r--  1 runner  staff     42 Dec 24 08:27 vercel.json

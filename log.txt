@@ -1,0 +1,3 @@
+2026-12-24 08:28:02.387 xcodebuild[2705:11547] Writing error result bundle to /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/ResultBundle_2026-24-12_08-28-0002.xcresult
+xcodebuild: error: unreadable input ' runtime: iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4' at end of value for option 'Destination'
+    -quiet                                                   do not print any output except for warnings and errors
