@@ -10,7 +10,8 @@ jobs:
       matrix:
         include:
           - { os: macos-latest, ios: "iOS 26", device: "iPhone 17", out: ios26dark, look: dark }
-          - { os: macos-26-intel, ios: "iOS 26", device: "iPhone 17", out: ios26light, look: light }
+          - { os: macos-26, ios: "iOS 26", device: "iPhone 17", out: ios26light, look: light }
+          - { os: macos-26-intel, ios: "iOS 26", device: "iPhone 17", out: ios26intel, look: dark }
           - { os: macos-15, ios: "iOS 18", device: "iPhone 16", out: ios18dark, look: dark }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
