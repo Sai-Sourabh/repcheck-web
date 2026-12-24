@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { EQUIPMENT, equipmentLabel } from '../api/catalog'
 import { focusLabel, matchesFocus, muscleOrder, shortName } from '../api/splits'
 import { titleCase } from '../format'
-import { searchName } from '../lib/searchName'
+import { KIT_GROUPS, findExercises } from '../lib/findExercises'
 import { Icon, Input } from './ui'
 
+const MACHINES = KIT_GROUPS[0]
 const eqIndex = (e) => { const i = EQUIPMENT.indexOf(e); return i === -1 ? EQUIPMENT.length : i }
 
 /**
@@ -13,17 +14,27 @@ const eqIndex = (e) => { const i = EQUIPMENT.indexOf(e); return i === -1 ? EQUIP
  */
 export default function TickGrid({ exercises, focus, selected, onToggle }) {
   const [search, setSearch] = useState('')
-  const [equipment, setEquipment] = useState('')
+  const [tapped, setEquipment] = useState('')
   const order = useMemo(() => muscleOrder(focus), [focus])
   const [open, setOpen] = useState(() => new Set([order[0]]))
-  const q = search.trim().toLowerCase()
+  const q = search.trim()
+  const type = (text) => {
+    if (!q !== !text.trim()) setEquipment('') // a new search looks through everything
+    setSearch(text)
+  }
 
-  const pool = useMemo(() => exercises.filter((e) => (q ? searchName(e, q) : matchesFocus(e, focus))), [exercises, q, focus])
-  const equipmentHere = useMemo(() => [...new Set(pool.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b)), [pool])
+  const pool = useMemo(() => (q ? findExercises(exercises, q, focus).map((r) => r.exercise) : exercises.filter((e) => matchesFocus(e, focus))), [exercises, q, focus])
+  const equipmentHere = useMemo(() => {
+    const kinds = [...new Set(pool.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b))
+    return kinds.filter((eq) => MACHINES.kit.includes(eq)).length > 1 ? [MACHINES.id, ...kinds] : kinds
+  }, [pool])
+  const equipment = equipmentHere.includes(tapped) ? tapped : '' // the button is gone when the search left none of it
 
   const blocks = useMemo(() => {
-    const shown = pool.filter((e) => !equipment || e.equipment === equipment)
-    return order
+    const shown = pool.filter((e) => !equipment || e.equipment === equipment || (equipment === MACHINES.id && MACHINES.kit.includes(e.equipment)))
+    // A search puts the muscle with the best match on top.
+    const first = q ? [...new Set([...shown.map((e) => e.muscleGroup), ...order])] : order
+    return first
       .map((muscle) => {
         const list = shown.filter((e) => e.muscleGroup === muscle)
         const sections = [...new Set(list.map((e) => e.equipment))].sort((a, b) => eqIndex(a) - eqIndex(b))
@@ -31,7 +42,7 @@ export default function TickGrid({ exercises, focus, selected, onToggle }) {
         return { muscle, total: list.length, sections, picked: exercises.filter((e) => e.muscleGroup === muscle && selected.has(e.id)).length }
       })
       .filter((b) => b.total > 0)
-  }, [pool, equipment, order, exercises, selected])
+  }, [pool, equipment, order, exercises, selected, q])
 
   const toggleBlock = (muscle) => setOpen((prev) => {
     const next = new Set(prev)
@@ -42,7 +53,7 @@ export default function TickGrid({ exercises, focus, selected, onToggle }) {
 
   return (
     <div className="space-y-3">
-      <Input type="search" placeholder="Search all exercises" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search all exercises" />
+      <Input type="search" placeholder="Search all exercises" value={search} onChange={(e) => type(e.target.value)} aria-label="Search all exercises" />
       {q && <p className="-mt-1 text-sm text-mute">Searching every exercise, not just {focus.length ? focusLabel(focus) : 'this day'}.</p>}
 
       {equipmentHere.length > 1 && (
@@ -52,7 +63,7 @@ export default function TickGrid({ exercises, focus, selected, onToggle }) {
             return (
               <button key={eq || 'any'} type="button" aria-pressed={on} onClick={() => setEquipment(eq)}
                 className={`press h-9 shrink-0 rounded-full border px-3 text-sm font-semibold ${on ? 'border-solid bg-solid text-on-solid' : 'border-line text-mute'}`}>
-                {eq ? equipmentLabel(eq) : 'Any equipment'}
+                {eq === MACHINES.id ? MACHINES.label : eq ? equipmentLabel(eq) : 'Any equipment'}
               </button>
             )
           })}

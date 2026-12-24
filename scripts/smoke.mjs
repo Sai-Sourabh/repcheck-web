@@ -108,6 +108,15 @@ try {
     await p.getByRole('dialog', { name: 'Discard this workout?' }).getByRole('button', { name: 'Discard workout' }).click()
     await p.getByRole('button', { name: 'Start an empty workout' }).waitFor({ timeout: 5000 })
   })
+  await run('searches exercises while logging and in the plan editor', phone, async (p) => {
+    await p.goto(`${BASE}/log`); await p.getByRole('button', { name: 'Start an empty workout' }).click(); await p.getByRole('button', { name: 'Add exercise' }).click()
+    await p.getByLabel('Search all exercises').fill('weighted dips'); await p.getByRole('button', { name: /^Weighted Chest Dip/ }).waitFor({ timeout: 5000 })
+    await p.getByLabel('Search all exercises').fill('chest'); await p.getByRole('button', { name: 'Machines' }).click()
+    await p.getByRole('button', { name: /^Pec Deck/ }).waitFor({ timeout: 5000 })
+    await p.goto(`${BASE}/plans`); await p.getByRole('button', { name: 'Edit' }).first().click()
+    if (!(await p.getByLabel('Search all exercises').isVisible())) await p.getByRole('tab').first().click()
+    await p.getByLabel('Search all exercises').fill('dips'); await p.getByRole('checkbox', { name: 'Triceps Dip' }).waitFor({ timeout: 5000 })
+  })
   await run('switches dark and light mode from settings', phone, async (p) => {
     await p.goto(BASE); await p.getByRole('link', { name: 'Settings' }).click()
     await p.getByRole('radio', { name: 'Light' }).click()
