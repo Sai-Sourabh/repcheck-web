@@ -1,0 +1,105 @@
+Attributes: Application, 0x10546d180, pid: 3732, label: 'Safari'
+Element subtree:
+ →Application, 0x10546d180, pid: 3732, label: 'Safari'
+    Window (Main), 0x10546ca00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10546c500, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106b70000, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x106b70140, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C9AF22DA-7CD8-4C50-94DD-5B8FFA6D35E7&UsingLoweredBar=true&IsSecure=true&IsTabBarAvailable=false'
+            Other, 0x106b70280, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106b703c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106b70500, {{0.0, 0.0}, {402.0, 49.0}}
+                  Other, 0x106b70640, {{0.0, 0.0}, {402.0, 49.0}}
+                  Other, 0x106b70780, {{0.0, 0.0}, {402.0, 49.0}}
+                Other, 0x106b708c0, {{0.0, 0.0}, {402.0, 62.0}}
+                ScrollView, 0x106b70a00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x106b70b40, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x106b70c80, {{0.0, 0.0}, {402.0, 102.0}}
+                  Other, 0x106b70dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x106b70f00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=0DE5AE27-CF24-44EA-8DAC-CCC10484650C&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=3899'
+                    WebView, 0x106b71040, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'WebView'
+                      WebView, 0x106b71180, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x106b712c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x106b71400, {{0.0, 0.0}, {402.0, 89.0}}
+                          Other, 0x106b71540, {{0.0, 736.0}, {402.0, 138.0}}
+                        WebView, 0x106b71680, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x106b717c0, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x106b71900, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x106b71a40, {{0.0, 62.0}, {402.0, 874.0}}
+                                Other, 0x106b71b80, {{0.0, 62.0}, {402.0, 714.0}}, label: 'RepCheck', Focused
+                                  Other, 0x106b71cc0, {{0.0, 62.0}, {402.0, 10.0}}, label: 'application status', Focused
+                                  Other, 0x106b71e00, {{0.0, 62.0}, {402.0, 786.0}}, label: 'main', Focused
+                                    Image, 0x106b71f40, {{16.0, 97.0}, {163.0, 22.0}}, label: 'RepCheck', Focused
+                                    Button, 0x106b72080, {{342.0, 86.0}, {44.0, 44.0}}, label: 'Switch to light mode', Focused
+                                    Other, 0x106b721c0, {{16.0, 144.0}, {370.0, 47.0}}, label: 'Your lifts, on the board.', value: 1, Focused
+                                      StaticText, 0x106b72300, {{16.0, 143.0}, {368.0, 48.0}}, label: 'Your lifts, on the board.', value: Your lifts, on the..., Focused
+                                    Other, 0x106b72440, {{16.0, 204.0}, {370.0, 73.0}}, label: 'Get the app, region', Focused
+                                      Other, 0x106b72580, {{87.0, 220.0}, {213.0, 21.0}}, Focused
+                                        StaticText, 0x106b726c0, {{87.0, 220.0}, {90.0, 21.0}}, label: 'Get the app', value: Get the app, Focused
+                                      Other, 0x106b72800, {{87.0, 242.0}, {213.0, 20.0}}, Focused
+                                        StaticText, 0x106b72940, {{87.0, 242.0}, {103.0, 19.0}}, label: 'Free, for iPhone', value: Free, for iPhone, Focused
+                                      Other, 0x106b72a80, {{311.0, 218.0}, {62.0, 45.0}}, label: 'Add', Focused
+                                    Other, 0x106b72bc0, {{39.0, 313.0}, {324.0, 47.0}}, label: 'Account', Focused
+                                      Button, 0x106b72d00, {{43.0, 317.0}, {158.0, 39.0}}, label: 'Log in', Focused, Selected
+                                      Button, 0x106b72e40, {{201.0, 317.0}, {158.0, 39.0}}, label: 'Create account', Focused
+                                    Other, 0x106b72f80, {{39.0, 375.0}, {324.0, 267.0}}, label: 'form', Focused
+                                      Other, 0x106b730c0, {{39.0, 375.0}, {324.0, 73.0}}, Focused
+                                        StaticText, 0x106b73200, {{39.0, 377.0}, {36.0, 19.0}}, label: 'Email', value: Email, Focused
+                                        TextField, 0x106b73340, {{39.0, 401.0}, {324.0, 47.0}}, label: 'Email', placeholderValue: 'you@example.com', value: you@example.com, Focused
+                                      Other, 0x106b73480, {{39.0, 459.0}, {324.0, 73.0}}, Focused
+                                        StaticText, 0x106b735c0, {{39.0, 461.0}, {64.0, 19.0}}, label: 'Password', value: Password, Focused
+                                        SecureTextField, 0x106b73700, {{39.0, 485.0}, {324.0, 47.0}}, label: 'Password', placeholderValue: 'Password', value: Password, Focused
+                                      Button, 0x106b73840, {{230.0, 535.0}, {134.0, 45.0}}, label: 'Forgot password?', Focused
+                                      Button, 0x106b73980, {{39.0, 591.0}, {324.0, 51.0}}, label: 'Log in', Focused
+                                    Other, 0x106b73ac0, {{39.0, 655.0}, {324.0, 43.0}}, Focused
+                                      StaticText, 0x106b73c00, {{50.0, 657.0}, {302.0, 40.0}}, label: 'Green: new best. Yellow: none for a while. Red: down twice.', value: Green: new best. Y..., Focused
+                                    Button, 0x106b73d40, {{16.0, 738.0}, {370.0, 51.0}}, label: 'Try the demo', Focused
+                                    Other, 0x106b73e80, {{16.0, 802.0}, {370.0, 22.0}}, Focused
+                                      StaticText, 0x106b78000, {{77.0, 804.0}, {248.0, 19.0}}, label: 'Sample workouts, no account needed.', value: Sample workouts, n..., Focused
+                        Other, 0x106b78140, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x106b78280, {{0.0, 0.0}, {402.0, 89.0}}
+                        Other, 0x106b783c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                          Other, 0x106b78500, {{396.0, 65.0}, {3.0, 744.0}}
+                        Other, 0x106b78640, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                          Other, 0x106b78780, {{65.0, 868.0}, {272.0, 3.0}}
+                        Other, 0x106b788c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                          Other, 0x106b78a00, {{396.0, 65.0}, {3.0, 744.0}}
+                        Other, 0x106b78b40, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                          Other, 0x106b78c80, {{65.0, 868.0}, {272.0, 3.0}}
+                  Other, 0x106b78dc0, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x106b78f00, {{334.3, 868.0}, {7.0, 3.0}}
+                  Other, 0x106b79040, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x106b79180, {{334.3, 868.0}, {7.0, 3.0}}
+            Other, 0x106b792c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'CapsuleViewController'
+              Other, 0x106b79400, {{0.0, 776.0}, {402.0, 98.0}}
+                Other, 0x106b79540, {{0.0, 776.0}, {402.0, 98.0}}
+                  Other, 0x106b79680, {{0.0, 776.0}, {402.0, 98.0}}
+                    Other, 0x106b797c0, {{0.0, 776.0}, {402.0, 98.0}}
+                      Other, 0x106b79900, {{0.0, 776.0}, {402.0, 98.0}}
+                        Other, 0x106b79a40, {{0.0, 776.0}, {402.0, 98.0}}
+                          Other, 0x106b79b80, {{0.0, 776.0}, {402.0, 98.0}}
+                      Other, 0x106b79cc0, {{0.0, 776.0}, {402.0, 98.0}}
+                        Other, 0x106b79e00, {{0.0, 776.0}, {402.0, 98.0}}
+                Other, 0x106b79f40, {{34.0, 792.0}, {48.0, 48.0}}
+                  Other, 0x106b7a080, {{34.0, 792.0}, {48.0, 48.0}}
+                    Button, 0x106b7a1c0, {{34.0, 792.0}, {48.0, 48.0}}, identifier: 'BackButton', label: 'Back', Disabled
+                Other, 0x106b7a300, {{90.0, 792.0}, {222.0, 48.0}}
+                  Other, 0x106b7a440, {{90.0, 792.0}, {222.0, 48.0}}
+                    Other, 0x106b7a580, {{90.0, 792.0}, {222.0, 48.0}}
+                      Other, 0x106b7a6c0, {{90.0, 792.0}, {222.0, 48.0}}, identifier: 'CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false', Selected
+                        Button, 0x106b7a800, {{90.0, 792.0}, {48.0, 48.0}}, identifier: 'MoreMenuButton', label: 'Page Menu'
+                          StaticText, 0x106b7a940, {{90.0, 792.0}, {0.0, 0.0}}
+                        TextField, 0x106b7aa80, {{140.0, 806.0}, {128.3, 20.3}}, identifier: 'TabBarItemTitle', label: 'Address', value: ‎repcheck-web-gamm...
+                        Button, 0x106b7abc0, {{281.3, 805.3}, {17.7, 21.7}}, identifier: 'ReloadButton', label: 'refresh'
+                Other, 0x106b7ad00, {{320.0, 792.0}, {48.0, 48.0}}
+                  Other, 0x106b7ae40, {{320.0, 792.0}, {48.0, 48.0}}
+                    Button, 0x106b7af80, {{320.0, 792.0}, {48.0, 48.0}}, identifier: 'TabOverviewButton', label: 'Tabs'
+    Window, 0x106b7b0c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106b7b200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106b7b340, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10546d180, pid: 3732, label: 'Safari'
+Query chain:
+ →Find: Application 'com.apple.mobilesafari'
+  Output: {
+    Application, 0x106b7b480, pid: 3732, label: 'Safari'
+  }

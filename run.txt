@@ -1,0 +1,89 @@
++ OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27
++ mkdir -p /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27
+++ xcrun simctl list runtimes available
+++ grep '^iOS 27'
+++ tail -1
+++ grep -o 'com.apple.CoreSimulator.SimRuntime[^ ]*'
++ RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2
++ '[' -z com.apple.CoreSimulator.SimRuntime.iOS-27-2 ']'
++ for D in '"$2"' '"iPhone 17"' '"iPhone 16"'
+++ xcrun simctl list devicetypes
+++ grep '^iPhone 17 ('
+++ head -1
+++ sed 's/.*(\(com[^)]*\)).*/\1/'
++ TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
++ '[' -n com.apple.CoreSimulator.SimDeviceType.iPhone-17 ']'
++ break
++ xcodebuild build-for-testing -project Screens.xcodeproj -scheme UITests -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
++ tail -15
+++ xcrun simctl create video com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2
++ ID=C4FB2313-095E-494E-9E07-B7D0AFC7A3C7
++ date
++ limit 480 xcrun simctl bootstatus C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 -b
++ perl -e 'alarm shift; exec @ARGV' 480 xcrun simctl bootstatus C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 -b
++ tail -3
+[2026-12-24 08:24:14 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:24.
+	Finished
+
++ date
++ xcrun simctl status_bar C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
++ xcrun simctl ui C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 appearance dark
++ xcrun simctl spawn C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
++ limit 60 xcrun simctl openurl C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 https://repcheck-web-gamma.vercel.app/
++ perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl openurl C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 https://repcheck-web-gamma.vercel.app/
++ sleep 30
++ limit 30 xcrun simctl io C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/00-first.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/00-first.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 5A0F2199-DB0C-485C-AD84-ECC2BAC39363 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/00-first.png
++ curl -s -o /dev/null -m 20 -w 'host: %{http_code} in %{time_total}s\n' https://repcheck-web-gamma.vercel.app/
++ wait
++ date
++ KEEP=6235
++ TEST_RUNNER_OUT=/Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27
++ limit 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
++ kill 6235
++ limit 30 xcrun simctl io C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/99-last.png
++ perl -e 'alarm shift; exec @ARGV' 30 xcrun simctl io C4FB2313-095E-494E-9E07-B7D0AFC7A3C7 screenshot /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/99-last.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 5A0F2199-DB0C-485C-AD84-ECC2BAC39363 (screenID: 1, name: LCD)
+./run.sh: line 4:  6235 Terminated: 15          ( while sleep 100; do
+    ../iphone/keep.sh "$3";
+done ) > /dev/null 2>&1
+./run.sh: line 4: 10406 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
++ date
++ grep -E 'STEP|error|Executed|Test Case' /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/xcodebuild.log
++ tail -60
++ tail -c 20000 /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/xcodebuild.log
++ rm /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27/xcodebuild.log
++ ls -la /Users/runner/work/repcheck-web/repcheck-web/iphone/out/ios27
+total 11912
+drwxr-xr-x  28 runner  staff      896 Dec 24 08:34 .
+drwxr-xr-x   3 runner  staff       96 Dec 24 08:22 ..
+-rw-r--r--@  1 runner  staff   317084 Dec 24 08:28 00-first.png
+-rw-r--r--   1 runner  staff   278555 Dec 24 08:30 01-page.png
+-rw-r--r--@  1 runner  staff     9820 Dec 24 08:30 01-page.txt
+-rw-r--r--   1 runner  staff   499959 Dec 24 08:30 02-menu.png
+-rw-r--r--@  1 runner  staff    15988 Dec 24 08:30 02-menu.txt
+-rw-r--r--   1 runner  staff   504045 Dec 24 08:30 03-sheet.png
+-rw-r--r--@  1 runner  staff    11233 Dec 24 08:30 03-sheet.txt
+-rw-r--r--   1 runner  staff   484065 Dec 24 08:31 04-sheet-more.png
+-rw-r--r--@  1 runner  staff    32915 Dec 24 08:31 04-sheet-more.txt
+-rw-r--r--   1 runner  staff   125107 Dec 24 08:31 05-dialog.png
+-rw-r--r--@  1 runner  staff    34408 Dec 24 08:31 05-dialog.txt
+-rw-r--r--   1 runner  staff  2661606 Dec 24 08:31 06-home.png
+-rw-r--r--@  1 runner  staff    15804 Dec 24 08:31 06-home.txt
+-rw-r--r--   1 runner  staff    47397 Dec 24 08:31 07-app.png
+-rw-r--r--@  1 runner  staff     7720 Dec 24 08:31 07-app.txt
+-rw-r--r--   1 runner  staff   450291 Dec 24 08:32 08-app-later.png
+-rw-r--r--@  1 runner  staff     7720 Dec 24 08:32 08-app-later.txt
+-rw-r--r--@  1 runner  staff   523644 Dec 24 08:34 99-last.png
+-rw-r--r--   1 runner  staff     1077 Dec 24 08:29 build.txt
+-rw-r--r--   1 runner  staff    11781 Dec 24 08:34 log-end.txt
+-rw-r--r--   1 runner  staff     1976 Dec 24 08:34 log.txt
+-rw-r--r--   1 runner  staff     1665 Dec 24 08:22 machine.txt
+-rw-r--r--   1 runner  staff        0 Dec 24 08:22 run.txt
+-rw-r--r--@  1 runner  staff      899 Dec 24 08:32 steps.txt
+-rw-r--r--   1 runner  staff      139 Dec 24 08:34 times.txt
+-rw-r--r--   1 runner  staff       42 Dec 24 08:32 vercel.json

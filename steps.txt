@@ -1,0 +1,15 @@
+1798101024.500 screen 402.0x874.0
+1798101033.988 shot 01-page
+1798101035.490 tap menu label=Page Menu id=MoreMenuButton frame=90.0,792.0,48.0,48.0
+1798101047.964 shot 02-menu
+1798101048.237 tap share label=Share id=ShareButton frame=90.0,330.0,250.0,42.0
+1798101056.903 shot 03-sheet
+1798101061.280 tap view-more label=View More id=actionGroupCell frame=291.6666666666667,730.6666666666665,82.0,134.33333333333337
+1798101067.265 shot 04-sheet-more
+1798101068.224 tap add-to-home label=Add to Home Screen id=actionGroupCell frame=16.0,612.0,370.0,50.33333333333337
+1798101078.778 shot 05-dialog
+1798101084.886 tap add label=Add id=AddToHomeScreenAddButton frame=326.0,82.0,56.0,36.0
+1798101094.170 shot 06-home
+1798101094.578 tap icon label=RepCheck id=RepCheck frame=22.66666666666663,288.6666666666667,78.66666666666667,90.66666666666663
+1798101111.702 shot 07-app
+1798101132.608 shot 08-app-later
