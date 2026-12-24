@@ -9,10 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, ios: "iOS 27", device: "iPhone 17", out: latest }
-          - { os: macos-26-intel, ios: "iOS 27", device: "iPhone 17", out: intel26 }
-          - { os: macos-15-intel, ios: "iOS 26", device: "iPhone 17", out: intel15 }
-          - { os: macos-15, ios: "iOS 26", device: "iPhone 17", out: arm15 }
+          - { os: macos-latest, ios: "iOS 26", device: "iPhone 17", out: ios26dark, look: dark }
+          - { os: macos-26-intel, ios: "iOS 26", device: "iPhone 17", out: ios26light, look: light }
+          - { os: macos-15, ios: "iOS 18", device: "iPhone 16", out: ios18dark, look: dark }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     continue-on-error: true
@@ -30,7 +29,7 @@ jobs:
         timeout-minutes: 35
         run: |
           brew install xcodegen > /dev/null 2>&1; xcodegen generate
-          ./run.sh "${{ matrix.ios }}" "${{ matrix.device }}" ${{ matrix.out }} 2>&1 | tail -c 20000 > out/${{ matrix.out }}/run.txt
+          ./run.sh "${{ matrix.ios }}" "${{ matrix.device }}" ${{ matrix.out }} ${{ matrix.look }} 2>&1 | tail -c 20000 > out/${{ matrix.out }}/run.txt
         continue-on-error: true
       - name: Keep the pictures
         if: always()
