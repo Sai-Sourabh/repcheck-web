@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { EQUIPMENT, equipmentLabel } from '../api/catalog'
 import { focusLabel, matchesFocus, muscleOrder, shortName } from '../api/splits'
 import { titleCase } from '../format'
+import { searchName } from '../lib/searchName'
 import { Icon, Input } from './ui'
 
 const eqIndex = (e) => { const i = EQUIPMENT.indexOf(e); return i === -1 ? EQUIPMENT.length : i }
