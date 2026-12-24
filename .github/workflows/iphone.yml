@@ -1,14 +1,38 @@
 # Records the real Safari screens for the "add RepCheck to your iPhone" video. This branch is not part of the app.
 name: iPhone screens
 on: { push: { branches: [iphone-video] } }
-permissions: { contents: read }
+permissions: { contents: write }
+concurrency: { group: iphone, cancel-in-progress: true }
 jobs:
-  look:
-    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-26, macos-27] } }
+  record:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-27, ios: "iOS 27", device: "iPhone 17", out: ios27 }
+          - { os: macos-26, ios: "iOS 26", device: "iPhone 17", out: ios26 }
+          - { os: macos-latest, ios: "iOS", device: "iPhone 16", out: latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 30
     continue-on-error: true
     steps:
-      - run: |
-          sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[67]"; which maestro appium idb || true
+      - uses: actions/checkout@v4
+      - name: What is here
+        run: |
+          mkdir -p iphone/out/${{ matrix.out }}
+          (sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[67]") | tee iphone/out/${{ matrix.out }}/machine.txt
         continue-on-error: true
+      - name: Record
+        working-directory: iphone
+        run: |
+          brew install xcodegen > /dev/null 2>&1; xcodegen generate
+          ./run.sh "${{ matrix.ios }}" "${{ matrix.device }}" ${{ matrix.out }}
+        continue-on-error: true
+      - name: Keep the pictures on a branch of their own
+        if: always()
+        run: |
+          cd iphone/out/${{ matrix.out }}
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          git init -q -b shots-${{ matrix.out }} && git add -A
+          git -c user.name=Sai-Sourabh -c user.email=108829432+Sai-Sourabh@users.noreply.github.com commit -q -m "iPhone screens for the video"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-${{ matrix.out }}
