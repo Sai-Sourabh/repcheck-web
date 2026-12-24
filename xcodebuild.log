@@ -1,0 +1,7 @@
++ perl -e 'alarm shift; exec @ARGV' 900 xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=06D30D58-41D1-4042-980A-9675F87D7C8B -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Screens.xcodeproj -scheme UITests -destination id=06D30D58-41D1-4042-980A-9675F87D7C8B -derivedDataPath dd CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
